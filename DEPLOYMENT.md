@@ -118,6 +118,23 @@ sudo chown -R www-data:www-data /var/www/dreambot/backend/storage /var/www/dream
 sudo chmod -R 775 /var/www/dreambot/backend/storage /var/www/dreambot/backend/bootstrap/cache
 ```
 
+**Not (`db:seed` kullanacaksan):** Seeder'lar (`UserFactory` vb.) `fakerphp/faker` paketine ihtiyaç
+duyar ama bu paket `require-dev`'de — `composer install --no-dev` ile kurulmaz. Seed atacaksan
+`--no-dev` bayrağını kaldırıp düz `composer install` çalıştır (yukarıdaki adımı güncelle),
+aksi halde `Call to undefined function Database\Factories\fake()` hatası alırsın.
+
+**Backend'in kendi frontend build'i (unutulması kolay bir adım):** Yukarıdaki adımlar sadece
+PHP tarafını kurar — panelin kendi CSS/JS'i (Tailwind, `resources/css/app.css` +
+`resources/js/app.js`) ayrıca Vite ile build edilmeli, yoksa her sayfa
+`Vite manifest not found` hatasıyla 500 döner:
+
+```bash
+cd /var/www/dreambot/backend
+npm ci
+npm run build
+sudo chown -R www-data:www-data /var/www/dreambot/backend/public/build
+```
+
 ## 4. Widget build
 
 ```bash
