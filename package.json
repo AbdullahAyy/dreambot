@@ -1,0 +1,13 @@
+{
+  "name": "ai-chatbot-teklif-sistemi",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Monorepo kök paketi — widget ve backend geliştirme script'lerini orkestre eder",
+  "workspaces": [
+    "widget"
+  ],
+  "scripts": {
+    "widget:dev": "npm run dev --workspace=widget",
+    "widget:build": "npm run build --workspace=widget"
+  }
+}

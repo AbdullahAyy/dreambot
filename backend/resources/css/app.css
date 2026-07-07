@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --page: #f8fafc;
+    --card: #ffffff;
+    --card2: #f1f5f9;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --overlay-soft: rgba(15, 23, 42, 0.05);
+    --overlay-strong: rgba(15, 23, 42, 0.1);
+    --accent-strong: #5935d1;
+    color-scheme: light;
+}
+
+.dark {
+    --page: #0f1018;
+    --card: #14151f;
+    --card2: #1a1b28;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --overlay-soft: rgba(255, 255, 255, 0.06);
+    --overlay-strong: rgba(255, 255, 255, 0.12);
+    --accent-strong: #bfadff;
+    color-scheme: dark;
+}
+
+body {
+    font-family: 'Nunito', sans-serif;
+}
+
+@layer base {
+    h1, h2, h3, h4 {
+        @apply font-heading font-bold;
+    }
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(124, 92, 252, 0.25);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(124, 92, 252, 0.4);
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+.nav-link {
+    position: relative;
+    color: var(--muted);
+}
+.nav-link:hover {
+    background-color: var(--overlay-soft);
+    color: var(--text);
+}
+.nav-link.active {
+    background-color: rgba(124, 92, 252, 0.12);
+    color: var(--accent-strong);
+}
+.nav-link.active:hover {
+    background-color: rgba(124, 92, 252, 0.16);
+    color: var(--accent-strong);
+}
+.nav-link.active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 60%;
+    border-radius: 2px;
+    background-color: #7c5cfc;
+}

@@ -1,0 +1,80 @@
+/**
+ * Müşteri sitesine eklenecek tek script (Görev 3.1 / 4.3):
+ *   <script src=".../widget/v1/embed.js" data-bot-key="BOT_PUBLIC_KEY"></script>
+ *
+ * Sorumlulukları:
+ *  - Sayfa ziyaretini backend'e bildirir (widget hiç açılmasa bile).
+ *  - Widget uygulamasını (Faz 3'ün React app'i) bir iframe içinde host sayfaya enjekte eder.
+ *  - iframe'den gelen postMessage sinyallerine göre iframe'in boyutunu değiştirir
+ *    (kapalı: küçük yuvarlak bubble, açık: soru kartı boyutunda panel).
+ *
+ * iframe ile izole edilme kararı ve gerekçesi için bkz. roadmap.md — Faz 3 notu.
+ */
+;(function () {
+  var API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
+
+  var OPEN_SIZE = { width: '380px', height: 'min(640px, 90vh)', borderRadius: '16px' }
+  var CLOSED_SIZE = { width: '76px', height: '76px', borderRadius: '9999px' }
+
+  function trackVisit(botKey) {
+    fetch(API_BASE_URL + '/api/v1/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bot_public_key: botKey, page_url: window.location.href }),
+      keepalive: true,
+    }).catch(function () {
+      // Tracking hatası widget'ın açılmasını engellememeli.
+    })
+  }
+
+  function createIframe(botKey, widgetBaseUrl) {
+    var iframe = document.createElement('iframe')
+    iframe.src = widgetBaseUrl + '/index.html?bot=' + encodeURIComponent(botKey)
+    iframe.title = 'Chatbot'
+    iframe.setAttribute('allowtransparency', 'true')
+
+    Object.assign(iframe.style, CLOSED_SIZE, {
+      position: 'fixed',
+      bottom: '20px',
+      right: '20px',
+      zIndex: '2147483000',
+      border: 'none',
+      boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+      background: 'transparent',
+      transition: 'width .2s ease, height .2s ease, border-radius .2s ease',
+      colorScheme: 'dark',
+    })
+
+    return iframe
+  }
+
+  function init(scriptEl) {
+    var botKey = scriptEl.getAttribute('data-bot-key')
+    if (!botKey) {
+      console.error('[ChatbotWidget] data-bot-key özniteliği eksik, widget yüklenemedi.')
+      return
+    }
+
+    // embed.js ve widget'ın index.html'i aynı versiyonlu klasörden servis edilir
+    // (örn. /widget/v1/embed.js ve /widget/v1/index.html) — bkz. Görev 3.4.
+    var widgetBaseUrl = scriptEl.src.replace(/\/embed\.js(\?.*)?$/, '')
+
+    trackVisit(botKey)
+
+    var iframe = createIframe(botKey, widgetBaseUrl)
+    document.body.appendChild(iframe)
+
+    window.addEventListener('message', function (event) {
+      if (event.source !== iframe.contentWindow) return
+
+      var data = event.data || {}
+      if (data.type === 'chatbot-widget:open') {
+        Object.assign(iframe.style, OPEN_SIZE)
+      } else if (data.type === 'chatbot-widget:close') {
+        Object.assign(iframe.style, CLOSED_SIZE)
+      }
+    })
+  }
+
+  init(document.currentScript)
+})()

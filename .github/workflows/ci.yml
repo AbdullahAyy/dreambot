@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, bcmath, intl
+          coverage: none
+
+      - name: Composer bağımlılıklarını kur
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: .env oluştur
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: MySQL'in hazır olmasını bekle
+        run: |
+          for i in $(seq 1 30); do
+            mysqladmin ping -h127.0.0.1 -P3306 -uroot -ppassword --silent && break
+            sleep 2
+          done
+
+      - name: Pint (kod stili)
+        run: ./vendor/bin/pint --test
+
+      - name: Migrate
+        run: php artisan migrate --force
+
+      - name: Test suite
+        run: composer test
+
+  widget:
+    runs-on: ubuntu-latest
+
+    # widget/, kökteki package.json'ın "workspaces" alanı üzerinden yönetiliyor —
+    # tek package-lock.json köküde, bu yüzden npm komutları kökten --workspace ile çalıştırılıyor.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --workspace=widget
+
+      - name: Format kontrolü
+        run: npm run format:check --workspace=widget
+
+      - name: Build (app + embed)
+        run: npm run build --workspace=widget

@@ -1,0 +1,61 @@
+import { useState } from 'react'
+import { DEFAULT_THEME_COLOR } from '../../utils/color'
+
+/**
+ * "email" tipi soru — teklifin gönderileceği adresi toplar (bkz. roadmap.md
+ * Faz 6 notu: her flow'da tam olarak bir e-posta sorusu olmalı).
+ */
+export default function EmailInput({ themeColor, disabled, onAnswer }) {
+  const [value, setValue] = useState('')
+  const [touched, setTouched] = useState(false)
+  const color = themeColor || DEFAULT_THEME_COLOR
+
+  const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+
+  function submit() {
+    if (!isValid) {
+      setTouched(true)
+      return
+    }
+    onAnswer(value.trim())
+  }
+
+  return (
+    <div className="space-y-3">
+      <input
+        type="email"
+        inputMode="email"
+        autoComplete="email"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => setTouched(true)}
+        onKeyDown={(e) => e.key === 'Enter' && submit()}
+        placeholder="ornek@eposta.com"
+        className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-slate-100 shadow-sm transition-colors placeholder:text-slate-500 focus:bg-white/8 focus:outline-none focus:ring-2"
+        style={{ '--tw-ring-color': color }}
+      />
+      {touched && !isValid && (
+        <p className="text-xs text-rose-400">Lütfen geçerli bir e-posta adresi girin.</p>
+      )}
+      <button
+        type="button"
+        disabled={disabled || !isValid}
+        onClick={submit}
+        className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
+        style={{ backgroundColor: color }}
+      >
+        Gönder
+        <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+          <path
+            d="M4 12h16m0 0l-6-6m6 6l-6 6"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
+  )
+}

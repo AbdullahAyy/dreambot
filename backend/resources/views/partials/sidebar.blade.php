@@ -1,0 +1,54 @@
+{{--
+  Sidebar menüsü — role göre (superadmin / user) değişir.
+  Item şekli: ['label', 'route', 'icon' (lucide adı)]
+--}}
+@php
+    $user = Auth::user();
+    $ownBot = $user->isSuperadmin() ? null : $user->client->bots()->first();
+
+    $menuGroups = $user->isSuperadmin()
+        ? [
+            [
+                'title' => 'Genel',
+                'items' => [
+                    ['label' => 'Panel', 'route' => 'superadmin.dashboard', 'icon' => 'layout-dashboard'],
+                    ['label' => 'Hesaplar', 'route' => 'superadmin.accounts.index', 'icon' => 'users'],
+                ],
+            ],
+        ]
+        : [
+            [
+                'title' => 'Genel',
+                'items' => array_filter([
+                    ['label' => 'Panel', 'route' => 'panel.dashboard', 'icon' => 'layout-dashboard'],
+                    $ownBot ? ['label' => 'Bot Ayarları', 'route' => 'bots.edit', 'params' => [$ownBot], 'icon' => 'bot'] : null,
+                    $ownBot ? ['label' => 'Soru Akışı', 'route' => 'bots.flow.edit', 'params' => [$ownBot], 'icon' => 'workflow'] : null,
+                    Route::has('panel.packages.index') ? ['label' => 'Paketler', 'route' => 'panel.packages.index', 'icon' => 'package'] : null,
+                    ['label' => 'İşletme Profili', 'route' => 'panel.profile.edit', 'icon' => 'building-2'],
+                    ['label' => 'Raporlar', 'route' => 'panel.reports.index', 'icon' => 'bar-chart-3'],
+                ]),
+            ],
+        ];
+@endphp
+
+<nav class="flex-1 overflow-y-auto px-4 py-6 space-y-6">
+    @foreach ($menuGroups as $group)
+        <div>
+            <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{{ $group['title'] }}</p>
+            <ul class="space-y-1">
+                @foreach ($group['items'] as $item)
+                    @php
+                        $isActive = request()->routeIs($item['route']) || (!empty($item['activePattern']) && request()->routeIs($item['activePattern']));
+                        $url = route($item['route'], $item['params'] ?? []);
+                    @endphp
+                    <li>
+                        <a href="{{ $url }}" class="nav-link{{ $isActive ? ' active' : '' }} flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium">
+                            <i data-lucide="{{ $item['icon'] }}" class="h-[18px] w-[18px]"></i>
+                            <span>{{ $item['label'] }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endforeach
+</nav>

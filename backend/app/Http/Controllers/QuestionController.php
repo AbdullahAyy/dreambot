@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Question;
+use App\Models\QuestionFlow;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class QuestionController extends Controller
+{
+    public function store(Request $request, QuestionFlow $flow): RedirectResponse
+    {
+        $this->authorize('update', $flow->bot);
+
+        $validated = $this->validateQuestion($request);
+
+        $nextOrder = (int) $flow->questions()->max('order') + 1;
+
+        $flow->questions()->create([
+            ...$validated,
+            'order' => $nextOrder,
+        ]);
+
+        return back()->with('status', 'Soru eklendi.');
+    }
+
+    public function update(Request $request, Question $question): RedirectResponse
+    {
+        $this->authorize('update', $question->flow->bot);
+
+        $question->update($this->validateQuestion($request));
+
+        return back()->with('status', 'Soru güncellendi.');
+    }
+
+    public function destroy(Question $question): RedirectResponse
+    {
+        $this->authorize('update', $question->flow->bot);
+
+        $question->delete();
+
+        return back()->with('status', 'Soru silindi.');
+    }
+
+    /**
+     * Drag & drop sıralama: { "ordered_ids": [3, 1, 2] } şeklinde bir liste alır,
+     * her sorunun `order` alanını listedeki pozisyonuna göre günceller.
+     */
+    public function reorder(Request $request, QuestionFlow $flow): JsonResponse
+    {
+        $this->authorize('update', $flow->bot);
+
+        $validated = $request->validate([
+            'ordered_ids' => ['required', 'array'],
+            'ordered_ids.*' => ['integer', 'exists:questions,id'],
+        ]);
+
+        foreach ($validated['ordered_ids'] as $index => $questionId) {
+            Question::where('id', $questionId)
+                ->where('flow_id', $flow->id)
+                ->update(['order' => $index + 1]);
+        }
+
+        return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function validateQuestion(Request $request): array
+    {
+        $rules = [
+            'question_text' => ['required', 'string'],
+            'type' => ['required', 'in:single_choice,multi_choice,text,email'],
+            'options' => ['nullable', 'array'],
+            // 'nullable' şart: ConvertEmptyStringsToNull middleware'i boş bir
+            // seçenek satırını null'a çeviriyor; bu olmadan validasyon sessizce
+            // başarısız olur ve soru hiç kaydedilmeden forma geri dönülür
+            // (kullanıcıya görünür bir hata da yansımaz — bkz. R6 kök neden notu).
+            'options.*' => ['nullable', 'string', 'max:255'],
+            'next_logic' => ['nullable', 'array'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        if (in_array($validated['type'], ['single_choice', 'multi_choice'], true)) {
+            $validated['options'] = array_values(array_filter($validated['options'] ?? []));
+
+            $validated['next_logic'] = collect($validated['next_logic'] ?? [])
+                ->only($validated['options'])
+                ->map(fn ($value) => $value !== '' && $value !== null ? (int) $value : null)
+                ->filter()
+                ->toArray() ?: null;
+        } else {
+            $validated['options'] = null;
+            $validated['next_logic'] = null;
+        }
+
+        return $validated;
+    }
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Embed Testi — Örnek Müşteri Sitesi</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 640px;
+        margin: 80px auto;
+        padding: 0 20px;
+        color: #1e293b;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Örnek Müşteri Sitesi</h1>
+    <p>
+      Bu sayfa, chatbot widget'ının gerçek bir müşteri sitesine nasıl gömüldüğünü test etmek için
+      hazırlandı. Sağ alt köşede beliren yuvarlak ikona (bubble) tıklayarak soru akışını
+      deneyebilirsin. (Faz 4 backend'i henüz yok — <code>dev-api-mock.js</code> sahte cevaplar
+      veriyor: "Demo Bot", 4 soruluk örnek akış.)
+    </p>
+    <p>
+      Widget scripti sayfanın en altında, normal bir müşteri sitesindeki gibi tek satır olarak
+      ekleniyor.
+    </p>
+
+    <script>
+      // ?bot=<public_key> ile gerçek backend'e karşı test edilebilsin diye
+      // (bkz. e2e/), verilmezse mock modundaki varsayılan "demo-key" kullanılır.
+      document.write(
+        '<script src="/embed.js" data-bot-key="' +
+          (new URLSearchParams(location.search).get('bot') || 'demo-key') +
+          '"><' +
+          '/script>'
+      )
+    </script>
+  </body>
+</html>

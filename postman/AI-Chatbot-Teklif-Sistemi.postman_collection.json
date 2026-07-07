@@ -1,0 +1,71 @@
+{
+  "info": {
+    "name": "AI Chatbot Teklif Sistemi",
+    "description": "Faz 4'te (Backend API) implemente edilecek public widget endpoint'leri için iskelet. Endpoint'ler henüz mevcut değil; bu koleksiyon geliştirme ilerledikçe güncellenmelidir.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8080" },
+    { "key": "bot_public_key", "value": "" },
+    { "key": "session_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Public API (Widget)",
+      "item": [
+        {
+          "name": "Track — sayfa ziyareti",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/track",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bot_public_key\": \"{{bot_public_key}}\",\n  \"page_url\": \"https://musteri-sitesi.com/\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessions — oturum başlat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bot_public_key\": \"{{bot_public_key}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessions — cevap kaydet",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/sessions/{{session_id}}/answers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question_id\": 1,\n  \"answer_value\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sessions — terk edildi",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/sessions/{{session_id}}/abandon"
+          }
+        },
+        {
+          "name": "Sessions — tamamlandı",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/sessions/{{session_id}}/complete"
+          }
+        }
+      ]
+    }
+  ]
+}

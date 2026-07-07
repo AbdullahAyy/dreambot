@@ -1,0 +1,63 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Bot;
+use App\Models\Client;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class BotManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_update_their_own_bot_settings(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => 'Güncellenmiş Bot',
+            'theme_color' => '#ff0000',
+            'welcome_message' => 'Merhaba!',
+            'is_active' => '1',
+        ]);
+
+        $response->assertRedirect(route('bots.edit', $bot));
+        $this->assertSame('Güncellenmiş Bot', $bot->fresh()->name);
+        $this->assertSame('#ff0000', $bot->fresh()->theme_color);
+    }
+
+    public function test_user_cannot_update_another_users_bot(): void
+    {
+        $clientA = Client::factory()->create();
+        $clientB = Client::factory()->create();
+        $botB = Bot::factory()->for($clientB)->create();
+        $userA = User::factory()->forClient($clientA)->create();
+
+        // Bot'un BelongsToClient global scope'u yüzünden route model binding
+        // botB'yi userA için hiç bulamaz (403 değil 404 döner).
+        $response = $this->actingAs($userA)->get(route('bots.edit', $botB));
+
+        $response->assertNotFound();
+    }
+
+    public function test_superadmin_can_update_any_bot(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $superadmin = User::factory()->superadmin()->create();
+
+        $response = $this->actingAs($superadmin)->patch(route('bots.update', $bot), [
+            'name' => 'Süperadmin Güncellemesi',
+            'theme_color' => '#00ff00',
+            'welcome_message' => 'Merhaba!',
+            'is_active' => '1',
+        ]);
+
+        $response->assertRedirect(route('bots.edit', $bot));
+        $this->assertSame('Süperadmin Güncellemesi', $bot->fresh()->name);
+    }
+}

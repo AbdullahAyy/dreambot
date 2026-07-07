@@ -1,0 +1,72 @@
+<?php
+
+use App\Http\Controllers\BotController;
+use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
+use App\Http\Controllers\Panel\PackageController;
+use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
+use App\Http\Controllers\Panel\ReportController as PanelReportController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuestionController;
+use App\Http\Controllers\QuestionFlowController;
+use App\Http\Controllers\Superadmin\AccountController;
+use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::get('/dashboard', function () {
+    return Auth::user()->isSuperadmin()
+        ? redirect()->route('superadmin.dashboard')
+        : redirect()->route('panel.dashboard');
+})->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+Route::middleware(['auth', 'verified', 'role:user'])
+    ->prefix('panel')
+    ->name('panel.')
+    ->group(function () {
+        Route::get('/dashboard', [PanelDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('profile', [PanelProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('profile', [PanelProfileController::class, 'update'])->name('profile.update');
+
+        Route::get('reports', [PanelReportController::class, 'index'])->name('reports.index');
+
+        Route::resource('packages', PackageController::class)->except(['show']);
+    });
+
+Route::middleware(['auth', 'verified', 'role:superadmin'])
+    ->prefix('superadmin')
+    ->name('superadmin.')
+    ->group(function () {
+        Route::get('/dashboard', [SuperadminDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+    });
+
+// Bot ayarları ve soru akışı editörü: hem normal kullanıcı hem superadmin
+// erişebilir, gerçek yetkilendirme route middleware'i yerine BotPolicy
+// üzerinden yapılır (bir kullanıcı sadece kendi bot'una, superadmin her
+// bot'a erişebilir — bkz. Faz 1.3 / R1 revizyonu).
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('bots/{bot}/edit', [BotController::class, 'edit'])->name('bots.edit');
+    Route::patch('bots/{bot}', [BotController::class, 'update'])->name('bots.update');
+
+    Route::get('bots/{bot}/flow', [QuestionFlowController::class, 'edit'])->name('bots.flow.edit');
+    Route::post('bots/{bot}/flow/publish', [QuestionFlowController::class, 'publish'])->name('bots.flow.publish');
+
+    Route::post('flows/{flow}/questions', [QuestionController::class, 'store'])->name('flows.questions.store');
+    Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
+    Route::delete('questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
+    Route::post('flows/{flow}/questions/reorder', [QuestionController::class, 'reorder'])->name('flows.questions.reorder');
+});
+
+require __DIR__.'/auth.php';

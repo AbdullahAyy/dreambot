@@ -1,0 +1,34 @@
+# Backend (Laravel)
+/backend/vendor
+/backend/.env
+/backend/.env.backup
+/backend/.phpunit.result.cache
+/backend/storage/*.key
+/backend/storage/framework/cache/*
+/backend/storage/framework/sessions/*
+/backend/storage/framework/views/*
+/backend/storage/logs/*
+/backend/bootstrap/cache/*.php
+/backend/public/storage
+/backend/public/hot
+
+# Widget (React + Vite)
+/widget/node_modules
+/widget/dist
+/widget/.env
+/widget/.env.local
+# Manuel embed testi için dist'ten kopyalanan geçici dosya (bkz. Faz 3 test notu)
+/widget/public/embed.js
+/widget/playwright-report
+/widget/test-results
+
+# Root
+node_modules/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# Sadece görsel referans için — projenin gerçek kod tabanının bir parçası değil.
+/design-reference/

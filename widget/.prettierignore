@@ -1,0 +1,4 @@
+dist
+node_modules
+# dist/'ten kopyalanan geçici test dosyası (bkz. Faz 3 test notu)
+public/embed.js

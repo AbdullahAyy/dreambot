@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background-color:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f8fafc;">
+        <tr>
+            <td align="center" style="padding:32px 16px;">
+                <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;">
+                    <tr>
+                        <td style="background-color:{{ $bot->theme_color ?? '#10b981' }};padding:24px 32px;">
+                            @if ($bot->mascot_image_url)
+                                <img src="{{ $bot->mascot_image_url }}" alt="" width="40" height="40" style="border-radius:50%;vertical-align:middle;display:inline-block;">
+                            @endif
+                            <span style="color:#ffffff;font-size:16px;font-weight:600;vertical-align:middle;margin-left:8px;">
+                                {{ $client->company_name }}
+                            </span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:32px;color:#1e293b;font-size:14px;line-height:1.6;">
+                            {!! $bodyHtml !!}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding:16px 32px;background-color:#f8fafc;color:#94a3b8;font-size:12px;">
+                            Bu e-posta, {{ $client->company_name }} web sitesindeki chatbot üzerinden paylaştığınız bilgilere dayanarak gönderildi.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

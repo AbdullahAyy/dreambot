@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+/**
+ * Claude Messages API istemcisi (Laravel Http facade — bkz. roadmap.md Görev 5.1).
+ *
+ * Yapılandırılmış JSON isteği system prompt'a "JSON döndür" yazmak yerine
+ * `output_config.format` (json_schema) ile şema düzeyinde zorunlu kılınıyor —
+ * Claude'un beklenmedik formatta cevap verme ihtimalini ortadan kaldırır
+ * (Görev 5.2'nin "JSON parse hata yönetimi" ihtiyacını da büyük ölçüde
+ * gereksiz kılar, yine de defensif bir kontrol aşağıda kalıyor).
+ */
+class ClaudeService
+{
+    /**
+     * @param  array<string, mixed>  $jsonSchema  JSON Schema (additionalProperties: false + required şart)
+     * @return array<string, mixed> Şemaya uyan, parse edilmiş JSON
+     */
+    public function generateStructuredJson(
+        string $systemPrompt,
+        string $userMessage,
+        array $jsonSchema,
+        ?string $modelTier = null,
+    ): array {
+        $response = Http::withHeaders([
+            'x-api-key' => config('claude.api_key'),
+            'anthropic-version' => config('claude.version'),
+        ])->post(config('claude.base_url'), [
+            'model' => $this->resolveModel($modelTier),
+            'max_tokens' => config('claude.max_tokens'),
+            // Bu bir çok-adımlı akıl yürütme değil, yapılandırılmış tek-adım
+            // bir üretim görevi — thinking kapalı, gecikme/maliyet öngörülebilir kalıyor.
+            'thinking' => ['type' => 'disabled'],
+            'system' => $systemPrompt,
+            'messages' => [
+                ['role' => 'user', 'content' => $userMessage],
+            ],
+            'output_config' => [
+                'format' => [
+                    'type' => 'json_schema',
+                    'schema' => $jsonSchema,
+                ],
+            ],
+        ]);
+
+        $response->throw();
+
+        $body = $response->json();
+
+        if (($body['stop_reason'] ?? null) === 'refusal') {
+            throw new RuntimeException(
+                'Claude isteği reddetti: '.($body['stop_details']['explanation'] ?? 'sebep belirtilmedi'),
+            );
+        }
+
+        $text = collect($body['content'] ?? [])->firstWhere('type', 'text')['text'] ?? null;
+
+        if ($text === null) {
+            throw new RuntimeException('Claude yanıtında metin bloğu bulunamadı.');
+        }
+
+        $decoded = json_decode($text, true);
+
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new RuntimeException('Claude yanıtı geçerli JSON değil: '.json_last_error_msg());
+        }
+
+        return $decoded;
+    }
+
+    protected function resolveModel(?string $tier): string
+    {
+        $tier ??= config('claude.model');
+
+        $model = config("claude.models.{$tier}");
+
+        if ($model === null) {
+            throw new RuntimeException("Bilinmeyen Claude model tier: {$tier}");
+        }
+
+        return $model;
+    }
+}
