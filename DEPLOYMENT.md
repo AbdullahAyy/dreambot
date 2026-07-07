@@ -1,0 +1,244 @@
+# VDS Deploy Rehberi (dreambot)
+
+Bu doküman, bu repoyu bir Ubuntu/Debian VDS'e kurup canlıya almak için gereken tüm adımları
+ve context'i içerir. VDS üzerinde çalışan bir Claude Code oturumuna bu dosyayı okutup
+"bu rehberi uygula" demek yeterli olmalı.
+
+## Mimari özeti
+
+| Katman | Teknoloji | Nasıl servis edilir |
+|---|---|---|
+| Panel + API | Laravel 13 (PHP 8.3) | Nginx + PHP-FPM |
+| Veritabanı | MySQL 8.0+ | Aynı VDS'te yerel MySQL servisi |
+| Queue worker | Laravel Queue (`database` driver) | Supervisor ile 7/24 çalışan `php artisan queue:work` |
+| Widget (embed) | React + Vite → tek `index.html` + `embed.js` | Statik dosya, Nginx (ayrı bir path/subdomain) |
+| AI | Claude API (dış servis, API key gerekir) | — |
+| E-posta | SMTP (gerçek bir sağlayıcı — Resend/SES/vb.) | — |
+
+**Önemli:** Widget'ın teklif üretimi arka planda kuyruk (queue) ile çalışır
+(`ProcessOfferJob` → `SendOfferEmailJob`). Bu job'lar bir worker çalışmadan asla
+işlenmez — Supervisor adımı atlanamaz.
+
+## 0. Ön koşullar (VDS'de)
+
+```bash
+sudo apt update && sudo apt upgrade -y
+
+# PHP 8.3 + gerekli extension'lar
+sudo apt install -y software-properties-common
+sudo add-apt-repository -y ppa:ondrej/php
+sudo apt update
+sudo apt install -y php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl \
+  php8.3-zip php8.3-bcmath php8.3-gd php8.3-cli php8.3-common
+
+# Composer
+curl -sS https://getcomposer.org/installer | php
+sudo mv composer.phar /usr/local/bin/composer
+
+# MySQL
+sudo apt install -y mysql-server
+sudo mysql_secure_installation
+
+# Node.js 20+ (widget build için)
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# Nginx + Supervisor + Certbot (SSL) + Git
+sudo apt install -y nginx supervisor certbot python3-certbot-nginx git
+
+# Claude Code CLI (VDS üzerinde bu rehberi uygulayacak oturum için)
+npm install -g @anthropic-ai/claude-code
+```
+
+## 1. Repo'yu çek
+
+Repo **private**, bu yüzden ya bir Personal Access Token ya da bir deploy key gerekir.
+
+```bash
+# PAT ile (kullanıcı adı olarak GitHub kullanıcı adını, şifre olarak PAT'i gir):
+git clone https://github.com/AbdullahAyy/dreambot.git /var/www/dreambot
+cd /var/www/dreambot
+```
+
+## 2. MySQL veritabanı ve kullanıcı oluştur
+
+```sql
+CREATE DATABASE dreambot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'dreambot'@'localhost' IDENTIFIED BY 'GÜÇLÜ_BİR_ŞİFRE';
+GRANT ALL PRIVILEGES ON dreambot.* TO 'dreambot'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+## 3. Backend kurulumu
+
+```bash
+cd /var/www/dreambot/backend
+composer install --no-dev --optimize-autoloader
+cp .env.example .env
+```
+
+`.env` dosyasında **mutlaka doldurulması gereken** alanlar (bunlar repoda yok, gizli bilgiler —
+sen/kullanıcı elle girmeli):
+
+```
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://panel.senindomainin.com          # gerçek domain
+APP_KEY=                                          # aşağıdaki komutla üretilecek
+
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=dreambot
+DB_USERNAME=dreambot
+DB_PASSWORD=GÜÇLÜ_BİR_ŞİFRE                       # yukarıda oluşturduğun
+
+MAIL_MAILER=smtp                                  # gerçek SMTP sağlayıcısı (Resend/SES/vb.)
+MAIL_HOST=...
+MAIL_PORT=...
+MAIL_USERNAME=...
+MAIL_PASSWORD=...
+MAIL_FROM_ADDRESS=...
+
+ANTHROPIC_API_KEY=sk-ant-...                      # gerçek Claude API key — bu olmadan
+                                                   # teklif üretimi/e-posta hiç çalışmaz
+
+WIDGET_URL=https://cdn.senindomainin.com          # widget'ın servis edileceği adres (adım 4)
+```
+
+```bash
+php artisan key:generate --force
+php artisan migrate --force
+php artisan db:seed --force   # opsiyonel: sadece bir superadmin + demo veri için
+php artisan storage:link
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+sudo chown -R www-data:www-data /var/www/dreambot/backend/storage /var/www/dreambot/backend/bootstrap/cache
+sudo chmod -R 775 /var/www/dreambot/backend/storage /var/www/dreambot/backend/bootstrap/cache
+```
+
+## 4. Widget build
+
+```bash
+cd /var/www/dreambot/widget
+cp .env.example .env
+# .env içinde VITE_API_BASE_URL=https://panel.senindomainin.com (backend'in gerçek adresi)
+npm ci
+npm run build
+```
+
+Bu, `widget/dist/v1/` altına `index.html` + `embed.js` üretir. Bu klasörü Nginx'in widget
+subdomain'i için root dizini yap (aşağıya bak).
+
+## 5. Nginx yapılandırması
+
+**Backend (panel + API)** — `/etc/nginx/sites-available/dreambot-backend`:
+
+```nginx
+server {
+    listen 80;
+    server_name panel.senindomainin.com;
+    root /var/www/dreambot/backend/public;
+
+    index index.php;
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
+```
+
+**Widget (statik dosyalar)** — `/etc/nginx/sites-available/dreambot-widget`:
+
+```nginx
+server {
+    listen 80;
+    server_name cdn.senindomainin.com;
+    root /var/www/dreambot/widget/dist/v1;
+
+    # Bir bugfix'in müşteri sitelerine yansıması gecikmesin diye agresif
+    # immutable cache YOK (bkz. roadmap.md Faz 9.4 notu).
+    add_header Cache-Control "no-cache";
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+```
+
+```bash
+sudo ln -s /etc/nginx/sites-available/dreambot-backend /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/dreambot-widget /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+
+# SSL (her iki domain için)
+sudo certbot --nginx -d panel.senindomainin.com -d cdn.senindomainin.com
+```
+
+## 6. Queue worker (Supervisor) — ATLANAMAZ
+
+`/etc/supervisor/conf.d/dreambot-worker.conf`:
+
+```ini
+[program:dreambot-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/dreambot/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+directory=/var/www/dreambot/backend
+autostart=true
+autorestart=true
+stopwaitsecs=3600
+numprocs=2
+user=www-data
+redirect_stderr=true
+stdout_logfile=/var/www/dreambot/backend/storage/logs/worker.log
+```
+
+```bash
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status   # dreambot-worker RUNNING olmalı
+```
+
+## 7. DNS
+
+İki A kaydı gerekir (VDS'nin IP'sine işaret eden):
+- `panel.senindomainin.com` → panel + API
+- `cdn.senindomainin.com` → widget statik dosyaları
+
+## 8. Doğrulama
+
+```bash
+curl -I https://panel.senindomainin.com/login          # 200 dönmeli
+curl -I https://cdn.senindomainin.com/embed.js          # 200 dönmeli
+sudo supervisorctl status dreambot-worker               # RUNNING
+```
+
+Panelden bir bot oluştur, "Kurulum Kodu" bölümündeki `<script>` etiketinin
+`https://cdn.senindomainin.com/embed.js` adresini gösterdiğini doğrula, gerçek bir test
+sayfasına gömüp uçtan uca dene (bubble aç → soruları cevapla → Mailpit yerine artık gerçek
+SMTP'ye e-posta düşmeli).
+
+## Notlar / gotcha'lar
+
+- **`WIDGET_URL`** (backend `.env`) ile widget'ın gerçekten servis edildiği adres birebir
+  aynı olmalı — panelin "Kurulum Kodu" ekranı bu değeri okuyup embed kodunu üretiyor.
+- Botların `domain` alanı boş bırakılırsa origin kontrolü atlanır (geliştirme kolaylığı) —
+  **prod'da her bot için gerçek müşteri domain'i girilmeli**, aksi halde widget her yerden
+  embed edilebilir hale gelir (bkz. `App\Services\BotOriginGuard`).
+- `ANTHROPIC_API_KEY` boşsa: kullanıcılar anket akışını tamamlayabilir ama teklif hiç
+  üretilmez/e-posta gitmez (job sessizce `failed` olur, `storage/logs/laravel.log`'da görünür).
+- Composer/npm çalıştıktan sonra `storage/` ve `bootstrap/cache/` izinlerini tekrar kontrol et
+  (deploy script'i her çalıştığında `www-data` sahipliğini bozabilir).
