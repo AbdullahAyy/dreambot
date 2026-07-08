@@ -274,6 +274,40 @@ php artisan view:clear
 sudo systemctl restart php8.5-fpm   # sunucudaki gerçek PHP-FPM sürümüyle değiştir (bkz. systemctl list-units | grep fpm)
 ```
 
+## 10. Sertleştirme durumu (2026-07-08 itibarıyla canlı sunucuda uygulandı)
+
+Güvenlik denetimi sonrası dreambot-vds üzerinde uygulanan kalıcı değişiklikler — yeni bir
+oturumda sunucuya bağlanmadan önce bunları bilmek gerekir:
+
+- **SSH:** Root ile doğrudan giriş ve parola kimlik doğrulaması **kapalı**
+  (`/etc/ssh/sshd_config.d/10-hardening.conf`). Bağlantı artık `ubuntu` kullanıcısı + SSH key
+  ile yapılıyor, `sudo` şifresiz çalışıyor. Yerel `~/.ssh/config`'teki `dreambot-vds` alias'ı
+  `User ubuntu` olarak güncellendi — `ssh dreambot-vds` yeterli, `root@` ile bağlanmayı deneme.
+- **fail2ban:** Kurulu, `sshd` jail'i aktif (`/etc/fail2ban/jail.local` — 5 deneme/10dk,
+  1 saat ban).
+- **UFW:** Aktif, sadece `22` (SSH), `80` (panel+API), `443` (HTTPS), `8081` (widget'ın eski
+  IP:port embed adresi, geriye dönük uyumluluk için hâlâ açık) izinli. Yeni bir port/servis
+  eklersen `sudo ufw allow <port>/tcp` atlama — aksi halde UFW sessizce engeller.
+- **TLS:** `chatbot.diyetio.com.tr` (panel+API) ve `cdn.chatbot.diyetio.com.tr` (widget) için
+  Let's Encrypt sertifikası kurulu (certbot otomatik yeniler). `APP_URL`, `WIDGET_URL`,
+  `SESSION_SECURE_COOKIE=true` buna göre ayarlı. Domain, Cloudflare'de DNS-only (gri bulut)
+  modda — proxy'ye (turuncu bulut) geri döndürülürse SSL modu "Full (strict)" seçilmeli, aksi
+  halde Cloudflare orijine bağlanamaz ("Host Error"). Bare-IP (`http://202.133.91.150/`)
+  üzerinden panele artık erişilemiyor (404) — bu kasıtlı, certbot'un `--redirect` ayarının
+  sonucu.
+- **Yedekleme:** `/usr/local/bin/dreambot-backup.sh`, her gün 03:15'te (`/etc/cron.d/dreambot-backup`)
+  MySQL dump + `storage/app/public` tar'ını `/var/backups/dreambot/`'a yazıyor, 14 gün rotasyon.
+  Yerel diske yazıyor — offsite değil, VDS'in kendisi kaybolursa (disk arızası, sağlayıcı
+  sorunu) bu yedekler de gider. Offsite kopya (S3/vb.) eklemek istersen bu script'i genişlet.
+- **Dosya sahipliği:** `/var/www/dreambot` tamamen `www-data:www-data`. `ubuntu` kullanıcısı
+  `git pull` yapabilir ama `php artisan` (storage/bootstrap-cache'e yazan komutlar) ve
+  `npm run build` (paylaşılan kök `node_modules/` www-data sahipliğinde) komutlarını
+  **`sudo -u www-data`** ile çalıştırmak gerekir — düz `ubuntu` ile çalıştırırsan "Permission
+  denied" alırsın. Örnek: `cd backend && sudo -u www-data php artisan config:cache`.
+- **Rate limiting:** `SessionController::complete()` bot başına günde en fazla 50 teklif
+  üretimiyle sınırlı (`RateLimiter`, `offer-generation:{bot_id}` anahtarıyla) — genel IP bazlı
+  throttle'dan bağımsız, Claude API/e-posta maliyetini sınırlamak için.
+
 ## Notlar / gotcha'lar
 
 - **`WIDGET_URL`** (backend `.env`) ile widget'ın gerçekten servis edildiği adres birebir
@@ -283,6 +317,10 @@ sudo systemctl restart php8.5-fpm   # sunucudaki gerçek PHP-FPM sürümüyle de
   embed edilebilir hale gelir (bkz. `App\Services\BotOriginGuard`).
 - `ANTHROPIC_API_KEY` boşsa: kullanıcılar anket akışını tamamlayabilir ama teklif hiç
   üretilmez/e-posta gitmez (job sessizce `failed` olur, `storage/logs/laravel.log`'da görünür).
+- **`MAIL_MAILER=log` (2026-07-08 itibarıyla canlıda hâlâ böyle — bilinen açık madde):** teklif
+  e-postaları gerçekte hiç gönderilmiyor, sadece `storage/logs/laravel.log`'a yazılıyor. Gerçek
+  bir SMTP sağlayıcısı (Resend/SES/Mailgun/vb.) bağlanana kadar bu böyle kalacak — kullanıcıya
+  görünürde bir hata çıkmaz, teklif "işleniyor" görünür ama müşteriye e-posta ulaşmaz.
 - Composer/npm çalıştıktan sonra `storage/` ve `bootstrap/cache/` izinlerini tekrar kontrol et
   (deploy script'i her çalıştığında `www-data` sahipliğini bozabilir).
 - **Bir Tailwind class'ı (renk, spacing vb.) değiştirdin ama panelde hiçbir şey değişmiyor:
