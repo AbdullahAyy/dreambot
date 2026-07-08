@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+    ],
+
     /*
      * Widget'ın (embed.js) servis edildiği adres — panelde "Kurulum Kodu"
      * olarak gösterilen script tag'inin src'i buradan üretilir. Faz 9'da
