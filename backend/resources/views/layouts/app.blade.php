@@ -5,7 +5,14 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        @php
+            $siteSettings = \App\Models\SiteSetting::current();
+        @endphp
+
+        <title>{{ $siteSettings->displayTitle() }}</title>
+        @if ($siteSettings->favicon_url)
+            <link rel="icon" href="{{ $siteSettings->favicon_url }}">
+        @endif
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -38,11 +45,15 @@
 
                 <div class="flex items-center gap-3 px-6 h-16 border-b border-[var(--border-subtle)] shrink-0">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
-                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-200">
-                            <i data-lucide="message-circle" class="h-5 w-5"></i>
-                        </div>
+                        @if ($siteSettings->logo_url)
+                            <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? config('app.name') }}" class="h-9 w-auto max-w-[7rem] shrink-0 object-contain">
+                        @else
+                            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-200">
+                                <i data-lucide="message-circle" class="h-5 w-5"></i>
+                            </div>
+                        @endif
                         <div class="leading-tight min-w-0">
-                            <p class="truncate text-sm font-bold text-[var(--text)]">{{ config('app.name') }}</p>
+                            <p class="truncate text-sm font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? config('app.name') }}</p>
                             <p class="text-xs text-[var(--muted)]">{{ Auth::user()->isSuperadmin() ? 'Süperadmin Paneli' : 'Kullanıcı Paneli' }}</p>
                         </div>
                     </a>

@@ -13,6 +13,8 @@
                 'items' => [
                     ['label' => 'Panel', 'route' => 'superadmin.dashboard', 'icon' => 'layout-dashboard'],
                     ['label' => 'Hesaplar', 'route' => 'superadmin.accounts.index', 'icon' => 'users'],
+                    ['label' => 'Kullanıcılar', 'route' => 'superadmin.users.index', 'icon' => 'user-round'],
+                    ['label' => 'Site Ayarları', 'route' => 'superadmin.settings.edit', 'icon' => 'settings'],
                 ],
             ],
         ]

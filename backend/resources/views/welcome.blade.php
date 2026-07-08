@@ -3,8 +3,27 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dreambot · Web Sitenize AI Destekli Otomatik Teklif Sistemi</title>
-    <meta name="description" content="Dreambot; müşteri sitenize gömülen sohbet widget'ı ile ziyaretçilerden bilgi toplayan, Claude AI ile otomatik teklif üreten ve e-posta ile gönderen ajans platformudur." />
+
+    @php
+        $siteSettings = \App\Models\SiteSetting::current();
+        $pageTitle = $siteSettings->meta_title ?: ($siteSettings->site_name ? $siteSettings->site_name.' · Web Sitenize AI Destekli Otomatik Teklif Sistemi' : 'Dreambot · Web Sitenize AI Destekli Otomatik Teklif Sistemi');
+        $pageDescription = $siteSettings->meta_description ?: 'Dreambot; müşteri sitenize gömülen sohbet widget\'ı ile ziyaretçilerden bilgi toplayan, Claude AI ile otomatik teklif üreten ve e-posta ile gönderen ajans platformudur.';
+    @endphp
+
+    <title>{{ $pageTitle }}</title>
+    <meta name="description" content="{{ $pageDescription }}" />
+    @if ($siteSettings->favicon_url)
+        <link rel="icon" href="{{ $siteSettings->favicon_url }}">
+    @endif
+
+    <meta property="og:title" content="{{ $pageTitle }}" />
+    <meta property="og:description" content="{{ $pageDescription }}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{ url('/') }}" />
+    @if ($siteSettings->og_image_url)
+        <meta property="og:image" content="{{ $siteSettings->og_image_url }}" />
+    @endif
+    <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=nunito:400,500,600,700,800|syne:600,700,800&display=swap" rel="stylesheet" />
@@ -64,10 +83,14 @@
     <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--page)]/80 backdrop-blur">
         <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
             <a href="#top" class="flex items-center gap-2.5">
-                <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
-                    <i data-lucide="message-circle" class="h-5 w-5"></i>
-                </div>
-                <span class="text-base font-bold text-[var(--text)]">Dreambot</span>
+                @if ($siteSettings->logo_url)
+                    <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'Dreambot' }}" class="h-9 w-auto max-w-[8rem] object-contain">
+                @else
+                    <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
+                        <i data-lucide="message-circle" class="h-5 w-5"></i>
+                    </div>
+                @endif
+                <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'Dreambot' }}</span>
             </a>
 
             <nav class="ml-6 hidden items-center gap-1 lg:flex">
@@ -628,10 +651,14 @@
             <div class="grid gap-10 lg:grid-cols-[2fr_1fr_1fr_1fr]">
                 <div>
                     <a href="#top" class="flex items-center gap-2.5">
-                        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
-                            <i data-lucide="message-circle" class="h-5 w-5"></i>
-                        </div>
-                        <span class="text-base font-bold text-[var(--text)]">Dreambot</span>
+                        @if ($siteSettings->logo_url)
+                            <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'Dreambot' }}" class="h-9 w-auto max-w-[8rem] object-contain">
+                        @else
+                            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
+                                <i data-lucide="message-circle" class="h-5 w-5"></i>
+                            </div>
+                        @endif
+                        <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'Dreambot' }}</span>
                     </a>
                     <p class="mt-4 max-w-xs text-sm leading-relaxed text-[var(--muted)]">Ajanslar için müşteri sitelerine gömülen, Claude AI ile otomatik teklif üreten çok kiracılı chatbot platformu.</p>
                     <div class="mt-5 flex items-center gap-2.5">
@@ -671,7 +698,7 @@
             </div>
 
             <div class="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-6 sm:flex-row">
-                <p class="text-xs text-[var(--muted)]">© {{ date('Y') }} Dreambot. Tüm hakları saklıdır.</p>
+                <p class="text-xs text-[var(--muted)]">© {{ date('Y') }} {{ $siteSettings->site_name ?? 'Dreambot' }}. Tüm hakları saklıdır.</p>
                 <div class="flex items-center gap-4 text-xs text-[var(--muted)]">
                     @if (Route::has('login'))
                         <a href="{{ route('login') }}" class="hover:text-[var(--text)]">Giriş Yap</a>
