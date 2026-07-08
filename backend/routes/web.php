@@ -5,6 +5,7 @@ use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\PackageController;
 use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
+use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
@@ -40,6 +41,9 @@ Route::middleware(['auth', 'verified', 'role:user'])
         Route::patch('profile', [PanelProfileController::class, 'update'])->name('profile.update');
 
         Route::get('reports', [PanelReportController::class, 'index'])->name('reports.index');
+
+        Route::get('sessions', [PanelSessionController::class, 'index'])->name('sessions.index');
+        Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
 
         Route::resource('packages', PackageController::class)->except(['show']);
     });

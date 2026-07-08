@@ -25,6 +25,7 @@
                     $ownBot ? ['label' => 'Soru Akışı', 'route' => 'bots.flow.edit', 'params' => [$ownBot], 'icon' => 'workflow'] : null,
                     Route::has('panel.packages.index') ? ['label' => 'Paketler', 'route' => 'panel.packages.index', 'icon' => 'package'] : null,
                     ['label' => 'İşletme Profili', 'route' => 'panel.profile.edit', 'icon' => 'building-2'],
+                    Route::has('panel.sessions.index') ? ['label' => 'Oturumlar', 'route' => 'panel.sessions.index', 'activePattern' => 'panel.sessions.*', 'icon' => 'history'] : null,
                     ['label' => 'Raporlar', 'route' => 'panel.reports.index', 'icon' => 'bar-chart-3'],
                 ]),
             ],

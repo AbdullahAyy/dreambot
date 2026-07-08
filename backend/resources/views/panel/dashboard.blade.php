@@ -98,7 +98,7 @@
                 @else
                     <div class="mt-4 space-y-2">
                         @foreach ($recentOffers as $offer)
-                            <div class="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] px-4 py-3">
+                            <a href="{{ route('panel.sessions.show', $offer->chat_session_id) }}" class="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] px-4 py-3 transition hover:border-brand-500/30">
                                 <div class="min-w-0">
                                     <p class="truncate text-sm text-[var(--text)]">
                                         Oturum #{{ $offer->chat_session_id }} —
@@ -111,7 +111,7 @@
                                 <span class="ms-4 shrink-0 rounded-full px-3 py-1 text-xs font-semibold {{ $statusClasses[$offer->email_status] ?? 'bg-[var(--card2)] text-[var(--muted)]' }}">
                                     {{ $statusLabels[$offer->email_status] ?? $offer->email_status }}
                                 </span>
-                            </div>
+                            </a>
                         @endforeach
                     </div>
                 @endif
