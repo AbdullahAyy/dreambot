@@ -248,6 +248,32 @@ Panelden bir bot oluştur, "Kurulum Kodu" bölümündeki `<script>` etiketinin
 sayfasına gömüp uçtan uca dene (bubble aç → soruları cevapla → Mailpit yerine artık gerçek
 SMTP'ye e-posta düşmeli).
 
+## 9. Kod güncellemesi (redeploy)
+
+İlk kurulumdan sonra yeni bir commit'i canlıya almak için:
+
+```bash
+cd /var/www/dreambot && git pull
+
+cd backend
+
+# Blade/CSS (Tailwind class) değişikliği içeren HER commit'te ATLANAMAZ — aşağıdaki
+# gotcha'ya bak. "Sadece Blade dosyasını değiştirdim, CSS build'e dokunmadım" diye
+# düşünme: yeni bir Tailwind utility class'ı (örn. text-slate-100) kullandıysan, o class
+# derlenmiş CSS'te YOKSA tarayıcı sessizce yok sayar — hiç hata vermez, sadece eski
+# görünüm devam eder.
+npm ci && npm run build
+chown -R www-data:www-data public/build
+
+php artisan view:clear
+# route/config değiştiyse ayrıca:
+# php artisan route:clear && php artisan route:cache
+# php artisan config:clear && php artisan config:cache
+
+# OPcache'i temizlemek için ATLANAMAZ — aşağıdaki gotcha'ya bak:
+sudo systemctl restart php8.5-fpm   # sunucudaki gerçek PHP-FPM sürümüyle değiştir (bkz. systemctl list-units | grep fpm)
+```
+
 ## Notlar / gotcha'lar
 
 - **`WIDGET_URL`** (backend `.env`) ile widget'ın gerçekten servis edildiği adres birebir
@@ -259,3 +285,26 @@ SMTP'ye e-posta düşmeli).
   üretilmez/e-posta gitmez (job sessizce `failed` olur, `storage/logs/laravel.log`'da görünür).
 - Composer/npm çalıştıktan sonra `storage/` ve `bootstrap/cache/` izinlerini tekrar kontrol et
   (deploy script'i her çalıştığında `www-data` sahipliğini bozabilir).
+- **Bir Tailwind class'ı (renk, spacing vb.) değiştirdin ama panelde hiçbir şey değişmiyor:
+  `npm run build` çalıştırmamışsındır.** Panelin CSS'i Vite ile *build zamanında* derlenir —
+  `public/build/assets/*.css` statik bir dosyadır, sunucu `npm run dev`/Vite dev server
+  çalıştırmıyorsa (normalde çalıştırmaz) her deploy'da elle yeniden derlenmesi gerekir. Blade
+  dosyasına önceden hiç kullanılmamış yeni bir class (örn. `text-slate-100`) eklediğinde, o
+  class derlenmiş CSS'te karşılığı olmadığı için tarayıcı sessizce yok sayar — konsolda hata
+  çıkmaz, sadece değişiklik hiç uygulanmamış gibi görünür (2026-07-08'de "Script Etiketi"
+  metni light temada okunmuyor" hatasının gerçek nedeni buydu; `view:clear` + PHP-FPM restart
+  yeterli olmadı, `npm run build` çalıştırılınca düzeldi). Kural: Blade dosyasında yeni bir
+  Tailwind utility class'ı kullanan her deploy'da `npm ci && npm run build &&
+  chown -R www-data:www-data public/build` adımını atlama.
+- **`git pull` + `view:clear` sonrası site hâlâ eski görünüyorsa: OPcache'i temizlememişsindir.**
+  Laravel'in derlenmiş Blade dosyaları (`storage/framework/views/*.php`) dosya *yoluna* göre
+  sabit bir isimde tutulur; `view:clear` bu dosyaları silip yeniden derlenmelerini sağlar ama
+  PHP-FPM worker'larının belleğindeki OPcache, aynı dosya yolu için önbelleğe aldığı **eski
+  bytecode'u** tutmaya devam edebilir. Çözüm: her kod güncellemesinden sonra PHP-FPM'i
+  yeniden başlat/reload et (`sudo systemctl restart php8.5-fpm` — sürüm numarasını
+  `systemctl list-units --type=service | grep fpm` ile doğrula). Bu adım atlanırsa değişiklik
+  git'te ve diskte doğru olsa bile tarayıcıda eski hali görünmeye devam eder.
+- Bu rehberin "PHP 8.3" referansları (adım 0, nginx `fastcgi_pass`) bir şablondur — kurulum
+  sırasında hangi PHP sürümü kullanıldıysa (örn. `ondrej/php` PPA'sının o anki en güncel
+  sürümü) nginx `fastcgi_pass` ve systemd servis adı ona göre değişir. Gerçek sürümü/soket
+  yolunu varsaymak yerine `ls /run/php/` ve `systemctl list-units | grep fpm` ile doğrula.
