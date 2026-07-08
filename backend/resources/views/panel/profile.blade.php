@@ -35,6 +35,29 @@
                 @method('PATCH')
 
                 <div>
+                    <x-input-label for="company_name" value="Şirket Adı" />
+                    <x-text-input id="company_name" name="company_name" type="text" class="mt-1 block w-full"
+                        :value="old('company_name', $client->company_name)" required />
+                    <x-input-error :messages="$errors->get('company_name')" class="mt-1.5" />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-input-label for="website_url" value="Web Sitesi" />
+                        <x-text-input id="website_url" name="website_url" type="url" class="mt-1 block w-full"
+                            placeholder="https://ornek.com" :value="old('website_url', $client->website_url)" />
+                        <x-input-error :messages="$errors->get('website_url')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="sector" value="Sektör" />
+                        <x-text-input id="sector" name="sector" type="text" class="mt-1 block w-full"
+                            :value="old('sector', $client->sector)" />
+                        <x-input-error :messages="$errors->get('sector')" class="mt-1.5" />
+                    </div>
+                </div>
+
+                <div>
                     <x-input-label for="description" value="İş Tanımı ve Hizmet Detayları" />
                     <textarea id="description" name="description" rows="5"
                         class="w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">{{ old('description', $client->description) }}</textarea>

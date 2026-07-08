@@ -25,6 +25,9 @@ class ProfileController extends Controller
         $client = $request->user()->client;
 
         $validated = $request->validate([
+            'company_name' => ['required', 'string', 'max:255'],
+            'website_url' => ['nullable', 'url', 'max:255'],
+            'sector' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'ai_tone' => ['nullable', 'in:resmi,samimi,esprili,profesyonel'],
         ]);
