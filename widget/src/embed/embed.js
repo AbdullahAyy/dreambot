@@ -27,20 +27,19 @@
     })
   }
 
-  // Widget iframe'i sayfaya eklenmeden önce konum bilgisini alır — böylece
-  // "sol alt" olarak ayarlanmış bir bot, önce sağ altta belirip sonra sola
-  // zıplamak yerine doğrudan doğru konumda görünür.
-  function fetchPosition(botKey) {
+  // Widget iframe'i sayfaya eklenmeden önce bot bilgisini alır: hem konumu
+  // (sağ alt/sol alt zıplamasın diye) çözmek hem de bot pasifse/bulunamıyorsa
+  // ("bots.is_active" false, origin uyuşmuyor vb. — bkz. ResolveBotFromPublicKey)
+  // iframe'i baştan hiç oluşturmamak için. Aksi halde küçük bubble boyutundaki
+  // iframe içine sığmayan bir hata paneli render edilip bozuk görünürdü.
+  function fetchBotConfig(botKey) {
     return fetch(API_BASE_URL + '/api/v1/bots/' + encodeURIComponent(botKey))
       .then(function (res) {
-        if (!res.ok) throw new Error('bot fetch failed')
+        if (!res.ok) return null
         return res.json()
       })
-      .then(function (data) {
-        return data && data.position === 'bottom-left' ? 'bottom-left' : 'bottom-right'
-      })
       .catch(function () {
-        return 'bottom-right'
+        return null
       })
   }
 
@@ -84,7 +83,10 @@
 
     trackVisit(botKey)
 
-    fetchPosition(botKey).then(function (position) {
+    fetchBotConfig(botKey).then(function (config) {
+      if (!config) return // bot pasif, bulunamadı ya da origin uyuşmuyor — widget hiç gösterilmez
+
+      var position = config.position === 'bottom-left' ? 'bottom-left' : 'bottom-right'
       var iframe = createIframe(botKey, widgetBaseUrl, position)
       document.body.appendChild(iframe)
 

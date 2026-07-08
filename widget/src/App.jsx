@@ -15,7 +15,12 @@ export default function App() {
     return <StatusScreen variant="error" />
   }
 
-  if (status === 'loading-bot') {
+  // 'loading-bot' (ilk yükleme) ya da bot bilgisi hiç alınamadan oluşan
+  // 'error' (bot pasif/bulunamadı) durumunda hiçbir şey render edilmez —
+  // aksi halde iframe hâlâ kapalı bubble boyutundayken içine sığmayan bir
+  // hata paneli render edilip bozuk görünürdü (embed.js zaten bu durumda
+  // iframe'i hiç oluşturmuyor, bu satır ek bir güvenlik katmanı).
+  if (status === 'loading-bot' || (status === 'error' && !bot)) {
     return null
   }
 
