@@ -5,6 +5,8 @@ namespace Tests\Feature\Auth;
 use App\Models\Client;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Tests\TestCase;
@@ -23,6 +25,17 @@ class GoogleAuthTest extends TestCase
         ]);
     }
 
+    private function fakeGoogleAvatarDownload(): void
+    {
+        Http::fake([
+            'https://example.com/avatar.png' => Http::response(
+                'fake-image-bytes',
+                200,
+                ['Content-Type' => 'image/png'],
+            ),
+        ]);
+    }
+
     public function test_redirect_route_sends_to_google(): void
     {
         Socialite::fake('google');
@@ -32,6 +45,8 @@ class GoogleAuthTest extends TestCase
 
     public function test_new_google_user_creates_client_user_and_bot(): void
     {
+        Storage::fake('public');
+        $this->fakeGoogleAvatarDownload();
         Socialite::fake('google', $this->fakeGoogleUser('google-123', 'yeni@example.com', 'Yeni Kullanıcı'));
 
         $response = $this->get(route('auth.google.callback'));
@@ -46,14 +61,20 @@ class GoogleAuthTest extends TestCase
         $this->assertNotNull($user->client_id);
         $this->assertNotNull($user->email_verified_at);
         $this->assertNotNull($user->client->bots()->first());
+        $this->assertNotNull($user->avatar);
+        Storage::disk('public')->assertExists($user->avatar);
     }
 
     public function test_existing_user_matched_by_email_logs_in_and_backfills_google_id(): void
     {
+        Storage::fake('public');
+        $this->fakeGoogleAvatarDownload();
+
         $client = Client::factory()->create();
         $existing = User::factory()->forClient($client)->create([
             'email' => 'mevcut@example.com',
             'google_id' => null,
+            'avatar' => null,
         ]);
 
         Socialite::fake('google', $this->fakeGoogleUser('google-456', 'mevcut@example.com'));
@@ -65,10 +86,33 @@ class GoogleAuthTest extends TestCase
 
         $this->assertSame(1, User::where('email', 'mevcut@example.com')->count());
         $this->assertSame('google-456', $existing->fresh()->google_id);
+        $this->assertNotNull($existing->fresh()->avatar);
+    }
+
+    public function test_existing_user_with_avatar_already_set_is_not_overwritten(): void
+    {
+        Storage::fake('public');
+        $this->fakeGoogleAvatarDownload();
+
+        $client = Client::factory()->create();
+        $existing = User::factory()->forClient($client)->create([
+            'email' => 'ozel-avatarli@example.com',
+            'google_id' => null,
+            'avatar' => 'preset:avatar-2.svg',
+        ]);
+
+        Socialite::fake('google', $this->fakeGoogleUser('google-999', 'ozel-avatarli@example.com'));
+
+        $this->get(route('auth.google.callback'));
+
+        $this->assertSame('preset:avatar-2.svg', $existing->fresh()->avatar);
     }
 
     public function test_existing_user_matched_by_google_id_directly(): void
     {
+        Storage::fake('public');
+        $this->fakeGoogleAvatarDownload();
+
         $client = Client::factory()->create();
         $existing = User::factory()->forClient($client)->create([
             'email' => 'eski-email@example.com',

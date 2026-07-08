@@ -10,6 +10,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Throwable;
@@ -65,6 +67,16 @@ class GoogleAuthController extends Controller
                 $user->save();
             }
 
+            // Daha önce hiç avatar seçmemiş (ne hazır ne özel yükleme) bir
+            // hesap Google'a bağlanıyorsa, Google fotoğrafını devral —
+            // kullanıcının kendi seçtiği bir avatarın üzerine yazılmaz.
+            if (! $user->avatar && $googleUser->getAvatar()) {
+                if ($avatarPath = $this->storeGoogleAvatar($googleUser->getAvatar())) {
+                    $user->avatar = $avatarPath;
+                    $user->save();
+                }
+            }
+
             Auth::login($user);
 
             return redirect()->intended(route('dashboard', absolute: false));
@@ -96,10 +108,48 @@ class GoogleAuthController extends Controller
             return $user;
         });
 
+        // Dış HTTP çağrısı olduğu için DB transaction'ın dışında: indirme
+        // başarısız/yavaş olsa bile kayıt işlemini bloklamamalı.
+        if ($googleUser->getAvatar() && ($avatarPath = $this->storeGoogleAvatar($googleUser->getAvatar()))) {
+            $user->avatar = $avatarPath;
+            $user->save();
+        }
+
         event(new Registered($user));
 
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Google'ın profil fotoğrafı URL'ini indirip 'avatars' diskine (özel
+     * yükleme ile aynı yere) kaydeder. İndirme başarısız olursa null döner,
+     * kayıt/giriş akışını bozmaz — kullanıcı gri silüetle devam eder.
+     */
+    private function storeGoogleAvatar(string $url): ?string
+    {
+        try {
+            $response = Http::timeout(5)->get($url);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $extension = match ($response->header('Content-Type')) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+            default => 'jpg',
+        };
+
+        $path = 'avatars/'.Str::random(40).'.'.$extension;
+
+        Storage::disk('public')->put($path, $response->body());
+
+        return $path;
     }
 }
