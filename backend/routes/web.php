@@ -12,6 +12,7 @@ use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
+use App\Http\Controllers\Superadmin\IntegrationSettingController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,9 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 
         Route::get('settings', [SiteSettingController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SiteSettingController::class, 'update'])->name('settings.update');
+
+        Route::get('integrations', [IntegrationSettingController::class, 'edit'])->name('integrations.edit');
+        Route::put('integrations', [IntegrationSettingController::class, 'update'])->name('integrations.update');
     });
 
 // Bot ayarları ve soru akışı editörü: hem normal kullanıcı hem superadmin
