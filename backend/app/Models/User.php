@@ -13,7 +13,10 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'client_id', 'role', 'avatar'])]
+// role/client_id kasıtlı olarak dışarıda: ayrıcalık yükseltme veya başka bir
+// client'a bağlanma hiçbir mass-assignment yoluyla mümkün olmasın diye,
+// bu iki alan her zaman doğrudan atama ile set edilir (bkz. RegisteredUserController).
+#[Fillable(['name', 'email', 'password', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {

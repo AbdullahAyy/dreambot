@@ -55,11 +55,16 @@ export function trackVisit(botPublicKey) {
  * POST /api/v1/sessions — { bot_public_key, visitor_hash } →
  * {
  *   session_id: number,
+ *   session_token: string,
  *   first_question: { id, order, question_text, type, options } | null,
  *   total_questions: number,
  * }
  * first_question null ise flow'da hiç soru yoktur (agency/client henüz eklememiştir).
  * Bot'un görsel bilgileri (tema/maskot) ayrıca getBotInfo() ile alınır.
+ *
+ * session_token: bu oturuma özel, tek seferlik dönen bir sır — session_id
+ * sıralı/tahmin edilebilir olduğu için tek başına yetkilendirme sağlamıyor;
+ * sonraki tüm oturum çağrılarında (answers/abandon/complete) zorunlu.
  */
 export function startSession(botPublicKey, visitorHash) {
   return postJson('/api/v1/sessions', {
@@ -70,7 +75,7 @@ export function startSession(botPublicKey, visitorHash) {
 
 /**
  * Bir soruya verilen cevabı kaydeder.
- * POST /api/v1/sessions/{id}/answers — { question_id, answer_value } →
+ * POST /api/v1/sessions/{id}/answers — { session_token, question_id, answer_value } →
  * {
  *   next_question: { id, order, question_text, type, options } | null,
  *   progress: { current: number, total: number },
@@ -78,8 +83,9 @@ export function startSession(botPublicKey, visitorHash) {
  * next_question null ise akış tamamlanmıştır, widget "tamamlandı" adımına geçmeli
  * (complete() çağrısı ayrıca yapılır).
  */
-export function submitAnswer(sessionId, questionId, answerValue) {
+export function submitAnswer(sessionId, sessionToken, questionId, answerValue) {
   return postJson(`/api/v1/sessions/${sessionId}/answers`, {
+    session_token: sessionToken,
     question_id: questionId,
     answer_value: answerValue,
   })
@@ -87,23 +93,26 @@ export function submitAnswer(sessionId, questionId, answerValue) {
 
 /**
  * Tüm sorular cevaplandığında çağrılır; backend'de ProcessOfferJob'ı tetikler (Faz 5).
- * POST /api/v1/sessions/{id}/complete → { status: 'processing' }
+ * POST /api/v1/sessions/{id}/complete — { session_token } → { status: 'processing' }
  */
-export function completeSession(sessionId) {
-  return postJson(`/api/v1/sessions/${sessionId}/complete`)
+export function completeSession(sessionId, sessionToken) {
+  return postJson(`/api/v1/sessions/${sessionId}/complete`, {
+    session_token: sessionToken,
+  })
 }
 
 /**
  * Kullanıcı anketi bitirmeden sekmeyi/pencereyi kapatırsa gönderilir.
  * navigator.sendBeacon kullanır (fetch'in aksine sayfa kapanırken de garanti teslim
  * edilir); sendBeacon mevcut değilse fetch(keepalive) ile geri döner.
- * POST /api/v1/sessions/{id}/abandon → 204
+ * POST /api/v1/sessions/{id}/abandon — { session_token } → 204
  */
-export function abandonSession(sessionId) {
+export function abandonSession(sessionId, sessionToken) {
   const url = `${BASE_URL}/api/v1/sessions/${sessionId}/abandon`
+  const body = JSON.stringify({ session_token: sessionToken })
 
   if (navigator.sendBeacon) {
-    const blob = new Blob([JSON.stringify({})], { type: 'application/json' })
+    const blob = new Blob([body], { type: 'application/json' })
     navigator.sendBeacon(url, blob)
     return
   }
@@ -111,7 +120,7 @@ export function abandonSession(sessionId) {
   fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: '{}',
+    body,
     keepalive: true,
   }).catch(() => {})
 }

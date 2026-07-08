@@ -15,6 +15,7 @@ export function useWidgetSession(botPublicKey) {
   const [progress, setProgress] = useState({ current: 0, total: 0 })
 
   const sessionIdRef = useRef(null)
+  const sessionTokenRef = useRef(null)
   const completedRef = useRef(false)
   const statusRef = useRef(status)
   const autoOpenedRef = useRef(false)
@@ -50,6 +51,7 @@ export function useWidgetSession(botPublicKey) {
     try {
       const data = await startSession(botPublicKey, getVisitorHash())
       sessionIdRef.current = data.session_id
+      sessionTokenRef.current = data.session_token
 
       if (data.first_question) {
         setQuestion(data.first_question)
@@ -93,7 +95,7 @@ export function useWidgetSession(botPublicKey) {
       setStatus('submitting')
 
       try {
-        const data = await submitAnswer(sessionIdRef.current, question.id, value)
+        const data = await submitAnswer(sessionIdRef.current, sessionTokenRef.current, question.id, value)
 
         if (data.next_question) {
           setQuestion(data.next_question)
@@ -101,7 +103,7 @@ export function useWidgetSession(botPublicKey) {
           setStatus('question')
         } else {
           completedRef.current = true
-          await completeSession(sessionIdRef.current)
+          await completeSession(sessionIdRef.current, sessionTokenRef.current)
           setStatus('thanks')
         }
       } catch {
@@ -114,7 +116,7 @@ export function useWidgetSession(botPublicKey) {
   useEffect(() => {
     function reportAbandonedIfUnfinished() {
       if (sessionIdRef.current && !completedRef.current) {
-        abandonSession(sessionIdRef.current)
+        abandonSession(sessionIdRef.current, sessionTokenRef.current)
       }
     }
 

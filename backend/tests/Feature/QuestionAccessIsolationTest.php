@@ -10,10 +10,13 @@ use Tests\TestCase;
 
 /**
  * Question ve QuestionFlow modellerinin (Bot/Client'ın aksine)
- * BelongsToClient global scope'u yok — bu route'larda tek koruma
- * controller'daki `$this->authorize('update', $flow->bot)` çağrısı.
- * Bot/Client sorgu düzeyinde zaten izole olduğu için bu senaryo daha önce
- * hiç HTTP üzerinden test edilmemişti; bu dosya o boşluğu kapatıyor.
+ * BelongsToClient global scope'u yok — bu route'larda koruma
+ * controller'daki `abort_unless($flow->bot, 404)` + `$this->authorize('update', $flow->bot)`
+ * çağrılarına dayanıyor (bkz. güvenlik denetimi L1). $flow->bot, Bot'un
+ * global scope'u yüzünden başka bir client'ın flow'u için null döndüğünden,
+ * cross-tenant erişim policy'ye hiç ulaşmadan 404 ile reddediliyor —
+ * bots.flow.edit/publish route'larındaki (doğrudan {bot} bind eden) 404
+ * davranışıyla tutarlı.
  */
 class QuestionAccessIsolationTest extends TestCase
 {
@@ -33,7 +36,7 @@ class QuestionAccessIsolationTest extends TestCase
             'type' => 'text',
         ]);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertDatabaseMissing('questions', ['flow_id' => $otherFlow->id]);
     }
 
@@ -52,7 +55,7 @@ class QuestionAccessIsolationTest extends TestCase
             'type' => 'text',
         ]);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertSame('Orijinal soru', $otherQuestion->fresh()->question_text);
     }
 
@@ -68,7 +71,7 @@ class QuestionAccessIsolationTest extends TestCase
 
         $response = $this->actingAs($user)->delete(route('questions.destroy', $otherQuestion));
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertDatabaseHas('questions', ['id' => $otherQuestion->id]);
     }
 
@@ -87,7 +90,7 @@ class QuestionAccessIsolationTest extends TestCase
             'ordered_ids' => [$q2->id, $q1->id],
         ]);
 
-        $response->assertForbidden();
+        $response->assertNotFound();
         $this->assertSame(1, $q1->fresh()->order);
         $this->assertSame(2, $q2->fresh()->order);
     }

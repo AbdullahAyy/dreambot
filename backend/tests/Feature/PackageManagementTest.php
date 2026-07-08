@@ -64,7 +64,10 @@ class PackageManagementTest extends TestCase
             'price_type' => 'fixed',
         ]);
 
-        $response->assertForbidden();
+        // Package artık BelongsToClient kullanıyor (bkz. güvenlik denetimi
+        // M1): route-model-binding userA için packageB'yi hiç bulamıyor,
+        // policy'ye ulaşmadan 404 dönüyor — Bot'taki davranışla tutarlı.
+        $response->assertNotFound();
         $this->assertNotSame('Ele geçirilmiş', $packageB->fresh()->name);
     }
 

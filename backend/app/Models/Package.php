@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToClient;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['client_id', 'name', 'price', 'price_type', 'description', 'features', 'delivery_time', 'target_audience'])]
+// client_id kasıtlı olarak dışarıda: her zaman client->packages()->create()
+// ilişkisi üzerinden set edilir, mass-assignment ile değil.
+#[Fillable(['name', 'price', 'price_type', 'description', 'features', 'delivery_time', 'target_audience'])]
 class Package extends Model
 {
-    use HasFactory;
+    use BelongsToClient, HasFactory;
 
     protected function casts(): array
     {

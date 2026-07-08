@@ -2,25 +2,24 @@
 
 /**
  * Playwright E2E testi için sabit public_key'li, tek kullanımlık bir bot
- * oluşturur (idempotent — önceki çalıştırmalardan kalan aynı ajans
+ * oluşturur (idempotent — önceki çalıştırmalardan kalan aynı client
  * cascadeOnDelete sayesinde tek satırla temizlenip yeniden kurulur).
  * `e2e/global-setup.mjs` tarafından `docker exec ... php artisan tinker`
  * ile çalıştırılır — Sail'in ayakta olması gerekir.
  */
 
-use App\Models\Agency;
 use App\Models\Bot;
 use App\Models\Client;
 
-$marker = 'e2e-widget-test@example.test';
+$marker = 'E2E Test Müşterisi';
 
-Agency::where('email', $marker)->delete();
+Client::where('company_name', $marker)->delete();
 
-$agency = Agency::create(['name' => 'E2E Test Ajansı', 'email' => $marker]);
-$client = Client::create(['agency_id' => $agency->id, 'company_name' => 'E2E Test Müşterisi']);
+$client = Client::create(['company_name' => $marker]);
 
-$bot = Bot::create([
-    'client_id' => $client->id,
+// client_id kasıtlı olarak Bot::Fillable dışında (bkz. güvenlik denetimi
+// I3) — ilişki üzerinden set ediliyor.
+$bot = $client->bots()->create([
     'name' => 'E2E Test Bot',
     'public_key' => 'e2e-widget-test-bot-key',
     'domain' => null,

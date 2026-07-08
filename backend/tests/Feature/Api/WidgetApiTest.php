@@ -8,6 +8,7 @@ use App\Models\ChatSession;
 use App\Models\Client;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class WidgetApiTest extends TestCase
@@ -145,10 +146,11 @@ class WidgetApiTest extends TestCase
     public function test_explicit_next_logic_branch_skips_ahead(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
         $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
 
         $response = $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $token,
             'question_id' => $firstQuestionId,
             'answer_value' => 'Web Sitesi',
         ]);
@@ -171,10 +173,11 @@ class WidgetApiTest extends TestCase
     public function test_no_matching_next_logic_falls_back_to_sequential_order(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
         $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
 
         $response = $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $token,
             'question_id' => $firstQuestionId,
             'answer_value' => 'Mobil Uygulama',
         ]);
@@ -188,10 +191,11 @@ class WidgetApiTest extends TestCase
     public function test_multi_choice_answer_is_stored_as_json_and_advances_sequentially(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
         $secondQuestionId = $bot->active_flow->questions->firstWhere('order', 2)->id;
 
         $response = $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $token,
             'question_id' => $secondQuestionId,
             'answer_value' => ['SEO', 'E-ticaret'],
         ]);
@@ -210,10 +214,11 @@ class WidgetApiTest extends TestCase
     public function test_answering_the_last_question_returns_null_next_question(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
         $lastQuestionId = $bot->active_flow->questions->firstWhere('order', 3)->id;
 
         $response = $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $token,
             'question_id' => $lastQuestionId,
             'answer_value' => 'bir not',
         ]);
@@ -224,23 +229,52 @@ class WidgetApiTest extends TestCase
     public function test_answer_for_a_question_outside_the_sessions_flow_is_rejected(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
 
         $otherBot = $this->makeBotWithFlow();
         $otherQuestionId = $otherBot->active_flow->questions->first()->id;
 
         $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $token,
             'question_id' => $otherQuestionId,
             'answer_value' => 'x',
         ])->assertStatus(422);
     }
 
+    public function test_answer_without_a_session_token_is_rejected(): void
+    {
+        $bot = $this->makeBotWithFlow();
+        [$sessionId] = $this->openWidgetSession($bot);
+        $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
+
+        $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'question_id' => $firstQuestionId,
+            'answer_value' => 'Web Sitesi',
+        ])->assertForbidden();
+    }
+
+    public function test_answer_with_another_sessions_token_is_rejected(): void
+    {
+        $bot = $this->makeBotWithFlow();
+        [$sessionId, ] = $this->openWidgetSession($bot);
+        [, $otherToken] = $this->openWidgetSession($bot);
+        $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
+
+        $this->postJson("/api/v1/sessions/{$sessionId}/answers", [
+            'session_token' => $otherToken,
+            'question_id' => $firstQuestionId,
+            'answer_value' => 'Web Sitesi',
+        ])->assertForbidden();
+    }
+
     public function test_abandon_marks_session_as_abandoned(): void
     {
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
 
-        $this->postJson("/api/v1/sessions/{$sessionId}/abandon")->assertNoContent();
+        $this->postJson("/api/v1/sessions/{$sessionId}/abandon", [
+            'session_token' => $token,
+        ])->assertNoContent();
 
         $this->assertSame('abandoned', ChatSession::find($sessionId)->status);
         $this->assertDatabaseHas('chat_session_events', [
@@ -254,13 +288,35 @@ class WidgetApiTest extends TestCase
         Queue::fake();
 
         $bot = $this->makeBotWithFlow();
-        $sessionId = $this->openWidgetSession($bot);
+        [$sessionId, $token] = $this->openWidgetSession($bot);
 
-        $response = $this->postJson("/api/v1/sessions/{$sessionId}/complete");
+        $response = $this->postJson("/api/v1/sessions/{$sessionId}/complete", [
+            'session_token' => $token,
+        ]);
 
         $response->assertOk()->assertJson(['status' => 'processing']);
         $this->assertSame('completed', ChatSession::find($sessionId)->status);
         Queue::assertPushed(ProcessOfferJob::class, fn ($job) => $job->chatSessionId === $sessionId);
+    }
+
+    public function test_offer_generation_is_capped_per_bot_per_day(): void
+    {
+        Queue::fake();
+
+        $bot = $this->makeBotWithFlow();
+
+        for ($i = 0; $i < 50; $i++) {
+            RateLimiter::hit('offer-generation:'.$bot->id, 86400);
+        }
+
+        [$sessionId, $token] = $this->openWidgetSession($bot);
+
+        $this->postJson("/api/v1/sessions/{$sessionId}/complete", [
+            'session_token' => $token,
+        ])->assertOk();
+
+        $this->assertSame('completed', ChatSession::find($sessionId)->status);
+        Queue::assertNotPushed(ProcessOfferJob::class);
     }
 
     public function test_track_endpoint_records_a_site_visit(): void
@@ -289,11 +345,16 @@ class WidgetApiTest extends TestCase
         $this->getJson("/api/v1/bots/{$bot->public_key}")->assertStatus(429);
     }
 
-    protected function openWidgetSession(Bot $bot): int
+    /**
+     * @return array{0: int, 1: string} [session_id, session_token]
+     */
+    protected function openWidgetSession(Bot $bot): array
     {
-        return $this->postJson('/api/v1/sessions', [
+        $response = $this->postJson('/api/v1/sessions', [
             'bot_public_key' => $bot->public_key,
             'visitor_hash' => 'visitor-1',
-        ])->json('session_id');
+        ]);
+
+        return [$response->json('session_id'), $response->json('session_token')];
     }
 }

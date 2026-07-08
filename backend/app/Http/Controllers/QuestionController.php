@@ -12,6 +12,12 @@ class QuestionController extends Controller
 {
     public function store(Request $request, QuestionFlow $flow): RedirectResponse
     {
+        // $flow->bot resolves through Bot's BelongsToClient global scope, so
+        // a cross-tenant flow ID silently yields null here rather than
+        // throwing — authorize() would then receive a null Bot. Fail
+        // explicitly with a 404 instead of relying on that incidental typing
+        // behavior.
+        abort_unless($flow->bot, 404);
         $this->authorize('update', $flow->bot);
 
         $validated = $this->validateQuestion($request);
@@ -28,6 +34,7 @@ class QuestionController extends Controller
 
     public function update(Request $request, Question $question): RedirectResponse
     {
+        abort_unless($question->flow->bot, 404);
         $this->authorize('update', $question->flow->bot);
 
         $question->update($this->validateQuestion($request));
@@ -37,6 +44,7 @@ class QuestionController extends Controller
 
     public function destroy(Question $question): RedirectResponse
     {
+        abort_unless($question->flow->bot, 404);
         $this->authorize('update', $question->flow->bot);
 
         $question->delete();
@@ -50,6 +58,7 @@ class QuestionController extends Controller
      */
     public function reorder(Request $request, QuestionFlow $flow): JsonResponse
     {
+        abort_unless($flow->bot, 404);
         $this->authorize('update', $flow->bot);
 
         $validated = $request->validate([

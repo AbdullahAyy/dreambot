@@ -8,14 +8,16 @@ use Illuminate\Http\Request;
 /**
  * Public widget endpoint'lerinin, bot'un domain alanında kayıtlı olmayan bir
  * origin'den çağrılmasını engeller (Görev 4.2). Bot'un domain'i boşsa
- * (henüz ayarlanmamışsa) kontrol atlanır — geliştirme/test ortamlarında
- * widget'ın çalışabilmesi için gerekli.
+ * (henüz ayarlanmamışsa) kontrol atlanır — ama bu sadece production dışı
+ * ortamlarda geçerli (geliştirme/test sırasında widget'ın çalışabilmesi
+ * için). Production'da domain'i boş bir bot, herhangi bir origin'in genel
+ * API'sini çağırmasına izin vermemeli (bkz. güvenlik denetimi L6).
  */
 class BotOriginGuard
 {
     public static function assertOriginAllowed(Bot $bot, Request $request): void
     {
-        if (blank($bot->domain)) {
+        if (blank($bot->domain) && ! app()->isProduction()) {
             return;
         }
 

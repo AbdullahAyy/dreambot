@@ -89,9 +89,9 @@
         new Chart(document.getElementById('trendChart'), {
             type: 'line',
             data: {
-                labels: {!! json_encode($trend->pluck('date')->map(fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d.m'))) !!},
+                labels: {!! json_encode($trend->pluck('date')->map(fn ($d) => \Illuminate\Support\Carbon::parse($d)->format('d.m')), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!},
                 datasets: [{
-                    data: {!! json_encode($trend->pluck('count')) !!},
+                    data: {!! json_encode($trend->pluck('count'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!},
                     borderColor: '#7c5cfc',
                     backgroundColor: 'rgba(124, 92, 252, 0.15)',
                     fill: true,

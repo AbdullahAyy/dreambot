@@ -53,16 +53,20 @@ class RegisteredUserController extends Controller
                 'sector' => $request->sector,
             ]);
 
-            $user = User::create([
+            // role/client_id kasıtlı olarak User::Fillable dışında tutuluyor
+            // (bkz. R-Güvenlik denetimi): superadmin'e yükselme veya başka
+            // bir client'a bağlanma hiçbir mass-assignment yoluyla mümkün
+            // olmasın diye, burada doğrudan alan ataması yapılıyor.
+            $user = new User([
                 'name' => $request->name,
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
-                'client_id' => $client->id,
-                'role' => 'user',
             ]);
+            $user->client_id = $client->id;
+            $user->role = 'user';
+            $user->save();
 
-            Bot::create([
-                'client_id' => $client->id,
+            $client->bots()->create([
                 'name' => $client->company_name.' Bot',
                 'public_key' => Str::random(32),
                 'is_active' => true,

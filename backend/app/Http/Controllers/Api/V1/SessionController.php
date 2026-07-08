@@ -10,6 +10,8 @@ use App\Models\ChatSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /**
  * Widget oturumunun yaşam döngüsü: başlat / terk edildi / tamamlandı
@@ -18,6 +20,14 @@ use Illuminate\Http\Response;
  */
 class SessionController extends Controller
 {
+    /**
+     * Bot başına günlük tamamlanan-oturum → AI teklif üretimi tavanı. Genel
+     * IP bazlı throttle (routes/api.php) tek bir saldırganı yavaşlatır ama
+     * IP rotasyonuna karşı korumasız; bu tavan botun Claude API/e-posta
+     * bütçesini IP'den bağımsız olarak sınırlar (bkz. güvenlik denetimi,
+     * "maliyet tabanlı DoS" bulgusu).
+     */
+    private const MAX_DAILY_OFFERS_PER_BOT = 50;
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -28,7 +38,7 @@ class SessionController extends Controller
         ]);
 
         if (filled($validated['website'] ?? null)) {
-            return response()->json(['session_id' => 0, 'first_question' => null, 'total_questions' => 0]);
+            return response()->json(['session_id' => 0, 'session_token' => null, 'first_question' => null, 'total_questions' => 0]);
         }
 
         /** @var Bot $bot */
@@ -37,7 +47,13 @@ class SessionController extends Controller
         $flow = $bot->active_flow;
         $firstQuestion = $flow?->questions->first();
 
-        $session = ChatSession::create([
+        // Sıralı/tahmin edilebilir session ID'leri tek başına bir sır değil —
+        // sonraki her çağrıda bu tek seferlik token da zorunlu tutuluyor
+        // (bkz. ResolveBotFromSession). Sadece hash'i saklanır, ham token
+        // yalnızca bu yanıtla bir kez döner.
+        $token = Str::random(40);
+
+        $session = new ChatSession([
             'bot_id' => $bot->id,
             'flow_id' => $flow?->id,
             'visitor_hash' => $validated['visitor_hash'],
@@ -46,6 +62,8 @@ class SessionController extends Controller
             'status' => 'open',
             'last_question_id' => $firstQuestion?->id,
         ]);
+        $session->access_token_hash = hash('sha256', $token);
+        $session->save();
 
         $session->events()->create(['event_type' => 'widget_opened']);
 
@@ -58,6 +76,7 @@ class SessionController extends Controller
 
         return response()->json([
             'session_id' => $session->id,
+            'session_token' => $token,
             'first_question' => $firstQuestion ? new QuestionResource($firstQuestion) : null,
             'total_questions' => $flow?->questions->count() ?? 0,
         ]);
@@ -87,7 +106,17 @@ class SessionController extends Controller
         if ($session->status === 'open') {
             $session->update(['status' => 'completed', 'completed_at' => now()]);
             $session->events()->create(['event_type' => 'completed']);
-            ProcessOfferJob::dispatch($session->id);
+
+            $withinDailyLimit = RateLimiter::attempt(
+                'offer-generation:'.$session->bot_id,
+                self::MAX_DAILY_OFFERS_PER_BOT,
+                fn () => true,
+                86400,
+            );
+
+            if ($withinDailyLimit) {
+                ProcessOfferJob::dispatch($session->id);
+            }
         }
 
         return response()->json(['status' => 'processing']);

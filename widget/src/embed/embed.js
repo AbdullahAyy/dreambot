@@ -48,6 +48,11 @@
     iframe.src = widgetBaseUrl + '/index.html?bot=' + encodeURIComponent(botKey)
     iframe.title = 'Chatbot'
     iframe.setAttribute('allowtransparency', 'true')
+    // allow-same-origin: widget'ın kendi origin'inde fetch/localStorage
+    // kullanabilmesi için gerekli. allow-top-navigation kasıtlı olarak yok —
+    // widget'ın CDN'i/build zinciri ele geçirilse bile ele geçirilmiş iframe
+    // host sayfasını (window.top) başka bir adrese yönlendiremesin diye.
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups')
 
     var sideStyle = position === 'bottom-left' ? { left: '20px' } : { right: '20px' }
 
@@ -83,6 +88,17 @@
 
     trackVisit(botKey)
 
+    // event.source kontrolü tek başına tarayıcı tarafından sahtelenemez, ama
+    // widget'ın kendi iframe'i ileride ele geçirilirse (CDN/tedarik zinciri)
+    // aynı browsing-context kimliği korunacağı için event.origin ile de
+    // eşleştiriyoruz — savunma derinliği.
+    var widgetOrigin
+    try {
+      widgetOrigin = new URL(widgetBaseUrl, window.location.href).origin
+    } catch {
+      widgetOrigin = null
+    }
+
     fetchBotConfig(botKey).then(function (config) {
       if (!config) return // bot pasif, bulunamadı ya da origin uyuşmuyor — widget hiç gösterilmez
 
@@ -92,6 +108,7 @@
 
       window.addEventListener('message', function (event) {
         if (event.source !== iframe.contentWindow) return
+        if (widgetOrigin && event.origin !== widgetOrigin) return
 
         var data = event.data || {}
         if (data.type === 'chatbot-widget:open') {

@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Bot;
 use App\Models\Client;
-use App\Models\Package;
 use App\Models\Question;
 use App\Models\QuestionFlow;
 use App\Models\Subscription;
@@ -38,8 +37,7 @@ class DemoSeeder extends Seeder
                 'email' => 'musteri'.($index + 1).'@ornek.test',
             ]);
 
-            Package::create([
-                'client_id' => $client->id,
+            $client->packages()->create([
                 'name' => 'Başlangıç',
                 'price' => 5000,
                 'price_type' => 'starting_from',
@@ -48,8 +46,7 @@ class DemoSeeder extends Seeder
                 'delivery_time' => '1 hafta',
                 'target_audience' => 'Küçük işletmeler',
             ]);
-            Package::create([
-                'client_id' => $client->id,
+            $client->packages()->create([
                 'name' => 'Profesyonel',
                 'price' => 12000,
                 'price_type' => 'fixed',

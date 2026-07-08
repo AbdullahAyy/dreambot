@@ -70,7 +70,14 @@ class FunnelReportService
     {
         $key = $this->cacheKey('question_funnel', [$flow->id], $from, $to);
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($flow, $from, $to) {
+        // Cache::remember() serializes the return value via PHP's native
+        // serialize() (database/file stores) — caching a Collection object
+        // directly is fragile across deploys/OPcache reloads (a mid-TTL
+        // deploy can leave a cache entry whose serialized class table no
+        // longer matches, unserialize() then silently degrades the value to
+        // __PHP_Incomplete_Class and this method's return type blows up).
+        // Caching the plain array and rehydrating avoids that failure mode.
+        $rows = Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($flow, $from, $to) {
             $botId = $flow->bot_id;
 
             return $flow->questions->map(function (Question $question) use ($botId, $from, $to) {
@@ -100,8 +107,10 @@ class FunnelReportService
                     'dropped' => $dropped,
                     'drop_rate' => $reached > 0 ? round($dropped / $reached * 100, 1) : null,
                 ];
-            })->values();
+            })->values()->all();
         });
+
+        return collect($rows);
     }
 
     /**
@@ -118,7 +127,9 @@ class FunnelReportService
 
         $key = $this->cacheKey('answer_distribution', [$question->id], $from, $to);
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($question, $from, $to) {
+        // See questionFunnel() above for why this caches a plain array
+        // instead of the Collection directly.
+        $tally = Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($question, $from, $to) {
             $tally = [];
 
             foreach ($question->options ?? [] as $option) {
@@ -138,8 +149,10 @@ class FunnelReportService
                 }
             }
 
-            return collect($tally);
+            return $tally;
         });
+
+        return collect($tally);
     }
 
     /**
@@ -175,20 +188,24 @@ class FunnelReportService
     {
         $key = $this->cacheKey('daily_session_trend', [0], $from, $to);
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($from, $to) {
+        // See questionFunnel() above for why this caches a plain array
+        // instead of the Collection directly.
+        $days = Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($from, $to) {
             $counts = ChatSession::whereBetween('started_at', [$from, $to])
                 ->selectRaw('DATE(started_at) as day, COUNT(*) as total')
                 ->groupBy('day')
                 ->pluck('total', 'day');
 
-            $days = collect();
+            $rows = [];
             for ($date = $from->copy()->startOfDay(); $date->lte($to); $date->addDay()) {
-                $key = $date->format('Y-m-d');
-                $days->push(['date' => $key, 'count' => (int) ($counts[$key] ?? 0)]);
+                $dayKey = $date->format('Y-m-d');
+                $rows[] = ['date' => $dayKey, 'count' => (int) ($counts[$dayKey] ?? 0)];
             }
 
-            return $days;
+            return $rows;
         });
+
+        return collect($days);
     }
 
     /**

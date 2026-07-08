@@ -81,6 +81,7 @@ export function devApiMockPlugin() {
           return res.end(
             JSON.stringify({
               session_id: sessionCounter,
+              session_token: `mock-token-${sessionCounter}`,
               first_question: MOCK_QUESTIONS[0],
               total_questions: MOCK_QUESTIONS.length,
             })
