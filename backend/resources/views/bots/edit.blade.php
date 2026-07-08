@@ -15,10 +15,28 @@
             x-data="{
                 themeColor: '{{ old('theme_color', $bot->theme_color ?? '#7c5cfc') }}',
                 welcomeMessage: {{ Illuminate\Support\Js::from(old('welcome_message', $bot->welcome_message ?? '')) }},
-                mascotPreview: '{{ $bot->mascot_image ? Storage::url($bot->mascot_image) : '' }}',
+                mascotPreview: '{{ $bot->mascot_image_url ?? '' }}',
+                mascotChoice: '{{ $bot->mascot_image && str_starts_with($bot->mascot_image, 'preset:') ? substr($bot->mascot_image, 7) : '' }}',
+                removeMascot: false,
                 onMascotChange(event) {
                     const file = event.target.files[0];
-                    if (file) this.mascotPreview = URL.createObjectURL(file);
+                    if (file) {
+                        this.mascotPreview = URL.createObjectURL(file);
+                        this.mascotChoice = '';
+                        this.removeMascot = false;
+                    }
+                },
+                selectMascotPreset(filename, url) {
+                    this.mascotPreview = url;
+                    this.mascotChoice = filename;
+                    this.removeMascot = false;
+                    this.$refs.mascotFileInput.value = '';
+                },
+                clearMascot() {
+                    this.mascotPreview = '';
+                    this.mascotChoice = '';
+                    this.removeMascot = true;
+                    this.$refs.mascotFileInput.value = '';
                 }
             }">
 
@@ -55,10 +73,65 @@
                     </div>
 
                     <div>
-                        <x-input-label for="mascot_image" value="Maskot Görseli" />
-                        <input id="mascot_image" name="mascot_image" type="file" accept="image/*" @change="onMascotChange"
-                            class="mt-1 block w-full text-sm text-[var(--muted)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--overlay-soft)] file:px-3 file:py-2 file:text-sm file:font-medium file:text-[var(--text)] hover:file:bg-[var(--overlay-strong)]">
+                        <x-input-label value="Maskot Görseli" />
+
+                        <div class="mt-1.5 flex items-center gap-4">
+                            <div class="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--card2)]">
+                                <template x-if="mascotPreview">
+                                    <img :src="mascotPreview" class="h-full w-full object-cover">
+                                </template>
+                                <template x-if="!mascotPreview">
+                                    {{-- Alpine'ın x-if ile klonladığı düğümler lucide.createIcons() çalıştıktan
+                                         sonra DOM'a eklendiği için data-lucide burada işlenmez; bu yüzden
+                                         hazır maskotlarla aynı çizgi ikonu doğrudan inline SVG olarak kullanılıyor. --}}
+                                    <div class="flex h-full w-full items-center justify-center text-[var(--muted)]">
+                                        <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="4" y="8" width="16" height="12" rx="4"/>
+                                            <line x1="12" y1="8" x2="12" y2="4"/>
+                                            <circle cx="12" cy="3" r="1" fill="currentColor" stroke="none"/>
+                                            <circle cx="9" cy="14" r="1" fill="currentColor" stroke="none"/>
+                                            <circle cx="15" cy="14" r="1" fill="currentColor" stroke="none"/>
+                                            <path d="M9 18h6"/>
+                                        </svg>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div class="flex flex-col gap-2">
+                                <label class="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
+                                    <i data-lucide="upload" class="h-4 w-4"></i> Fotoğraf Yükle
+                                    <input x-ref="mascotFileInput" id="mascot_image" name="mascot_image" type="file" accept="image/*" @change="onMascotChange" class="hidden">
+                                </label>
+
+                                <button type="button" x-show="mascotPreview" x-cloak @click="clearMascot"
+                                    class="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition hover:border-rose-500/40 hover:text-rose-400">
+                                    <i data-lucide="trash-2" class="h-4 w-4"></i> Kaldır
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="mascot_choice" x-model="mascotChoice">
+                        <input type="hidden" name="remove_mascot" :value="removeMascot ? '1' : '0'">
+
                         <x-input-error :messages="$errors->get('mascot_image')" class="mt-1.5" />
+                        <x-input-error :messages="$errors->get('mascot_choice')" class="mt-1.5" />
+
+                        <div class="mt-3">
+                            <p class="mb-2 text-xs font-medium text-[var(--muted)]">Ya da hazır maskotlardan birini seçin</p>
+                            <div class="flex flex-wrap gap-3">
+                                @foreach (\App\Models\Bot::MASCOT_PRESETS as $preset)
+                                    <button
+                                        type="button"
+                                        @click="selectMascotPreset('{{ $preset }}', '{{ asset('images/mascots/'.$preset) }}')"
+                                        title="Bu maskotu seç"
+                                        class="h-14 w-14 shrink-0 overflow-hidden rounded-full transition hover:ring-2 hover:ring-brand-400/70 hover:ring-offset-2 hover:ring-offset-[var(--card)]"
+                                        :class="mascotChoice === '{{ $preset }}' ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-[var(--card)]' : ''"
+                                    >
+                                        <img src="{{ asset('images/mascots/'.$preset) }}" alt="Hazır maskot" class="h-full w-full object-cover">
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     </div>
 
                     <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">

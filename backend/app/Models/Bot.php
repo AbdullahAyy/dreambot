@@ -16,6 +16,19 @@ class Bot extends Model
 {
     use BelongsToClient, HasFactory;
 
+    /**
+     * Panelde seçilebilecek hazır maskotlar (public/images/mascots/ altında).
+     *
+     * @var list<string>
+     */
+    public const MASCOT_PRESETS = [
+        'mascot-1.svg',
+        'mascot-2.svg',
+        'mascot-3.svg',
+        'mascot-4.svg',
+        'mascot-5.svg',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -56,10 +69,29 @@ class Bot extends Model
         );
     }
 
+    /**
+     * Maskotun tam URL'i: hazır maskotsa public asset, özel yüklemeyse
+     * storage diski üzerinden çözülür. Maskot seçilmemişse null döner
+     * (arayüzde jenerik bot ikonu gösterilir).
+     */
     protected function mascotImageUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->mascot_image ? Storage::disk('public')->url($this->mascot_image) : null,
+            get: function () {
+                if (! $this->mascot_image) {
+                    return null;
+                }
+
+                if (str_starts_with($this->mascot_image, 'preset:')) {
+                    $preset = substr($this->mascot_image, 7);
+
+                    return in_array($preset, self::MASCOT_PRESETS, true)
+                        ? asset("images/mascots/{$preset}")
+                        : null;
+                }
+
+                return Storage::disk('public')->url($this->mascot_image);
+            },
         );
     }
 }
