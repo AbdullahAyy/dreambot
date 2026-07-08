@@ -91,6 +91,24 @@ class WidgetApiTest extends TestCase
             ->assertOk();
     }
 
+    public function test_widget_own_cdn_origin_is_always_allowed_even_with_domain_mismatch(): void
+    {
+        config(['services.widget.url' => 'https://cdn.example.com']);
+
+        $bot = $this->makeBotWithFlow(['domain' => 'musteri-sitesi.com']);
+
+        // Widget'ın kendi iframe'i (React app) bot bilgisini/oturumu her zaman
+        // kendi CDN origin'inden ister, müşteri sayfasının origin'inden değil
+        // (bkz. BotOriginGuard docblock) — bu olmadan hiçbir bot açılamaz.
+        $this->getJson("/api/v1/bots/{$bot->public_key}", ['Origin' => 'https://cdn.example.com'])
+            ->assertOk();
+
+        $this->postJson('/api/v1/sessions', [
+            'bot_public_key' => $bot->public_key,
+            'visitor_hash' => 'visitor-1',
+        ], ['Origin' => 'https://cdn.example.com'])->assertOk();
+    }
+
     public function test_starting_a_session_returns_the_first_question(): void
     {
         $bot = $this->makeBotWithFlow();
