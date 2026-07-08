@@ -191,7 +191,7 @@
             <div class="mt-4">
                 <x-input-label value="Script Etiketi" />
                 <div class="relative">
-                    <pre class="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-slate-900 px-4 py-3 text-xs text-[var(--text)]"><code x-text="script"></code></pre>
+                    <pre class="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-slate-900 px-4 py-3 text-xs text-slate-100"><code x-text="script"></code></pre>
                     <button type="button" @click="copy"
                         class="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/20">
                         <i data-lucide="copy" class="h-3.5 w-3.5"></i>
