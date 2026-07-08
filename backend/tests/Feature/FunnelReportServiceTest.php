@@ -6,6 +6,7 @@ use App\Models\Bot;
 use App\Models\ChatSession;
 use App\Models\ChatSessionAnswer;
 use App\Models\ChatSessionEvent;
+use App\Models\Client;
 use App\Models\Question;
 use App\Models\QuestionFlow;
 use App\Models\SiteVisit;
@@ -143,5 +144,34 @@ class FunnelReportServiceTest extends TestCase
         $distribution = $this->reports->answerDistribution($textQuestion, Carbon::parse('2026-01-01'), Carbon::parse('2026-01-31'));
 
         $this->assertTrue($distribution->isEmpty());
+    }
+
+    /**
+     * Regresyon: `topClients()` ham Client modellerini cache'lerse, aynı
+     * `database` cache driver + NUL-byte sorunu (bkz. SiteSettingTest'teki
+     * eşdeğer test) sonraki okumada __PHP_Incomplete_Class'a yol açar ve
+     * superadmin dashboard'u 500'ler. Diğer testler `CACHE_STORE=array`
+     * kullandığından bunu yakalamaz — gerçek `database` driver'ını zorluyoruz.
+     */
+    public function test_top_clients_survives_a_real_database_cache_round_trip(): void
+    {
+        config(['cache.default' => 'database']);
+
+        $client = Client::factory()->create(['company_name' => 'Test Hesabı']);
+        $bot = Bot::factory()->for($client)->create();
+        ChatSession::factory()->for($bot)->create(['started_at' => Carbon::parse('2026-01-10')]);
+
+        $from = Carbon::parse('2026-01-01');
+        $to = Carbon::parse('2026-01-31');
+
+        $first = $this->reports->topClients(5, $from, $to);
+        $second = $this->reports->topClients(5, $from, $to);
+
+        $this->assertSame($first->pluck('id')->all(), $second->pluck('id')->all());
+        $found = $second->firstWhere('id', $client->id);
+        $this->assertNotNull($found);
+        $this->assertSame('Test Hesabı', $found->company_name);
+        $this->assertSame(1, $found->sessions_count);
+        $this->assertTrue($found->exists);
     }
 }

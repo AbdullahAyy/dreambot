@@ -218,15 +218,24 @@ class FunnelReportService
     {
         $key = $this->cacheKey('top_clients', [$limit], $from, $to);
 
-        return Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($limit, $from, $to) {
+        // Ham Client modellerini değil attribute dizilerini cache'liyoruz —
+        // bkz. questionFunnel()'daki not: Cache::remember() bir Collection<Model>
+        // döndürürse serialize() protected alanları NUL byte içeren isimlerle
+        // saklar, database cache driver'ın utf8mb4 kolonu bunu bozup
+        // unserialize()'ı __PHP_Incomplete_Class'a düşürebilir.
+        $rows = Cache::remember($key, self::CACHE_TTL_SECONDS, function () use ($limit, $from, $to) {
             return Client::query()
                 ->withCount(['sessions' => function ($query) use ($from, $to) {
                     $query->whereBetween('started_at', [$from, $to]);
                 }])
                 ->orderByDesc('sessions_count')
                 ->limit($limit)
-                ->get();
+                ->get()
+                ->map(fn (Client $client) => $client->getAttributes())
+                ->all();
         });
+
+        return collect($rows)->map(fn (array $attributes) => (new Client)->newFromBuilder($attributes));
     }
 
     private function cacheKey(string $prefix, array $ids, Carbon $from, Carbon $to): string
