@@ -48,7 +48,12 @@ class WidgetApiTest extends TestCase
 
     public function test_bot_info_endpoint_returns_widget_facing_fields(): void
     {
-        $bot = $this->makeBotWithFlow(['name' => 'Demo Bot', 'theme_color' => '#10b981']);
+        $bot = $this->makeBotWithFlow([
+            'name' => 'Demo Bot',
+            'theme_color' => '#10b981',
+            'position' => 'bottom-left',
+            'auto_open_seconds' => 8,
+        ]);
 
         $response = $this->getJson("/api/v1/bots/{$bot->public_key}");
 
@@ -57,6 +62,8 @@ class WidgetApiTest extends TestCase
             'theme_color' => '#10b981',
             'welcome_message' => $bot->welcome_message,
             'mascot_image_url' => null,
+            'position' => 'bottom-left',
+            'auto_open_seconds' => 8,
         ]);
     }
 

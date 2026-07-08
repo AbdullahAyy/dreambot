@@ -23,6 +23,8 @@ class BotController extends Controller
             'theme_color' => $bot->theme_color,
             'welcome_message' => $bot->welcome_message,
             'mascot_image_url' => $bot->mascot_image_url,
+            'position' => $bot->position,
+            'auto_open_seconds' => $bot->auto_open_seconds,
         ]);
     }
 }

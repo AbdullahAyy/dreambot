@@ -23,6 +23,8 @@ class BotFactory extends Factory
             'mascot_image' => null,
             'theme_color' => $this->faker->hexColor(),
             'welcome_message' => 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
+            'position' => 'bottom-right',
+            'auto_open_seconds' => null,
         ];
     }
 }

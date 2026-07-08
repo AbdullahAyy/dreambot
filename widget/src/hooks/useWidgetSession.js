@@ -16,6 +16,12 @@ export function useWidgetSession(botPublicKey) {
 
   const sessionIdRef = useRef(null)
   const completedRef = useRef(false)
+  const statusRef = useRef(status)
+  const autoOpenedRef = useRef(false)
+
+  useEffect(() => {
+    statusRef.current = status
+  }, [status])
 
   // Kapalı bubble'ın tema rengini/maskotunu gösterebilmesi için, oturum
   // açılmadan önce bot bilgisini çek.
@@ -61,6 +67,25 @@ export function useWidgetSession(botPublicKey) {
     setStatus('closed')
     notifyParent(WIDGET_MESSAGE.CLOSE)
   }, [])
+
+  // Bot ayarlarında bir gecikme tanımlıysa ve ziyaretçi hâlâ hiç etkileşime
+  // girmediyse (kapalı + henüz oturum başlatılmadıysa) widget kendiliğinden
+  // açılır. Ziyaretçi bu süre dolmadan manuel açar/kapatırsa tetiklenmez.
+  useEffect(() => {
+    if (!bot || autoOpenedRef.current) return
+
+    const seconds = bot.auto_open_seconds
+    if (!seconds || seconds <= 0) return
+
+    const timer = setTimeout(() => {
+      autoOpenedRef.current = true
+      if (statusRef.current === 'closed' && !sessionIdRef.current) {
+        open()
+      }
+    }, seconds * 1000)
+
+    return () => clearTimeout(timer)
+  }, [bot, open])
 
   const answer = useCallback(
     async (value) => {

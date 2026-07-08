@@ -23,11 +23,49 @@ class BotManagementTest extends TestCase
             'theme_color' => '#ff0000',
             'welcome_message' => 'Merhaba!',
             'is_active' => '1',
+            'position' => 'bottom-right',
         ]);
 
         $response->assertRedirect(route('bots.edit', $bot));
         $this->assertSame('Güncellenmiş Bot', $bot->fresh()->name);
         $this->assertSame('#ff0000', $bot->fresh()->theme_color);
+    }
+
+    public function test_user_can_customize_widget_position_and_auto_open_delay(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => $bot->name,
+            'theme_color' => $bot->theme_color,
+            'welcome_message' => $bot->welcome_message,
+            'is_active' => '1',
+            'position' => 'bottom-left',
+            'auto_open_seconds' => '10',
+        ]);
+
+        $response->assertRedirect(route('bots.edit', $bot));
+        $this->assertSame('bottom-left', $bot->fresh()->position);
+        $this->assertSame(10, $bot->fresh()->auto_open_seconds);
+    }
+
+    public function test_invalid_widget_position_is_rejected(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => $bot->name,
+            'theme_color' => $bot->theme_color,
+            'welcome_message' => $bot->welcome_message,
+            'is_active' => '1',
+            'position' => 'top-center',
+        ]);
+
+        $response->assertSessionHasErrors('position');
     }
 
     public function test_user_cannot_update_another_users_bot(): void
@@ -55,6 +93,7 @@ class BotManagementTest extends TestCase
             'theme_color' => '#00ff00',
             'welcome_message' => 'Merhaba!',
             'is_active' => '1',
+            'position' => 'bottom-right',
         ]);
 
         $response->assertRedirect(route('bots.edit', $bot));

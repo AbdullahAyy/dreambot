@@ -18,6 +18,8 @@
                 mascotPreview: '{{ $bot->mascot_image_url ?? '' }}',
                 mascotChoice: '{{ $bot->mascot_image && str_starts_with($bot->mascot_image, 'preset:') ? substr($bot->mascot_image, 7) : '' }}',
                 removeMascot: false,
+                position: '{{ old('position', $bot->position ?? 'bottom-right') }}',
+                autoOpenSeconds: {{ (int) old('auto_open_seconds', $bot->auto_open_seconds ?? 0) }},
                 onMascotChange(event) {
                     const file = event.target.files[0];
                     if (file) {
@@ -134,6 +136,34 @@
                         </div>
                     </div>
 
+                    <div>
+                        <x-input-label value="Widget Konumu" />
+                        <div class="mt-1.5 flex gap-3">
+                            <button type="button" @click="position = 'bottom-right'"
+                                :class="position === 'bottom-right' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
+                                class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
+                                Sağ Alt
+                            </button>
+                            <button type="button" @click="position = 'bottom-left'"
+                                :class="position === 'bottom-left' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
+                                class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
+                                Sol Alt
+                            </button>
+                        </div>
+                        <input type="hidden" name="position" x-model="position">
+                        <x-input-error :messages="$errors->get('position')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="auto_open_seconds" value="Otomatik Açılma" />
+                        <div class="mt-1.5 flex items-center gap-2">
+                            <x-text-input id="auto_open_seconds" name="auto_open_seconds" type="number" min="0" max="120" class="block w-24" x-model="autoOpenSeconds" />
+                            <span class="text-sm text-[var(--muted)]">saniye sonra</span>
+                        </div>
+                        <p class="mt-1.5 text-xs text-[var(--muted)]">Ziyaretçi sayfaya geldikten belirtilen süre sonra widget kendiliğinden açılır. 0 = otomatik açılmaz, ziyaretçi tıklayarak açar.</p>
+                        <x-input-error :messages="$errors->get('auto_open_seconds')" class="mt-1.5" />
+                    </div>
+
                     <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
                         <input id="is_active" name="is_active" type="checkbox" value="1" {{ old('is_active', $bot->is_active) ? 'checked' : '' }}
                             class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
@@ -149,7 +179,8 @@
             <section>
                 <h3 class="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Canlı Önizleme</h3>
                 <div class="relative h-80 rounded-2xl bg-[var(--card2)] p-4">
-                    <div class="absolute bottom-4 right-4 w-72 overflow-hidden rounded-xl bg-[var(--card)] shadow-lg">
+                    <div class="absolute bottom-4 w-72 overflow-hidden rounded-xl bg-[var(--card)] shadow-lg"
+                        :class="position === 'bottom-left' ? 'left-4' : 'right-4'">
                         <div class="flex items-center gap-2 p-3" :style="{ backgroundColor: themeColor }">
                             <template x-if="mascotPreview">
                                 <img :src="mascotPreview" class="h-8 w-8 rounded-full bg-[var(--card)] object-cover">

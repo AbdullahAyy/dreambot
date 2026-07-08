@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['client_id', 'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message'])]
+#[Fillable(['client_id', 'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds'])]
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;
@@ -29,10 +29,18 @@ class Bot extends Model
         'mascot-5.svg',
     ];
 
+    /**
+     * Widget iframe'inin host sayfadaki konumu.
+     *
+     * @var list<string>
+     */
+    public const POSITIONS = ['bottom-right', 'bottom-left'];
+
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'auto_open_seconds' => 'integer',
         ];
     }
 

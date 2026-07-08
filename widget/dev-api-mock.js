@@ -64,6 +64,8 @@ export function devApiMockPlugin() {
               welcome_message:
                 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
               mascot_image_url: null,
+              position: 'bottom-right',
+              auto_open_seconds: 0,
             })
           )
         }

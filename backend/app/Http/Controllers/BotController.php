@@ -34,6 +34,8 @@ class BotController extends Controller
             'is_active' => ['sometimes', 'boolean'],
             'mascot_image' => ['nullable', 'image', 'max:2048'],
             'mascot_choice' => ['nullable', 'string', Rule::in(Bot::MASCOT_PRESETS)],
+            'position' => ['required', 'string', Rule::in(Bot::POSITIONS)],
+            'auto_open_seconds' => ['nullable', 'integer', 'min:0', 'max:120'],
         ]);
 
         // Yüklenen dosya/hazır maskot seçimi bu iki alanla ayrıca ele alınır,

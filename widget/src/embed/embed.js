@@ -27,23 +27,46 @@
     })
   }
 
-  function createIframe(botKey, widgetBaseUrl) {
+  // Widget iframe'i sayfaya eklenmeden önce konum bilgisini alır — böylece
+  // "sol alt" olarak ayarlanmış bir bot, önce sağ altta belirip sonra sola
+  // zıplamak yerine doğrudan doğru konumda görünür.
+  function fetchPosition(botKey) {
+    return fetch(API_BASE_URL + '/api/v1/bots/' + encodeURIComponent(botKey))
+      .then(function (res) {
+        if (!res.ok) throw new Error('bot fetch failed')
+        return res.json()
+      })
+      .then(function (data) {
+        return data && data.position === 'bottom-left' ? 'bottom-left' : 'bottom-right'
+      })
+      .catch(function () {
+        return 'bottom-right'
+      })
+  }
+
+  function createIframe(botKey, widgetBaseUrl, position) {
     var iframe = document.createElement('iframe')
     iframe.src = widgetBaseUrl + '/index.html?bot=' + encodeURIComponent(botKey)
     iframe.title = 'Chatbot'
     iframe.setAttribute('allowtransparency', 'true')
 
-    Object.assign(iframe.style, CLOSED_SIZE, {
-      position: 'fixed',
-      bottom: '20px',
-      right: '20px',
-      zIndex: '2147483000',
-      border: 'none',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-      background: 'transparent',
-      transition: 'width .2s ease, height .2s ease, border-radius .2s ease',
-      colorScheme: 'dark',
-    })
+    var sideStyle = position === 'bottom-left' ? { left: '20px' } : { right: '20px' }
+
+    Object.assign(
+      iframe.style,
+      CLOSED_SIZE,
+      {
+        position: 'fixed',
+        bottom: '20px',
+        zIndex: '2147483000',
+        border: 'none',
+        boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+        background: 'transparent',
+        transition: 'width .2s ease, height .2s ease, border-radius .2s ease',
+        colorScheme: 'dark',
+      },
+      sideStyle
+    )
 
     return iframe
   }
@@ -61,18 +84,20 @@
 
     trackVisit(botKey)
 
-    var iframe = createIframe(botKey, widgetBaseUrl)
-    document.body.appendChild(iframe)
+    fetchPosition(botKey).then(function (position) {
+      var iframe = createIframe(botKey, widgetBaseUrl, position)
+      document.body.appendChild(iframe)
 
-    window.addEventListener('message', function (event) {
-      if (event.source !== iframe.contentWindow) return
+      window.addEventListener('message', function (event) {
+        if (event.source !== iframe.contentWindow) return
 
-      var data = event.data || {}
-      if (data.type === 'chatbot-widget:open') {
-        Object.assign(iframe.style, OPEN_SIZE)
-      } else if (data.type === 'chatbot-widget:close') {
-        Object.assign(iframe.style, CLOSED_SIZE)
-      }
+        var data = event.data || {}
+        if (data.type === 'chatbot-widget:open') {
+          Object.assign(iframe.style, OPEN_SIZE)
+        } else if (data.type === 'chatbot-widget:close') {
+          Object.assign(iframe.style, CLOSED_SIZE)
+        }
+      })
     })
   }
 
