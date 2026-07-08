@@ -91,4 +91,29 @@ class SiteSettingTest extends TestCase
 
         $this->get(route('login'))->assertSee('Özel Marka');
     }
+
+    /**
+     * Regresyon: `current()` ham model örneğini cache'lerse, protected alan
+     * adları PHP serialize()'da NUL byte içerir (`\0*\0connection` vb.) —
+     * `cache` tablosunun `database` driver'ı bunu binary-safe olmayan bir
+     * kolonda (utf8mb4 text) sakladığından unserialize() sessizce
+     * `__PHP_Incomplete_Class` döndürüp 500'e yol açabilir. Diğer testler
+     * `CACHE_STORE=array` kullandığı için bunu hiç yakalamaz — bilerek
+     * gerçek `database` driver'ını burada zorluyoruz.
+     */
+    public function test_current_survives_a_real_database_cache_round_trip(): void
+    {
+        config(['cache.default' => 'database']);
+        SiteSetting::forgetCache();
+
+        $first = SiteSetting::current();
+        $second = SiteSetting::current();
+
+        $this->assertTrue($second->exists);
+        $this->assertSame($first->id, $second->id);
+
+        $second->update(['site_name' => 'DB Cache Testi']);
+        SiteSetting::forgetCache();
+        $this->assertSame('DB Cache Testi', SiteSetting::current()->site_name);
+    }
 }

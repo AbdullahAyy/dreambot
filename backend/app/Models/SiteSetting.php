@@ -19,9 +19,22 @@ class SiteSetting extends Model
 {
     private const CACHE_KEY = 'site_settings:current';
 
+    /**
+     * Ham model örneğini değil, `getAttributes()` çıktısını (düz skaler
+     * dizi) cache'leriz: Eloquent modellerinin protected alanları PHP
+     * serialize()'da NUL byte içeren anahtarlarla (`\0*\0connection`)
+     * saklanır — `cache` tablosunun utf8mb4 `mediumtext` kolonu bunu
+     * sessizce bozar ve unserialize() `__PHP_Incomplete_Class` döner.
+     * Düz dizi bu sorunu tamamen ortadan kaldırır.
+     */
     public static function current(): self
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn () => self::query()->firstOrCreate([]));
+        $attributes = Cache::rememberForever(
+            self::CACHE_KEY,
+            fn () => self::query()->firstOrCreate([])->getAttributes()
+        );
+
+        return (new self)->newFromBuilder($attributes);
     }
 
     public static function forgetCache(): void
