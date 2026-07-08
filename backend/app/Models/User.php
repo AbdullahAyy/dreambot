@@ -46,6 +46,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'password_set_at' => 'datetime',
         ];
     }
 
@@ -57,6 +58,18 @@ class User extends Authenticatable
     public function isSuperadmin(): bool
     {
         return $this->role === 'superadmin';
+    }
+
+    /**
+     * false ise kullanıcı hiç kendi şifresini belirlememiştir (ör. Google ile
+     * kayıt olmuş, DB'deki hash rastgele üretilmiş ve kendisine hiç
+     * gösterilmemiştir) — "current_password" gerektiren akışlar (şifre
+     * değiştirme, hesap silme) bu durumda o kontrolü atlamalı, aksi halde
+     * kullanıcı asla bilmediği bir şifreyi girmeye zorlanıp kilitlenir.
+     */
+    public function hasUsablePassword(): bool
+    {
+        return $this->password_set_at !== null;
     }
 
     public function initials(): string

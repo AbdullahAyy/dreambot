@@ -64,6 +64,7 @@ class RegisteredUserController extends Controller
             ]);
             $user->client_id = $client->id;
             $user->role = 'user';
+            $user->password_set_at = now();
             $user->save();
 
             $client->bots()->create([

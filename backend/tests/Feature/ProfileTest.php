@@ -96,4 +96,20 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    public function test_user_without_a_usable_password_can_delete_account_without_providing_one(): void
+    {
+        $user = User::factory()->withoutUsablePassword()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->delete('/profile', []);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh());
+    }
 }

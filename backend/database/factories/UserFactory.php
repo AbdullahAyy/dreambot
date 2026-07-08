@@ -30,6 +30,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'password_set_at' => now(),
             'remember_token' => Str::random(10),
             'client_id' => Client::factory(),
             'role' => 'user',
@@ -65,6 +66,17 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'client_id' => $client?->id ?? Client::factory(),
             'role' => 'user',
+        ]);
+    }
+
+    /**
+     * Google ile kayıt olmuş, hiç kendi şifresini belirlememiş bir kullanıcı
+     * (bkz. User::hasUsablePassword()).
+     */
+    public function withoutUsablePassword(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password_set_at' => null,
         ]);
     }
 }

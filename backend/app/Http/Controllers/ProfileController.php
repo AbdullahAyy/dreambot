@@ -83,14 +83,21 @@ class ProfileController extends Controller
 
     /**
      * Delete the user's account.
+     *
+     * Hiç kendi şifresini belirlememiş (Google ile kayıt olmuş) kullanıcılar
+     * bilmedikleri bir şifreyi giremeyeceği için current_password kontrolü
+     * sadece gerçek bir şifresi varsa uygulanır — aksi halde hesabını asla
+     * kendi başına silemez (bkz. PasswordController::update).
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
         $user = $request->user();
+
+        if ($user->hasUsablePassword()) {
+            $request->validateWithBag('userDeletion', [
+                'password' => ['required', 'current_password'],
+            ]);
+        }
 
         Auth::logout();
 

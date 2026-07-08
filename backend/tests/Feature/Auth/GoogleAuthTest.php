@@ -63,6 +63,7 @@ class GoogleAuthTest extends TestCase
         $this->assertNotNull($user->client->bots()->first());
         $this->assertNotNull($user->avatar);
         Storage::disk('public')->assertExists($user->avatar);
+        $this->assertNull($user->password_set_at, 'Google ile kayıt olan kullanıcı hiç kendi şifresini belirlemedi.');
     }
 
     public function test_existing_user_matched_by_email_logs_in_and_backfills_google_id(): void
