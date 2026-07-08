@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['client_id', 'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds'])]
+#[Fillable(['client_id', 'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to'])]
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;

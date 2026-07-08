@@ -36,6 +36,8 @@ class BotController extends Controller
             'mascot_choice' => ['nullable', 'string', Rule::in(Bot::MASCOT_PRESETS)],
             'position' => ['required', 'string', Rule::in(Bot::POSITIONS)],
             'auto_open_seconds' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'email_signature' => ['nullable', 'string', 'max:2000'],
+            'email_reply_to' => ['nullable', 'email', 'max:255'],
         ]);
 
         // Yüklenen dosya/hazır maskot seçimi bu iki alanla ayrıca ele alınır,

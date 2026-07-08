@@ -25,6 +25,8 @@ class BotFactory extends Factory
             'welcome_message' => 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
             'position' => 'bottom-right',
             'auto_open_seconds' => null,
+            'email_signature' => null,
+            'email_reply_to' => null,
         ];
     }
 }

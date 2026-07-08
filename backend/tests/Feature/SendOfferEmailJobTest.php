@@ -51,6 +51,25 @@ class SendOfferEmailJobTest extends TestCase
         $this->assertNotNull($offer->sent_at);
     }
 
+    public function test_it_sets_reply_to_and_signature_when_bot_has_them_configured(): void
+    {
+        Mail::fake();
+        $offer = $this->makeOffer('musteri@example.com');
+        $offer->chatSession->bot->update([
+            'email_reply_to' => 'teklifler@ajans.test',
+            'email_signature' => "Saygılarımızla,\nDijital Ajans Ekibi",
+        ]);
+
+        (new SendOfferEmailJob($offer->id))->handle();
+
+        Mail::assertSent(OfferMail::class, function ($mail) {
+            $mail->assertHasReplyTo('teklifler@ajans.test');
+            $html = $mail->render();
+
+            return str_contains($html, 'Dijital Ajans Ekibi');
+        });
+    }
+
     public function test_it_fails_gracefully_when_no_email_question_was_answered(): void
     {
         Mail::fake();

@@ -51,6 +51,45 @@ class BotManagementTest extends TestCase
         $this->assertSame(10, $bot->fresh()->auto_open_seconds);
     }
 
+    public function test_user_can_set_email_signature_and_reply_to(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => $bot->name,
+            'theme_color' => $bot->theme_color,
+            'welcome_message' => $bot->welcome_message,
+            'is_active' => '1',
+            'position' => 'bottom-right',
+            'email_signature' => "Saygılarımızla,\nDijital Ajans Ekibi",
+            'email_reply_to' => 'teklifler@ajans.test',
+        ]);
+
+        $response->assertRedirect(route('bots.edit', $bot));
+        $this->assertSame("Saygılarımızla,\nDijital Ajans Ekibi", $bot->fresh()->email_signature);
+        $this->assertSame('teklifler@ajans.test', $bot->fresh()->email_reply_to);
+    }
+
+    public function test_invalid_email_reply_to_is_rejected(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => $bot->name,
+            'theme_color' => $bot->theme_color,
+            'welcome_message' => $bot->welcome_message,
+            'is_active' => '1',
+            'position' => 'bottom-right',
+            'email_reply_to' => 'bu-bir-email-degil',
+        ]);
+
+        $response->assertSessionHasErrors('email_reply_to');
+    }
+
     public function test_invalid_widget_position_is_rejected(): void
     {
         $client = Client::factory()->create();

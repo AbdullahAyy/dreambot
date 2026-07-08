@@ -164,6 +164,26 @@
                         <x-input-error :messages="$errors->get('auto_open_seconds')" class="mt-1.5" />
                     </div>
 
+                    <div class="border-t border-[var(--border-subtle)] pt-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Teklif E-postası</h3>
+
+                        <div class="mt-3">
+                            <x-input-label for="email_signature" value="İmza / Kapanış Metni" />
+                            <textarea id="email_signature" name="email_signature" rows="3"
+                                placeholder="Örn: Sorularınız için bize ulaşabilirsiniz.&#10;Saygılarımızla, Dijital Ajans Ekibi"
+                                class="w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">{{ old('email_signature', $bot->email_signature) }}</textarea>
+                            <p class="mt-1.5 text-xs text-[var(--muted)]">Claude'un oluşturduğu teklif metninden sonra, e-postanın altına eklenir.</p>
+                            <x-input-error :messages="$errors->get('email_signature')" class="mt-1.5" />
+                        </div>
+
+                        <div class="mt-4">
+                            <x-input-label for="email_reply_to" value="Yanıt Adresi (Reply-To)" />
+                            <x-text-input id="email_reply_to" name="email_reply_to" type="email" class="block w-full sm:w-80" :value="old('email_reply_to', $bot->email_reply_to)" placeholder="teklifler@ajansiniz.com" />
+                            <p class="mt-1.5 text-xs text-[var(--muted)]">Ziyaretçi teklif e-postasını yanıtlarsa, yanıt bu adrese gitsin.</p>
+                            <x-input-error :messages="$errors->get('email_reply_to')" class="mt-1.5" />
+                        </div>
+                    </div>
+
                     <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
                         <input id="is_active" name="is_active" type="checkbox" value="1" {{ old('is_active', $bot->is_active) ? 'checked' : '' }}
                             class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">

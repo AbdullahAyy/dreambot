@@ -23,9 +23,11 @@ class OfferMail extends Mailable
     public function envelope(): Envelope
     {
         $raw = json_decode($this->offer->ai_raw_response, true) ?? [];
+        $bot = $this->offer->chatSession->bot;
 
         return new Envelope(
             subject: $raw['subject'] ?? 'Size özel teklifimiz',
+            replyTo: $bot->email_reply_to ? [$bot->email_reply_to] : [],
         );
     }
 

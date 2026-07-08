@@ -24,6 +24,24 @@
                             {!! $bodyHtml !!}
                         </td>
                     </tr>
+                    @if ($bot->email_signature)
+                        <tr>
+                            <td style="padding:0 32px 24px;color:#475569;font-size:13px;line-height:1.6;white-space:pre-line;border-top:1px solid #f1f5f9;padding-top:20px;">
+                                {{ $bot->email_signature }}
+                            </td>
+                        </tr>
+                    @endif
+                    @if (! empty($client->social_links))
+                        <tr>
+                            <td style="padding:0 32px 20px;">
+                                @foreach ($client->social_links as $platform => $url)
+                                    @if ($url)
+                                        <a href="{{ $url }}" style="color:#64748b;font-size:12px;text-decoration:none;margin-right:14px;">{{ ucfirst($platform) }}</a>
+                                    @endif
+                                @endforeach
+                            </td>
+                        </tr>
+                    @endif
                     <tr>
                         <td style="padding:16px 32px;background-color:#f8fafc;color:#94a3b8;font-size:12px;">
                             Bu e-posta, {{ $client->company_name }} web sitesindeki chatbot üzerinden paylaştığınız bilgilere dayanarak gönderildi.
