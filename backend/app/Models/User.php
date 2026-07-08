@@ -6,17 +6,32 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['name', 'email', 'password', 'client_id', 'role'])]
+#[Fillable(['name', 'email', 'password', 'client_id', 'role', 'avatar'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * Panelde seçilebilecek hazır avatarlar (public/images/avatars/ altında).
+     *
+     * @var list<string>
+     */
+    public const AVATAR_PRESETS = [
+        'avatar-1.svg',
+        'avatar-2.svg',
+        'avatar-3.svg',
+        'avatar-4.svg',
+        'avatar-5.svg',
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -47,5 +62,29 @@ class User extends Authenticatable
             ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
             ->take(2)
             ->implode('');
+    }
+
+    /**
+     * Avatarın tam URL'i: hazır avatarsa public asset, özel yüklemeyse
+     * storage diski üzerinden çözülür. Avatar seçilmemişse null döner
+     * (arayüzde gri silüet gösterilir).
+     */
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            if (! $this->avatar) {
+                return null;
+            }
+
+            if (str_starts_with($this->avatar, 'preset:')) {
+                $preset = substr($this->avatar, 7);
+
+                return in_array($preset, self::AVATAR_PRESETS, true)
+                    ? asset("images/avatars/{$preset}")
+                    : null;
+            }
+
+            return Storage::disk('public')->url($this->avatar);
+        });
     }
 }

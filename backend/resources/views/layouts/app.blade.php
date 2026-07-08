@@ -57,7 +57,7 @@
                 <div class="relative border-t border-[var(--border-subtle)] p-4 shrink-0">
                     <button id="sidebar-profile-btn" type="button"
                         class="flex w-full items-center gap-3 rounded-xl bg-[var(--page)] p-3 text-left hover:bg-[var(--card2)] transition">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-sm font-bold text-[var(--accent-strong)] ring-2 ring-[var(--page)]">{{ Auth::user()->initials() }}</div>
+                        <x-avatar :user="Auth::user()" size="md" class="ring-2 ring-[var(--page)]" />
                         <div class="min-w-0 flex-1 leading-tight">
                             <p class="truncate text-sm font-semibold text-[var(--text)]">{{ Auth::user()->name }}</p>
                             <p class="truncate text-xs text-[var(--muted)]">{{ Auth::user()->email }}</p>

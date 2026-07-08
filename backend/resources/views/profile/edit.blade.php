@@ -7,6 +7,10 @@
 
     <div class="space-y-6 max-w-2xl">
         <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+            @include('profile.partials.update-avatar-form')
+        </section>
+
+        <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
             @include('profile.partials.update-profile-information-form')
         </section>
 
