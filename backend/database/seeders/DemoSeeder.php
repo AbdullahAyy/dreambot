@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Package;
 use App\Models\Question;
 use App\Models\QuestionFlow;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -56,6 +57,26 @@ class DemoSeeder extends Seeder
                 'features' => ['Gelişmiş kurulum', '3 revizyon', 'Öncelikli destek'],
                 'delivery_time' => '2-3 hafta',
                 'target_audience' => 'Büyüyen işletmeler',
+            ]);
+
+            Subscription::create($index === 0 ? [
+                'client_id' => $client->id,
+                'plan' => 'ajans',
+                'status' => 'active',
+                'price' => 990,
+                'current_period_starts_at' => now()->startOfMonth(),
+                'current_period_ends_at' => now()->addMonthNoOverflow()->startOfMonth(),
+                'card_brand' => 'mastercard',
+                'card_last4' => '4321',
+                'card_exp_month' => 12,
+                'card_exp_year' => now()->year + 2,
+            ] : [
+                'client_id' => $client->id,
+                'plan' => 'baslangic',
+                'status' => 'trialing',
+                'price' => 0,
+                'current_period_starts_at' => now(),
+                'current_period_ends_at' => now()->addDays(14),
             ]);
 
             $bot = Bot::factory()->for($client)->create([

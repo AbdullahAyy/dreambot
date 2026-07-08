@@ -6,6 +6,7 @@ use App\Http\Controllers\Panel\PackageController;
 use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\SessionController as PanelSessionController;
+use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
@@ -44,6 +45,8 @@ Route::middleware(['auth', 'verified', 'role:user'])
 
         Route::get('sessions', [PanelSessionController::class, 'index'])->name('sessions.index');
         Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
+
+        Route::get('subscription', [PanelSubscriptionController::class, 'show'])->name('subscription.show');
 
         Route::resource('packages', PackageController::class)->except(['show']);
     });

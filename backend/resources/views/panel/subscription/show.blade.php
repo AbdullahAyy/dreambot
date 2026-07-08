@@ -1,0 +1,108 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-lg font-semibold text-[var(--text)]">Abonelik</h2>
+        <p class="text-xs text-[var(--muted)]">Plan ve ödeme bilgileriniz</p>
+    </x-slot>
+
+    <div class="space-y-6 max-w-2xl">
+        @if (! $subscription)
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <div class="flex items-start gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500">
+                        <i data-lucide="credit-card" class="h-5 w-5"></i>
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-[var(--text)]">Henüz bir abonelik planı tanımlanmadı</p>
+                        <p class="mt-1 text-sm text-[var(--muted)]">Plan ve ödeme bilgileriniz burada görünecek. Detaylar için bizimle iletişime geçin.</p>
+                        <a href="mailto:merhaba@dreambot.app" class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                            <i data-lucide="mail" class="h-4 w-4"></i> Bize Ulaşın
+                        </a>
+                    </div>
+                </div>
+            </section>
+        @else
+            {{-- Mevcut plan --}}
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Mevcut Plan</h2>
+
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xl font-bold text-[var(--text)]">{{ $subscription->plan_label }}</p>
+                        @if ($subscription->price !== null)
+                            <p class="mt-0.5 text-sm text-[var(--muted)]">{{ number_format((float) $subscription->price, 0, ',', '.') }}₺ / ay</p>
+                        @endif
+                    </div>
+                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $subscription->status_class }}">
+                        {{ $subscription->status_label }}
+                    </span>
+                </div>
+
+                <div class="mt-5 grid grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-2">
+                    <div>
+                        <p class="text-xs font-medium text-[var(--muted)]">Dönem Başlangıcı</p>
+                        <p class="mt-1 text-sm font-semibold text-[var(--text)]">{{ $subscription->current_period_starts_at?->format('d.m.Y') ?? '—' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-[var(--muted)]">Sonraki Yenileme</p>
+                        <p class="mt-1 text-sm font-semibold text-[var(--text)]">{{ $subscription->current_period_ends_at?->format('d.m.Y') ?? '—' }}</p>
+                    </div>
+                </div>
+
+                @if ($subscription->cancel_at_period_end)
+                    <p class="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+                        Bu abonelik dönem sonunda ({{ $subscription->current_period_ends_at?->format('d.m.Y') }}) iptal edilecek.
+                    </p>
+                @endif
+            </section>
+
+            {{-- Ödeme yöntemi --}}
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Ödeme Yöntemi</h2>
+
+                @if ($subscription->hasPaymentMethod())
+                    <div class="mt-4 flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] px-4 py-3.5">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--card2)] text-[var(--text)]">
+                            <i data-lucide="credit-card" class="h-5 w-5"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-[var(--text)]">
+                                {{ $subscription->card_brand ? ucfirst($subscription->card_brand) : 'Kart' }}
+                                •••• {{ $subscription->card_last4 }}
+                            </p>
+                            @if ($subscription->card_expiry)
+                                <p class="text-xs text-[var(--muted)]">Son kullanma: {{ $subscription->card_expiry }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <p class="mt-4 text-sm text-[var(--muted)]">Henüz kayıtlı bir ödeme yöntemi yok.</p>
+                @endif
+
+                <button type="button" disabled
+                    class="mt-4 inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--muted)] opacity-70">
+                    <i data-lucide="plus" class="h-4 w-4"></i>
+                    {{ $subscription->hasPaymentMethod() ? 'Kartı Güncelle' : 'Kart Ekle' }}
+                </button>
+                <p class="mt-2 text-xs text-[var(--muted)]">
+                    Bu özellik, bir ödeme sağlayıcısı (iyzico, Stripe vb.) bağlandığında aktif olacak. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
+                </p>
+            </section>
+
+            {{-- Plan değişikliği --}}
+            <section class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)]/60 p-6">
+                <div class="flex items-start gap-4">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500">
+                        <i data-lucide="arrow-up-right" class="h-5 w-5"></i>
+                    </span>
+                    <div>
+                        <p class="text-sm font-semibold text-[var(--text)]">Planınızı değiştirmek mi istiyorsunuz?</p>
+                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme, düşürme ya da iptal talepleri için bizimle iletişime geçin.</p>
+                        <a href="mailto:merhaba@dreambot.app" class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
+                            <i data-lucide="mail" class="h-4 w-4"></i> Bize Ulaşın
+                        </a>
+                    </div>
+                </div>
+            </section>
+        @endif
+    </div>
+</x-app-layout>
