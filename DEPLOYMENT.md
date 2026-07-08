@@ -317,10 +317,11 @@ oturumda sunucuya bağlanmadan önce bunları bilmek gerekir:
   embed edilebilir hale gelir (bkz. `App\Services\BotOriginGuard`).
 - `ANTHROPIC_API_KEY` boşsa: kullanıcılar anket akışını tamamlayabilir ama teklif hiç
   üretilmez/e-posta gitmez (job sessizce `failed` olur, `storage/logs/laravel.log`'da görünür).
-- **`MAIL_MAILER=log` (2026-07-08 itibarıyla canlıda hâlâ böyle — bilinen açık madde):** teklif
-  e-postaları gerçekte hiç gönderilmiyor, sadece `storage/logs/laravel.log`'a yazılıyor. Gerçek
-  bir SMTP sağlayıcısı (Resend/SES/Mailgun/vb.) bağlanana kadar bu böyle kalacak — kullanıcıya
-  görünürde bir hata çıkmaz, teklif "işleniyor" görünür ama müşteriye e-posta ulaşmaz.
+- **Mail sağlayıcısı (2026-07-08 itibarıyla canlıda çözüldü):** `MAIL_MAILER=smtp`, gerçek Gmail
+  SMTP bilgileriyle hem `.env`'de hem superadmin panelindeki Entegrasyonlar ayarında (DB) kayıtlı
+  — teklif e-postaları gerçekten gönderiliyor (uçtan uca test edildi, `abdullahya001@gmail.com`'a
+  test maili başarıyla ulaştı). Bireysel Gmail hesabının günde ~500 e-posta limiti olduğu
+  unutulmamalı; hacim artarsa gerçek bir transactional sağlayıcıya (Resend/SES/vb.) geçilmeli.
 - Composer/npm çalıştıktan sonra `storage/` ve `bootstrap/cache/` izinlerini tekrar kontrol et
   (deploy script'i her çalıştığında `www-data` sahipliğini bozabilir).
 - **Bir Tailwind class'ı (renk, spacing vb.) değiştirdin ama panelde hiçbir şey değişmiyor:
