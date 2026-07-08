@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bot;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -11,6 +12,8 @@ use Illuminate\View\View;
 
 class BotController extends Controller
 {
+    private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: en az bir soru eklemeden yayına alınamaz.';
+
     /**
      * Bot ayarları: kullanıcı kendi bot'una, superadmin her bot'a erişebilir
      * — yetki BotPolicy üzerinden kontrol edilir.
@@ -56,10 +59,34 @@ class BotController extends Controller
         }
 
         $validated['is_active'] = $request->boolean('is_active');
+        $activating = $validated['is_active'] && ! $bot->is_active;
+
+        if ($activating && ! $bot->isReadyForActivation()) {
+            return back()->withErrors(['is_active' => self::NOT_READY_MESSAGE])->withInput();
+        }
 
         $bot->update($validated);
 
         return redirect()->route('bots.edit', $bot)->with('status', 'Bot ayarları güncellendi.');
+    }
+
+    /**
+     * Topbar'daki hızlı aktif/pasif toggle'ı — en az bir soru eklenmeden
+     * bot aktif edilemez, aksi halde 422 + uyarı mesajı döner.
+     */
+    public function toggleActive(Bot $bot): JsonResponse
+    {
+        $this->authorize('update', $bot);
+
+        $activating = ! $bot->is_active;
+
+        if ($activating && ! $bot->isReadyForActivation()) {
+            return response()->json(['message' => self::NOT_READY_MESSAGE], 422);
+        }
+
+        $bot->update(['is_active' => $activating]);
+
+        return response()->json(['is_active' => $bot->is_active]);
     }
 
     /**

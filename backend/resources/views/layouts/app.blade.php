@@ -84,11 +84,60 @@
             <!-- Main column -->
             <div class="flex flex-1 flex-col min-w-0">
 
+                @php
+                    $ownBot = Auth::user()->isSuperadmin() ? null : Auth::user()->client->bots()->first();
+                @endphp
+
                 <!-- Topbar -->
                 <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-[var(--border-subtle)] bg-[var(--card)]/80 px-4 backdrop-blur sm:px-6">
                     <button id="sidebar-open" class="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:hidden">
                         <i data-lucide="menu" class="h-5 w-5"></i>
                     </button>
+
+                    @if ($ownBot)
+                        <div
+                            class="ml-auto flex items-center gap-2.5"
+                            x-data="{
+                                active: {{ $ownBot->is_active ? 'true' : 'false' }},
+                                loading: false,
+                                toggle() {
+                                    if (this.loading) return;
+                                    this.loading = true;
+                                    fetch('{{ route('bots.toggle-active', $ownBot) }}', {
+                                        method: 'PATCH',
+                                        headers: {
+                                            'Content-Type': 'application/json',
+                                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                            'Accept': 'application/json',
+                                        },
+                                    })
+                                        .then(async (res) => {
+                                            const data = await res.json();
+                                            if (!res.ok) {
+                                                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'bot-not-ready' }));
+                                                return;
+                                            }
+                                            this.active = data.is_active;
+                                        })
+                                        .finally(() => { this.loading = false; });
+                                }
+                            }"
+                        >
+                            <span class="text-xs font-medium" :class="active ? 'text-emerald-400' : 'text-[var(--muted)]'" x-text="active ? 'Bot Aktif' : 'Bot Pasif'"></span>
+                            <button
+                                type="button"
+                                role="switch"
+                                :aria-checked="active"
+                                :disabled="loading"
+                                @click="toggle"
+                                :class="active ? 'bg-emerald-500' : 'bg-[var(--card2)]'"
+                                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-60"
+                                title="Botu aktif/pasif yap"
+                            >
+                                <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition" :class="active ? 'translate-x-6' : 'translate-x-1'"></span>
+                            </button>
+                        </div>
+                    @endif
 
                     <button
                         type="button"
@@ -98,7 +147,7 @@
                             document.documentElement.classList.toggle('dark', dark);
                             localStorage.setItem('theme', dark ? 'dark' : 'light');
                         "
-                        class="ml-auto rounded-xl p-2.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)]"
+                        class="{{ $ownBot ? '' : 'ml-auto' }} rounded-xl p-2.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)]"
                         title="Tema değiştir"
                     >
                         <i data-lucide="moon" class="h-5 w-5" x-show="!dark" x-cloak></i>
@@ -119,6 +168,27 @@
                 </main>
             </div>
         </div>
+
+        @if ($ownBot)
+            <x-modal name="bot-not-ready" maxWidth="sm">
+                <div class="p-6 text-center">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/10 text-amber-400">
+                        <i data-lucide="alert-triangle" class="h-7 w-7"></i>
+                    </div>
+                    <h2 class="mt-4 text-lg font-semibold text-[var(--text)]">Bot henüz yayına hazır değil</h2>
+                    <p class="mt-2 text-sm text-[var(--muted)]">
+                        Botu aktif etmeden önce soru akışına en az bir soru eklemelisiniz.
+                        Bu eksiklik tamamlanmadan bot aktif edilemez.
+                    </p>
+                    <div class="mt-6 flex flex-col-reverse justify-center gap-2.5 sm:flex-row">
+                        <x-secondary-button x-on:click="$dispatch('close')">Anladım</x-secondary-button>
+                        <a href="{{ route('bots.flow.edit', $ownBot) }}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                            <i data-lucide="workflow" class="h-4 w-4"></i> Soru Akışına Git
+                        </a>
+                    </div>
+                </div>
+            </x-modal>
+        @endif
 
         <script>
             lucide.createIcons();

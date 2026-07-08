@@ -138,4 +138,62 @@ class BotManagementTest extends TestCase
         $response->assertRedirect(route('bots.edit', $bot));
         $this->assertSame('Süperadmin Güncellemesi', $bot->fresh()->name);
     }
+
+    public function test_toggle_active_turns_bot_on_when_it_has_a_question(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create(['is_active' => false]);
+        $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
+        $flow->questions()->create(['order' => 1, 'question_text' => 'Soru 1', 'type' => 'text']);
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patchJson(route('bots.toggle-active', $bot));
+
+        $response->assertOk()->assertJson(['is_active' => true]);
+        $this->assertTrue($bot->fresh()->is_active);
+    }
+
+    public function test_toggle_active_is_blocked_when_bot_has_no_questions(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create(['is_active' => false]);
+        $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patchJson(route('bots.toggle-active', $bot));
+
+        $response->assertStatus(422)->assertJsonStructure(['message']);
+        $this->assertFalse($bot->fresh()->is_active);
+    }
+
+    public function test_toggle_active_can_always_turn_a_bot_off(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create(['is_active' => true]);
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patchJson(route('bots.toggle-active', $bot));
+
+        $response->assertOk()->assertJson(['is_active' => false]);
+        $this->assertFalse($bot->fresh()->is_active);
+    }
+
+    public function test_activating_via_the_settings_form_is_blocked_without_questions(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create(['is_active' => false]);
+        $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->patch(route('bots.update', $bot), [
+            'name' => $bot->name,
+            'theme_color' => $bot->theme_color,
+            'welcome_message' => $bot->welcome_message,
+            'is_active' => '1',
+            'position' => 'bottom-right',
+        ]);
+
+        $response->assertSessionHasErrors('is_active');
+        $this->assertFalse($bot->fresh()->is_active);
+    }
 }

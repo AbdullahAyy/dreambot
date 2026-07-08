@@ -184,11 +184,14 @@
                         </div>
                     </div>
 
-                    <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
-                        <input id="is_active" name="is_active" type="checkbox" value="1" {{ old('is_active', $bot->is_active) ? 'checked' : '' }}
-                            class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
-                        Bot aktif (widget üzerinde gösterilsin)
-                    </label>
+                    <div>
+                        <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
+                            <input id="is_active" name="is_active" type="checkbox" value="1" {{ old('is_active', $bot->is_active) ? 'checked' : '' }}
+                                class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                            Bot aktif (widget üzerinde gösterilsin)
+                        </label>
+                        <x-input-error :messages="$errors->get('is_active')" class="mt-1.5" />
+                    </div>
 
                     <div class="flex justify-end pt-2">
                         <x-primary-button>Kaydet</x-primary-button>

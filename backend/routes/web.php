@@ -67,6 +67,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bots/{bot}/edit', [BotController::class, 'edit'])->name('bots.edit');
     Route::patch('bots/{bot}', [BotController::class, 'update'])->name('bots.update');
+    Route::patch('bots/{bot}/toggle-active', [BotController::class, 'toggleActive'])->name('bots.toggle-active');
 
     Route::get('bots/{bot}/flow', [QuestionFlowController::class, 'edit'])->name('bots.flow.edit');
     Route::post('bots/{bot}/flow/publish', [QuestionFlowController::class, 'publish'])->name('bots.flow.publish');

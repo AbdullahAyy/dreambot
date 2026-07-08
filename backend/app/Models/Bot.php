@@ -78,6 +78,14 @@ class Bot extends Model
     }
 
     /**
+     * Bot aktif edilebilir mi: en az bir soru içeren bir akışı olmalı.
+     */
+    public function isReadyForActivation(): bool
+    {
+        return (bool) $this->activeFlow?->questions()->exists();
+    }
+
+    /**
      * Maskotun tam URL'i: hazır maskotsa public asset, özel yüklemeyse
      * storage diski üzerinden çözülür. Maskot seçilmemişse null döner
      * (arayüzde jenerik bot ikonu gösterilir).
