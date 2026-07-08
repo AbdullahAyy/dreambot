@@ -22,6 +22,64 @@
             </div>
         @endif
 
+        @if ($flow->questions->isNotEmpty())
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Akış Önizlemesi</h2>
+                <p class="mt-1 text-sm text-[var(--muted)]">Ziyaretçi bir soruyu cevapladığında akışın nereye devam ettiğini gösterir.</p>
+
+                <div class="mt-4 space-y-2.5">
+                    @foreach ($flow->questions as $question)
+                        @php
+                            $defaultNext = $flow->questions->where('order', '>', $question->order)->sortBy('order')->first();
+                        @endphp
+                        <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-bold text-[var(--accent-strong)]">{{ $question->order }}</span>
+                                <p class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{{ $question->question_text }}</p>
+                                <span class="shrink-0 rounded-full bg-[var(--card2)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                                    {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta'][$question->type] }}
+                                </span>
+                            </div>
+
+                            <div class="mt-2.5 ml-[34px] space-y-1.5">
+                                @if ($question->options)
+                                    @foreach ($question->options as $option)
+                                        @php
+                                            $targetId = $question->next_logic[$option] ?? null;
+                                            $target = $targetId ? $flow->questions->firstWhere('id', $targetId) : null;
+                                        @endphp
+                                        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                            <span class="rounded-md bg-[var(--card2)] px-1.5 py-0.5 text-[var(--muted)]">{{ Str::limit($option, 24) }}</span>
+                                            <i data-lucide="arrow-right" class="h-3 w-3 text-[var(--muted)]"></i>
+                                            @if ($targetId && $target)
+                                                <span class="rounded-full bg-brand-500/10 px-2 py-0.5 font-medium text-[var(--accent-strong)]">#{{ $target->order }} — {{ Str::limit($target->question_text, 30) }}</span>
+                                            @elseif ($targetId && ! $target)
+                                                <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 font-medium text-rose-400">
+                                                    <i data-lucide="alert-triangle" class="h-3 w-3"></i> kırık bağlantı
+                                                </span>
+                                            @elseif ($defaultNext)
+                                                <span class="text-[var(--muted)]">sıradaki soru (#{{ $defaultNext->order }})</span>
+                                            @else
+                                                <span class="text-[var(--muted)]">akış burada sona erer</span>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                @else
+                                    <div class="flex items-center gap-1.5 text-xs text-[var(--muted)]">
+                                        @if ($defaultNext)
+                                            <i data-lucide="arrow-down" class="h-3 w-3"></i> sıradaki soru (#{{ $defaultNext->order }})
+                                        @else
+                                            <i data-lucide="flag" class="h-3 w-3"></i> akış burada sona erer
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
         <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Sorular</h2>
 

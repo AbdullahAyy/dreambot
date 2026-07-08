@@ -63,6 +63,38 @@ class QuestionFlowTest extends TestCase
         $this->assertSame(2, $q1->fresh()->order);
     }
 
+    public function test_flow_preview_shows_branches_default_next_and_broken_links(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create();
+        $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
+        $q1 = $flow->questions()->create([
+            'order' => 1,
+            'question_text' => 'Hangi hizmetle ilgileniyorsunuz?',
+            'type' => 'single_choice',
+            'options' => ['Web Sitesi', 'Danışmanlık'],
+        ]);
+        $q2 = $flow->questions()->create(['order' => 2, 'question_text' => 'Bütçeniz nedir?', 'type' => 'text']);
+        $q3 = $flow->questions()->create(['order' => 3, 'question_text' => 'E-postanız?', 'type' => 'email']);
+
+        $q1->update(['next_logic' => ['Web Sitesi' => $q3->id, 'Danışmanlık' => 99999]]);
+
+        $user = User::factory()->forClient($client)->create();
+
+        $response = $this->actingAs($user)->get(route('bots.flow.edit', $bot));
+
+        $response->assertOk();
+        $response->assertSee('Akış Önizlemesi');
+        // Web Sitesi -> açıkça q3'e atlıyor
+        $response->assertSee('E-postanız?');
+        // Danışmanlık -> var olmayan bir soruya işaret ediyor
+        $response->assertSee('kırık bağlantı');
+        // q2'nin next_logic'i yok, sıradaki soruya (q3) düşer
+        $response->assertSeeInOrder(['Bütçeniz nedir?', 'sıradaki soru (#3)']);
+        // q3 akıştaki son soru
+        $response->assertSee('akış burada sona erer');
+    }
+
     public function test_publishing_a_new_version_freezes_the_old_flow_and_duplicates_questions(): void
     {
         $client = Client::factory()->create();
