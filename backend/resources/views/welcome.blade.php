@@ -758,5 +758,8 @@
             });
         });
     </script>
+
+    {{-- Dreambot kendi widget'ını kendi landing page'inde test/demo amaçlı gösteriyor. --}}
+    <script src="{{ rtrim(config('services.widget.url'), '/') }}/embed.js" data-bot-key="GLppXMTs8ZSqtyVJyZDX8cv9mIKaH4Nc"></script>
 </body>
 </html>
