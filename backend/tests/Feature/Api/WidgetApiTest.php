@@ -175,7 +175,10 @@ class WidgetApiTest extends TestCase
 
         $response->assertOk()->assertJson([
             'next_question' => ['order' => 3, 'type' => 'text'],
-            'progress' => ['current' => 3, 'total' => 3],
+            // Bu dal q2'yi (order 2) atlıyor — ilerleme flow'daki toplam soru
+            // sayısına değil, bu oturumun gerçekte izleyeceği yola göre
+            // hesaplanır (bkz. AnswerController), bu yüzden 2/2 (3/3 değil).
+            'progress' => ['current' => 2, 'total' => 2],
         ]);
         $this->assertDatabaseHas('chat_session_answers', [
             'chat_session_id' => $sessionId,
@@ -220,7 +223,9 @@ class WidgetApiTest extends TestCase
 
         $response->assertOk()->assertJson([
             'next_question' => ['order' => 3],
-            'progress' => ['current' => 3, 'total' => 3],
+            // Bu testte session için tek cevap bu (q1 hiç cevaplanmadı) —
+            // answeredCount=1, current=2 (bkz. AnswerController).
+            'progress' => ['current' => 2, 'total' => 2],
         ]);
         $this->assertDatabaseHas('chat_session_answers', [
             'chat_session_id' => $sessionId,
