@@ -164,6 +164,33 @@
                         <i data-lucide="moon" class="h-5 w-5" x-show="!dark" x-cloak></i>
                         <i data-lucide="sun" class="h-5 w-5" x-show="dark" x-cloak></i>
                     </button>
+
+                    <!-- Topbar profile dropdown -->
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button type="button" @click="open = !open"
+                            class="flex items-center gap-2 rounded-xl p-1.5 text-left transition hover:bg-[var(--card2)]">
+                            <x-avatar :user="Auth::user()" size="sm" />
+                            <i data-lucide="chevron-down" class="h-4 w-4 text-[var(--muted)] transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                        </button>
+
+                        <div x-show="open" x-cloak x-transition
+                            class="absolute right-0 z-30 mt-2 w-48 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] p-1.5 shadow-lg shadow-black/40">
+                            <div class="px-3 py-2">
+                                <p class="truncate text-sm font-semibold text-[var(--text)]">{{ Auth::user()->name }}</p>
+                                <p class="truncate text-xs text-[var(--muted)]">{{ Auth::user()->email }}</p>
+                            </div>
+                            <div class="my-1.5 h-px bg-[var(--card2)]"></div>
+                            <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-[var(--text)] hover:bg-[var(--page)]">
+                                <i data-lucide="user" class="h-4 w-4"></i> Profilim
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-rose-500 hover:bg-rose-500/10">
+                                    <i data-lucide="log-out" class="h-4 w-4"></i> Çıkış Yap
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </header>
 
                 <!-- Page Heading -->
