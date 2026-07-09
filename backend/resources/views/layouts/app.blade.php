@@ -168,9 +168,10 @@
                     <!-- Topbar profile dropdown -->
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                         <button type="button" @click="open = !open"
-                            class="flex items-center gap-2 rounded-xl p-1.5 text-left transition hover:bg-[var(--card2)]">
+                            class="flex items-center gap-2 rounded-xl p-1.5 pr-2.5 text-left transition hover:bg-[var(--card2)]">
                             <x-avatar :user="Auth::user()" size="sm" />
-                            <i data-lucide="chevron-down" class="h-4 w-4 text-[var(--muted)] transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
+                            <span class="hidden max-w-[10rem] truncate text-sm font-semibold text-[var(--text)] sm:inline">{{ Auth::user()->name }}</span>
+                            <i data-lucide="chevron-down" class="h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200" :class="open ? 'rotate-180' : ''"></i>
                         </button>
 
                         <div x-show="open" x-cloak x-transition
