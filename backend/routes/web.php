@@ -90,6 +90,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
     Route::delete('questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
     Route::post('flows/{flow}/questions/reorder', [QuestionController::class, 'reorder'])->name('flows.questions.reorder');
+    Route::post('flows/{flow}/questions/suggest', [QuestionController::class, 'suggest'])->name('flows.questions.suggest');
 });
 
 require __DIR__.'/auth.php';

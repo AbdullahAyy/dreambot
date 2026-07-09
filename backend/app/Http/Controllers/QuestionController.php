@@ -4,12 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Question;
 use App\Models\QuestionFlow;
+use App\Services\ClaudeService;
+use App\Services\QuestionSuggestionPromptBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Throwable;
 
 class QuestionController extends Controller
 {
+    // Senkron bir çağrı — kullanıcı sonucu beklerken tarayıcıda oturuyor,
+    // ProcessOfferJob'daki gibi kuyruklamak UX'i bozar. Bot başına saatlik
+    // sınır, editörde art arda denemeleri engellemeden Claude maliyetini
+    // sınırlar.
+    private const MAX_SUGGESTIONS_PER_HOUR = 30;
+
     public function store(Request $request, QuestionFlow $flow): RedirectResponse
     {
         // $flow->bot resolves through Bot's BelongsToClient global scope, so
@@ -73,6 +83,47 @@ class QuestionController extends Controller
         }
 
         return response()->json(['status' => 'ok']);
+    }
+
+    /**
+     * Akış editöründeki "AI'dan öneri al" butonu: mevcut sorulara ve
+     * isteğe bağlı bir ipucuna göre Claude'dan bir sonraki soru için
+     * question_text/type/options önerisi ister.
+     */
+    public function suggest(Request $request, QuestionFlow $flow, ClaudeService $claude, QuestionSuggestionPromptBuilder $builder): JsonResponse
+    {
+        abort_unless($flow->bot, 404);
+        $this->authorize('update', $flow->bot);
+
+        $validated = $request->validate([
+            'hint' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $withinLimit = RateLimiter::attempt(
+            'question-suggestion:'.$flow->bot_id,
+            self::MAX_SUGGESTIONS_PER_HOUR,
+            fn () => true,
+            3600,
+        );
+
+        if (! $withinLimit) {
+            return response()->json(['message' => 'Çok fazla öneri istendi, birazdan tekrar deneyin.'], 429);
+        }
+
+        try {
+            $suggestion = $claude->generateStructuredJson(
+                $builder->buildSystemPrompt($flow),
+                $builder->buildUserMessage($flow, $validated['hint'] ?? null),
+                $builder->jsonSchema(),
+                'fast',
+            );
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Öneri alınamadı, lütfen tekrar deneyin.'], 502);
+        }
+
+        return response()->json($suggestion);
     }
 
     /**
