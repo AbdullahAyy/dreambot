@@ -18,14 +18,14 @@ const MOCK_QUESTIONS = [
     order: 2,
     question_text: 'Bütçe aralığınız nedir?',
     type: 'single_choice',
-    options: ['0 - 5.000₺', '5.000 - 15.000₺', '15.000₺ ve üzeri'],
+    options: ['0-10.000', '10.000-50.000', 'Diğer (Kendiniz girin)'],
   },
   {
     id: 3,
     order: 3,
     question_text: 'İlgilendiğiniz ek özellikler (varsa)',
     type: 'multi_choice',
-    options: ['SEO', 'E-ticaret', 'Çoklu dil'],
+    options: ['SEO', 'E-ticaret', 'Çoklu dil', 'Diğer (Kendiniz girin)'],
   },
   {
     id: 4,

@@ -1,7 +1,60 @@
+import { useState } from 'react'
 import { DEFAULT_THEME_COLOR } from '../../utils/color'
+import { isOtherOption } from '../../utils/otherOption'
 
 export default function SingleChoice({ options, themeColor, disabled, onAnswer }) {
+  const [showOtherInput, setShowOtherInput] = useState(false)
+  const [otherText, setOtherText] = useState('')
   const color = themeColor || DEFAULT_THEME_COLOR
+
+  function selectOption(option) {
+    if (isOtherOption(option)) {
+      setShowOtherInput(true)
+      return
+    }
+    onAnswer(option)
+  }
+
+  function submitOther() {
+    if (!otherText.trim()) return
+    onAnswer(otherText.trim())
+  }
+
+  if (showOtherInput) {
+    return (
+      <div className="space-y-3">
+        <textarea
+          rows={2}
+          autoFocus
+          value={otherText}
+          disabled={disabled}
+          onChange={(e) => setOtherText(e.target.value)}
+          placeholder="Cevabınızı yazın…"
+          className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-slate-100 shadow-sm transition-colors placeholder:text-slate-500 focus:bg-white/8 focus:outline-none focus:ring-2"
+          style={{ '--tw-ring-color': color }}
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setShowOtherInput(false)}
+            className="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Geri
+          </button>
+          <button
+            type="button"
+            disabled={disabled || !otherText.trim()}
+            onClick={submitOther}
+            className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
+            style={{ backgroundColor: color }}
+          >
+            Gönder
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-2">
@@ -10,7 +63,7 @@ export default function SingleChoice({ options, themeColor, disabled, onAnswer }
           key={option}
           type="button"
           disabled={disabled}
-          onClick={() => onAnswer(option)}
+          onClick={() => selectOption(option)}
           className="group flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-left text-sm text-slate-200 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
           style={{ '--accent': color }}
         >
