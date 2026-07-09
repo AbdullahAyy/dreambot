@@ -1,10 +1,29 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-lg font-semibold text-[var(--text)]">Kullanıcılar</h2>
-        <p class="text-xs text-[var(--muted)]">Platforma üye olan tüm kullanıcılar (salt-okunur)</p>
+        <div class="flex items-center justify-between">
+            <div>
+                <h2 class="text-lg font-semibold text-[var(--text)]">Kullanıcılar</h2>
+                <p class="text-xs text-[var(--muted)]">Platforma üye olan tüm kullanıcılar</p>
+            </div>
+            <a href="{{ route('superadmin.users.create') }}"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                <i data-lucide="plus" class="h-4 w-4"></i> Yeni Süperadmin
+            </a>
+        </div>
     </x-slot>
 
     <div class="space-y-6">
+        @if (session('status'))
+            <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
+                {{ $errors->first() }}
+            </div>
+        @endif
         <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
             <form method="GET" class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div class="relative flex-1">
@@ -38,6 +57,7 @@
                             <th class="px-4 py-3 font-semibold">Doğrulama</th>
                             <th class="px-4 py-3 font-semibold">Bot / Oturum</th>
                             <th class="px-4 py-3 font-semibold">Kayıt Tarihi</th>
+                            <th class="px-4 py-3 text-right font-semibold">İşlemler</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[var(--border-subtle)]">
@@ -73,10 +93,23 @@
                                     {{ $user->client?->bots_count ?? 0 }} / {{ $user->client?->sessions_count ?? 0 }}
                                 </td>
                                 <td class="px-4 py-3 text-[var(--muted)]">{{ $user->created_at->format('d.m.Y') }}</td>
+                                <td class="px-4 py-3 text-right">
+                                    @if ($user->role === 'superadmin' && $user->id !== auth()->id())
+                                        <form action="{{ route('superadmin.users.destroy', $user) }}" method="POST"
+                                            onsubmit="return confirm('{{ $user->name }} adlı süperadmin hesabı silinsin mi? Bu işlem geri alınamaz.');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" title="Süperadmini Sil"
+                                                class="rounded-lg p-2 text-[var(--muted)] transition hover:bg-rose-500/10 hover:text-rose-500">
+                                                <i data-lucide="trash-2" class="h-4 w-4"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-12 text-center text-sm text-[var(--muted)]">Sonuç bulunamadı.</td>
+                                <td colspan="7" class="py-12 text-center text-sm text-[var(--muted)]">Sonuç bulunamadı.</td>
                             </tr>
                         @endforelse
                     </tbody>

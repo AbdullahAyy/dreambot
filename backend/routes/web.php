@@ -63,6 +63,9 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
 
         Route::get('users', [SuperadminUserController::class, 'index'])->name('users.index');
+        Route::get('users/create', [SuperadminUserController::class, 'create'])->name('users.create');
+        Route::post('users', [SuperadminUserController::class, 'store'])->name('users.store');
+        Route::delete('users/{user}', [SuperadminUserController::class, 'destroy'])->name('users.destroy');
 
         Route::get('settings', [SiteSettingController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SiteSettingController::class, 'update'])->name('settings.update');
