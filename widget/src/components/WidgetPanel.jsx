@@ -11,7 +11,7 @@ import { DEFAULT_THEME_COLOR, shade } from '../utils/color'
  * Açık durum: header (maskot + bot adı + kapat), ilerleme çubuğu ve soru
  * kartı (Görev 3.2). İçerik, durum makinesine (useWidgetSession) göre değişir.
  */
-export default function WidgetPanel({ status, bot, question, progress, onAnswer, onClose }) {
+export default function WidgetPanel({ status, bot, question, progress, onAnswer, onClose, strings, locale }) {
   const color = bot?.theme_color || DEFAULT_THEME_COLOR
   const disabled = status === 'submitting'
 
@@ -44,14 +44,14 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
           <p className="truncate text-sm font-semibold text-white">{bot?.name ?? 'Sohbet'}</p>
           <p className="flex items-center gap-1.5 truncate text-xs text-white/75">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
-            Genellikle hemen yanıtlar
+            {strings.usually_replies}
           </p>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Kapat"
+          aria-label={strings.close}
           className="relative rounded-full p-1.5 text-white/85 transition hover:bg-white/15 hover:text-white"
         >
           <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
@@ -70,7 +70,7 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
           className="widget-scroll flex flex-1 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[#14151f] to-[#0f1018] p-4"
           style={{ '--accent': color }}
         >
-          <ProgressBar current={progress.current} total={progress.total} themeColor={color} />
+          <ProgressBar current={progress.current} total={progress.total} themeColor={color} strings={strings} locale={locale} />
 
           <div className="rounded-2xl rounded-tl-sm border border-white/8 bg-white/5 p-3.5">
             <p className="text-sm font-medium leading-relaxed text-slate-100">
@@ -85,6 +85,7 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
                 themeColor={color}
                 disabled={disabled}
                 onAnswer={onAnswer}
+                strings={strings}
               />
             )}
             {question?.type === 'multi_choice' && (
@@ -93,20 +94,21 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
                 themeColor={color}
                 disabled={disabled}
                 onAnswer={onAnswer}
+                strings={strings}
               />
             )}
             {question?.type === 'text' && (
-              <TextInput themeColor={color} disabled={disabled} onAnswer={onAnswer} />
+              <TextInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
             )}
             {question?.type === 'email' && (
-              <EmailInput themeColor={color} disabled={disabled} onAnswer={onAnswer} />
+              <EmailInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
             )}
           </div>
         </div>
       ) : status === 'thanks' ? (
-        <ThanksScreen themeColor={color} />
+        <ThanksScreen themeColor={color} strings={strings} />
       ) : (
-        <StatusScreen variant={status} themeColor={color} />
+        <StatusScreen variant={status} themeColor={color} strings={strings} />
       )}
     </div>
   )

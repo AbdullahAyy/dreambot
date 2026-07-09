@@ -5,6 +5,26 @@
  * `vite build` (production) bu dosyayı hiç yüklemez.
  */
 
+// Gerçek backend'deki `translations` tablosunun İngilizce karşılıklarını
+// taklit eder — widget'ın locale bazlı strings mekanizmasını mock modunda da
+// test edebilmek için (bkz. src/utils/strings.js DEFAULT_STRINGS = Türkçe).
+const MOCK_STRINGS_EN = {
+  open_chat: 'Open chat',
+  close: 'Close',
+  usually_replies: 'Usually replies instantly',
+  question_progress: 'Question {current} of {total}',
+  answer_placeholder: 'Type your answer…',
+  email_placeholder: 'you@example.com',
+  email_invalid: 'Please enter a valid email address.',
+  back: 'Back',
+  send: 'Send',
+  continue: 'Continue',
+  thanks_title: 'Thank you!',
+  thanks_body: "We've received your info and will email you a personalized offer shortly.",
+  empty_flow: 'No question flow has been set up for this chatbot yet.',
+  error_generic: 'Something went wrong, please try again later.',
+}
+
 const MOCK_QUESTIONS = [
   {
     id: 1,
@@ -57,6 +77,7 @@ export function devApiMockPlugin() {
         res.setHeader('Content-Type', 'application/json')
 
         if (req.method === 'GET' && /^\/api\/v1\/bots\//.test(req.url)) {
+          const locale = new URL(req.url, 'http://localhost').searchParams.get('locale') === 'en' ? 'en' : 'tr'
           return res.end(
             JSON.stringify({
               name: 'Demo Bot',
@@ -66,6 +87,8 @@ export function devApiMockPlugin() {
               mascot_image_url: null,
               position: 'bottom-right',
               auto_open_seconds: 0,
+              locale,
+              strings: locale === 'en' ? MOCK_STRINGS_EN : undefined,
             })
           )
         }

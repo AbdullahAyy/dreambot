@@ -2,6 +2,7 @@ import Bubble from './components/Bubble'
 import StatusScreen from './components/StatusScreen'
 import WidgetPanel from './components/WidgetPanel'
 import { useWidgetSession } from './hooks/useWidgetSession'
+import { DEFAULT_STRINGS, resolveStrings } from './utils/strings'
 
 function getBotPublicKeyFromUrl() {
   return new URLSearchParams(window.location.search).get('bot')
@@ -10,9 +11,10 @@ function getBotPublicKeyFromUrl() {
 export default function App() {
   const botPublicKey = getBotPublicKeyFromUrl()
   const { status, bot, question, progress, open, close, answer } = useWidgetSession(botPublicKey)
+  const strings = resolveStrings(bot)
 
   if (!botPublicKey) {
-    return <StatusScreen variant="error" />
+    return <StatusScreen variant="error" strings={DEFAULT_STRINGS} />
   }
 
   // 'loading-bot' (ilk yükleme) ya da bot bilgisi hiç alınamadan oluşan
@@ -26,7 +28,12 @@ export default function App() {
 
   if (status === 'closed') {
     return (
-      <Bubble themeColor={bot?.theme_color} mascotImageUrl={bot?.mascot_image_url} onClick={open} />
+      <Bubble
+        themeColor={bot?.theme_color}
+        mascotImageUrl={bot?.mascot_image_url}
+        onClick={open}
+        strings={strings}
+      />
     )
   }
 
@@ -38,6 +45,8 @@ export default function App() {
       progress={progress}
       onAnswer={answer}
       onClose={close}
+      strings={strings}
+      locale={bot?.locale ?? 'tr'}
     />
   )
 }

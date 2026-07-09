@@ -3,14 +3,14 @@ import { DEFAULT_THEME_COLOR, shade, withAlpha } from '../utils/color'
 /**
  * Kapalı durum: sağ alt köşede maskot ikonu + tema rengi (Görev 3.2).
  */
-export default function Bubble({ themeColor, mascotImageUrl, onClick }) {
+export default function Bubble({ themeColor, mascotImageUrl, onClick, strings }) {
   const color = themeColor || DEFAULT_THEME_COLOR
 
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label="Sohbeti aç"
+      aria-label={strings.open_chat}
       className="widget-animate-in group relative flex h-full w-full items-center justify-center rounded-full text-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 active:scale-95"
       style={{
         background: `linear-gradient(135deg, ${shade(color, 18)}, ${shade(color, -12)})`,

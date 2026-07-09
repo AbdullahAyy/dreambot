@@ -3,7 +3,7 @@ import { DEFAULT_THEME_COLOR, withAlpha } from '../utils/color'
 /**
  * "Teşekkürler" ekranı — anket tamamlandığında (Görev 3.2).
  */
-export default function ThanksScreen({ themeColor }) {
+export default function ThanksScreen({ themeColor, strings }) {
   const color = themeColor || DEFAULT_THEME_COLOR
 
   return (
@@ -26,9 +26,9 @@ export default function ThanksScreen({ themeColor }) {
         </svg>
       </div>
       <div>
-        <p className="text-base font-semibold text-slate-100">Teşekkürler!</p>
+        <p className="text-base font-semibold text-slate-100">{strings.thanks_title}</p>
         <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-          Bilgileriniz alındı, size özel teklifimizi en kısa sürede e-posta ile ileteceğiz.
+          {strings.thanks_body}
         </p>
       </div>
     </div>

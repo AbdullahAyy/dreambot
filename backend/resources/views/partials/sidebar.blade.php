@@ -16,6 +16,8 @@
                     ['label' => 'Kullanıcılar', 'route' => 'superadmin.users.index', 'icon' => 'user-round'],
                     ['label' => 'Site Ayarları', 'route' => 'superadmin.settings.edit', 'icon' => 'settings'],
                     ['label' => 'Entegrasyonlar', 'route' => 'superadmin.integrations.edit', 'icon' => 'plug'],
+                    ['label' => 'Çeviriler', 'route' => 'superadmin.translations.index', 'icon' => 'languages'],
+                    ['label' => 'Hata Logları', 'route' => 'superadmin.error-logs.index', 'icon' => 'file-warning'],
                 ],
             ],
         ]

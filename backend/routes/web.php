@@ -12,8 +12,10 @@ use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
+use App\Http\Controllers\Superadmin\ErrorLogController;
 use App\Http\Controllers\Superadmin\IntegrationSettingController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
+use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +74,12 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 
         Route::get('integrations', [IntegrationSettingController::class, 'edit'])->name('integrations.edit');
         Route::put('integrations', [IntegrationSettingController::class, 'update'])->name('integrations.update');
+
+        Route::get('error-logs', [ErrorLogController::class, 'index'])->name('error-logs.index');
+        Route::post('error-logs/clear', [ErrorLogController::class, 'clear'])->name('error-logs.clear');
+
+        Route::get('translations', [TranslationController::class, 'index'])->name('translations.index');
+        Route::put('translations', [TranslationController::class, 'update'])->name('translations.update');
     });
 
 // Bot ayarları ve soru akışı editörü: hem normal kullanıcı hem superadmin

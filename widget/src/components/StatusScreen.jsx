@@ -4,7 +4,7 @@
  */
 import { DEFAULT_THEME_COLOR } from '../utils/color'
 
-export default function StatusScreen({ variant, themeColor }) {
+export default function StatusScreen({ variant, themeColor, strings }) {
   const color = themeColor || DEFAULT_THEME_COLOR
 
   if (variant === 'starting') {
@@ -32,7 +32,7 @@ export default function StatusScreen({ variant, themeColor }) {
             />
           </svg>
         </div>
-        <p className="text-sm text-slate-400">Bu chatbot için henüz bir soru akışı hazırlanmadı.</p>
+        <p className="text-sm text-slate-400">{strings.empty_flow}</p>
       </div>
     )
   }
@@ -51,7 +51,7 @@ export default function StatusScreen({ variant, themeColor }) {
         </svg>
       </div>
       <p className="text-sm text-slate-400">
-        Bir şeyler ters gitti, lütfen daha sonra tekrar deneyin.
+        {strings.error_generic}
       </p>
     </div>
   )

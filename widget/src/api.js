@@ -6,6 +6,8 @@
  * şekillerini birebir karşılamalı (bkz. roadmap.md — Faz 3/4 API sözleşmesi notu).
  */
 
+import { detectLocale } from './utils/locale'
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
 async function request(path, options) {
@@ -30,11 +32,13 @@ function postJson(path, body) {
 /**
  * Widget yüklenir yüklenmez (session açılmadan, kapalı bubble için) çağrılır —
  * kapalı durumun tema rengini/maskotunu göstermesi bu bilgiye ihtiyaç duyar.
- * GET /api/v1/bots/{public_key} →
- * { name, theme_color, welcome_message, mascot_image_url }
+ * `locale` ziyaretçinin tarayıcı diline göre gönderilir; backend `strings`
+ * alanında o dile göre çözülmüş arayüz metinlerini döner.
+ * GET /api/v1/bots/{public_key}?locale=tr|en →
+ * { name, theme_color, welcome_message, mascot_image_url, locale, strings }
  */
 export function getBotInfo(botPublicKey) {
-  return request(`/api/v1/bots/${encodeURIComponent(botPublicKey)}`)
+  return request(`/api/v1/bots/${encodeURIComponent(botPublicKey)}?locale=${detectLocale()}`)
 }
 
 /**

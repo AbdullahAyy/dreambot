@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bot;
+use App\Models\Translation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +19,11 @@ class BotController extends Controller
         /** @var Bot $bot */
         $bot = $request->attributes->get('bot');
 
+        // Ziyaretçinin tarayıcı dili widget tarafında tespit edilip burada
+        // ?locale= olarak gönderiliyor — tr dışında her şey en'e düşer (bkz.
+        // superadmin "Çeviriler" ekranı).
+        $locale = $request->query('locale') === 'en' ? 'en' : 'tr';
+
         return response()->json([
             'name' => $bot->name,
             'theme_color' => $bot->theme_color,
@@ -25,6 +31,8 @@ class BotController extends Controller
             'mascot_image_url' => $bot->mascot_image_url,
             'position' => $bot->position,
             'auto_open_seconds' => $bot->auto_open_seconds,
+            'locale' => $locale,
+            'strings' => Translation::map($locale),
         ]);
     }
 }
