@@ -3,7 +3,9 @@ import { abandonSession, completeSession, getBotInfo, startSession, submitAnswer
 import { notifyParent, WIDGET_MESSAGE } from '../parentBridge'
 import { getVisitorHash } from '../visitorHash'
 
-const THANKS_AUTO_CLOSE_MS = 6000
+const IDLE_CLOSE_MS = 10000
+// 'starting'/'submitting' hariç — bkz. hareketsizlik efekti üzerindeki not.
+const AWAITING_USER_STATUSES = new Set(['question', 'empty', 'thanks', 'error'])
 
 /**
  * Widget'ın durum makinesi:
@@ -91,16 +93,29 @@ export function useWidgetSession(botPublicKey) {
     return () => clearTimeout(timer)
   }, [bot, open])
 
-  // Teşekkür ekranı gösterildikten belirli bir süre sonra widget kendiliğinden
-  // kapanır (ziyaretçi elle kapatmazsa ekranda asılı kalmasın diye).
+  // Panel açıkken ziyaretçi bir süre hiç etkileşimde bulunmazsa (tıklama,
+  // yazma, kaydırma) widget kendiliğinden kapanır — ör. teşekkür ekranında
+  // ya da bir soruda asılı kalmasın diye. Herhangi bir etkileşim süreyi sıfırlar.
+  // 'starting'/'submitting' kasıtlı olarak hariç: bunlar sunucudan yanıt
+  // beklenen geçici durumlar, ziyaretçinin "hareketsizliği" değil — o sırada
+  // kapatırsak yanıt geldiğinde status güncellenip iframe küçük kalmışken
+  // panel içeriği görünmez şekilde tutarsız bir hâlde kalır.
   useEffect(() => {
-    if (status !== 'thanks') return
+    if (!AWAITING_USER_STATUSES.has(status)) return
 
-    const timer = setTimeout(() => {
-      close()
-    }, THANKS_AUTO_CLOSE_MS)
+    let timer = setTimeout(close, IDLE_CLOSE_MS)
+    const resetTimer = () => {
+      clearTimeout(timer)
+      timer = setTimeout(close, IDLE_CLOSE_MS)
+    }
 
-    return () => clearTimeout(timer)
+    const activityEvents = ['pointerdown', 'keydown', 'wheel']
+    activityEvents.forEach((event) => document.addEventListener(event, resetTimer))
+
+    return () => {
+      clearTimeout(timer)
+      activityEvents.forEach((event) => document.removeEventListener(event, resetTimer))
+    }
   }, [status, close])
 
   const answer = useCallback(
