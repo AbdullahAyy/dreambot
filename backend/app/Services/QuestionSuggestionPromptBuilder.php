@@ -27,13 +27,32 @@ class QuestionSuggestionPromptBuilder
         Görevin: akışa eklenecek BİR sonraki soruyu öner. Soru, ziyaretçinin
         ihtiyacını, bütçesini ya da tercihini anlamaya yardımcı olmalı ve
         akıştaki mevcut sorulardan hiçbiriyle anlam olarak çakışmamalı.
+
+        Tip seçimi (type alanı) — bunu rastgele veya alışkanlıkla
+        "single_choice" seçme, aşağıdaki mantığı uygula:
+        - Kullanıcı bir "ipucu" verdiyse ve bu ipucu bir tipe açıkça işaret
+          ediyorsa (ör. "e-posta sorsun" → email, "birden fazla seçilebilsin /
+          çoklu seçim" → multi_choice, "serbest yazsın / açık uçlu" → text,
+          "tek bir seçenek işaretlesin" → single_choice), o tipi BİREBİR kullan
+          — ipucunu görmezden gelip başka bir tip seçme.
+        - İpucu tip belirtmiyorsa (sadece konu belirtiyorsa) ya da hiç ipucu
+          yoksa, sorunun İÇERİĞİNE göre en uygun tipi kendin seç: ziyaretçi
+          aynı anda birden fazla şeyi işaretleyebiliyorsa multi_choice, açık
+          uçlu bir görüş/not/detay isteniyorsa text, sabit ve net seçeneklerle
+          sınırlanabiliyorsa single_choice. Akıştaki mevcut soruların
+          tiplerine bak ve tekdüze olmamaya (art arda hep single_choice
+          önermemeye) özen göster.
+        - Akışta zaten bir "email" tipi soru varsa YENİ BİR email sorusu
+          ÖNERME (bir akışta en fazla bir email sorusu olmalı). Akışta henüz
+          email tipi soru yoksa ve akış tamamlanmaya yakınsa (birkaç soru
+          birikmişse), teklifin gönderileceği adresi soran bir "email" tipi
+          soru önermeyi düşün.
+
         "single_choice" ve "multi_choice" tiplerinde 2-5 kısa ve net seçenek
         üret; "text" ve "email" tiplerinde options alanını null bırak.
         Uygunsa seçeneklerden birini, listenin dışında bir cevap için
         "Diğer (Kendiniz girin)" yap — widget bunu otomatik olarak serbest
-        metin girişine çevirir. Akışta henüz bir "email" tipinde soru yoksa ve
-        akış tamamlanmaya yakınsa, teklifin gönderileceği e-posta adresini
-        soran bir "email" tipi soru önermeyi düşün.
+        metin girişine çevirir.
         PROMPT;
     }
 
@@ -52,7 +71,7 @@ class QuestionSuggestionPromptBuilder
         $message = "Akıştaki mevcut sorular:\n{$existingText}";
 
         if ($hint) {
-            $message .= "\n\nEklenecek sorunun konusu hakkında ipucu: {$hint}";
+            $message .= "\n\nİpucu: {$hint}";
         }
 
         return $message;
