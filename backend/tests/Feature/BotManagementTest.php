@@ -178,6 +178,23 @@ class BotManagementTest extends TestCase
         $this->assertFalse($bot->fresh()->is_active);
     }
 
+    /**
+     * Superadmin, ödemesini yapmayan/geciktiren bir müşterinin bot'unu
+     * (kendi hesabı olmasa bile) Superadmin > Hesaplar ekranındaki hızlı
+     * aç/kapat anahtarıyla kapatabilmeli — bkz. Superadmin\AccountController.
+     */
+    public function test_superadmin_can_turn_off_another_clients_bot(): void
+    {
+        $client = Client::factory()->create();
+        $bot = Bot::factory()->for($client)->create(['is_active' => true]);
+        $superadmin = User::factory()->superadmin()->create();
+
+        $response = $this->actingAs($superadmin)->patchJson(route('bots.toggle-active', $bot));
+
+        $response->assertOk()->assertJson(['is_active' => false]);
+        $this->assertFalse($bot->fresh()->is_active);
+    }
+
     public function test_activating_via_the_settings_form_is_blocked_without_questions(): void
     {
         $client = Client::factory()->create();

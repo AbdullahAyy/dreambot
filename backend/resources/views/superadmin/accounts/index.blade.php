@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-lg font-semibold text-[var(--text)]">Hesaplar</h2>
-        <p class="text-xs text-[var(--muted)]">Platformdaki tüm hesaplar (salt-okunur)</p>
+        <p class="text-xs text-[var(--muted)]">Platformdaki tüm hesaplar — bot durumunu buradan aç/kapat yapabilirsiniz</p>
     </x-slot>
 
     <div class="space-y-6">
@@ -15,6 +15,7 @@
                             <th class="px-4 py-3 font-semibold">Sektör</th>
                             <th class="px-4 py-3 font-semibold">Bot Sayısı</th>
                             <th class="px-4 py-3 font-semibold">Toplam Oturum</th>
+                            <th class="px-4 py-3 font-semibold">Bot Durumu</th>
                             <th class="px-4 py-3 text-right font-semibold">İşlemler</th>
                         </tr>
                     </thead>
@@ -37,8 +38,56 @@
                                     </span>
                                 </td>
                                 <td class="px-4 py-3 text-[var(--text)]">{{ $client->sessions_count }}</td>
-                                <td class="px-4 py-3 text-right">
+                                <td class="px-4 py-3">
                                     @if ($bot = $client->bots->first())
+                                        <div
+                                            class="flex items-center gap-2"
+                                            x-data="{
+                                                active: {{ $bot->is_active ? 'true' : 'false' }},
+                                                loading: false,
+                                                toggle() {
+                                                    if (this.loading) return;
+                                                    this.loading = true;
+                                                    fetch('{{ route('bots.toggle-active', $bot) }}', {
+                                                        method: 'PATCH',
+                                                        headers: {
+                                                            'Content-Type': 'application/json',
+                                                            'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
+                                                            'Accept': 'application/json',
+                                                        },
+                                                    })
+                                                        .then(async (res) => {
+                                                            const data = await res.json();
+                                                            if (!res.ok) {
+                                                                window.dispatchEvent(new CustomEvent('open-modal', { detail: 'bot-not-ready' }));
+                                                                return;
+                                                            }
+                                                            this.active = data.is_active;
+                                                        })
+                                                        .finally(() => { this.loading = false; });
+                                                }
+                                            }"
+                                        >
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                :aria-checked="active"
+                                                :disabled="loading"
+                                                @click="toggle"
+                                                :class="active ? 'bg-emerald-500' : 'bg-[var(--card2)]'"
+                                                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-60"
+                                                title="Botu aktif/pasif yap"
+                                            >
+                                                <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition" :class="active ? 'translate-x-6' : 'translate-x-1'"></span>
+                                            </button>
+                                            <span class="text-xs font-medium" :class="active ? 'text-emerald-400' : 'text-[var(--muted)]'" x-text="active ? 'Aktif' : 'Pasif'"></span>
+                                        </div>
+                                    @else
+                                        <span class="text-xs text-[var(--muted)]">—</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    @if ($bot)
                                         <a href="{{ route('bots.edit', $bot) }}" title="Bot Ayarları"
                                             class="rounded-lg p-2 text-[var(--muted)] transition hover:bg-[var(--card2)] hover:text-[var(--accent-strong)]">
                                             <i data-lucide="bot" class="h-4 w-4"></i>
@@ -48,7 +97,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-12 text-center text-sm text-[var(--muted)]">Henüz hesap yok.</td>
+                                <td colspan="7" class="py-12 text-center text-sm text-[var(--muted)]">Henüz hesap yok.</td>
                             </tr>
                         @endforelse
                     </tbody>
