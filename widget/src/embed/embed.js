@@ -13,8 +13,15 @@
 ;(function () {
   var API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
-  var OPEN_SIZE = { width: '380px', height: 'min(640px, 90vh)', borderRadius: '16px' }
-  var CLOSED_SIZE = { width: '76px', height: '76px', borderRadius: '9999px' }
+  // Panel (açık) durumu WidgetPanel.jsx'in kendi kartıyla aynı radius'u
+  // (rounded-3xl = 24px) kullanır ve arka planı WidgetPanel'in opak
+  // arka planıyla (#14151f) aynı yapılır — sadece kapalı bubble'ın
+  // transparanlığa ihtiyacı var (yuvarlak buton dışındaki köşeler sayfayı
+  // göstermeli). iframe'i açıkken de transparent bırakmak, tarayıcının
+  // border-radius kırpma sırasında kenarda çizdiği beyaz anti-aliasing
+  // "fringe"i (özellikle koyu temada belirgin) ortaya çıkarıyordu.
+  var OPEN_SIZE = { width: '380px', height: 'min(640px, 90vh)', borderRadius: '24px', background: '#14151f' }
+  var CLOSED_SIZE = { width: '76px', height: '76px', borderRadius: '9999px', background: 'transparent' }
 
   function trackVisit(botKey) {
     fetch(API_BASE_URL + '/api/v1/track', {
@@ -65,8 +72,7 @@
         zIndex: '2147483000',
         border: 'none',
         boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-        background: 'transparent',
-        transition: 'width .2s ease, height .2s ease, border-radius .2s ease',
+        transition: 'width .2s ease, height .2s ease, border-radius .2s ease, background .2s ease',
         colorScheme: 'dark',
       },
       sideStyle

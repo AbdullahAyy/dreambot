@@ -3,6 +3,8 @@ import { abandonSession, completeSession, getBotInfo, startSession, submitAnswer
 import { notifyParent, WIDGET_MESSAGE } from '../parentBridge'
 import { getVisitorHash } from '../visitorHash'
 
+const THANKS_AUTO_CLOSE_MS = 6000
+
 /**
  * Widget'ın durum makinesi:
  * loading-bot (ilk yüklenme) → closed → starting → question ⇄ submitting → thanks
@@ -88,6 +90,18 @@ export function useWidgetSession(botPublicKey) {
 
     return () => clearTimeout(timer)
   }, [bot, open])
+
+  // Teşekkür ekranı gösterildikten belirli bir süre sonra widget kendiliğinden
+  // kapanır (ziyaretçi elle kapatmazsa ekranda asılı kalmasın diye).
+  useEffect(() => {
+    if (status !== 'thanks') return
+
+    const timer = setTimeout(() => {
+      close()
+    }, THANKS_AUTO_CLOSE_MS)
+
+    return () => clearTimeout(timer)
+  }, [status, close])
 
   const answer = useCallback(
     async (value) => {

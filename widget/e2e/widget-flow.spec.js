@@ -24,4 +24,9 @@ test('ziyaretçi widget üzerinden anketi tamamlayıp teşekkürler ekranını g
   await widget.getByRole('button', { name: 'Gönder' }).click()
 
   await expect(widget.getByText('Teşekkürler!')).toBeVisible({ timeout: 10_000 })
+
+  // Teşekkürler ekranı bir süre sonra kendiliğinden kapanıp bubble'a dönmeli.
+  await expect(widget.getByRole('button', { name: 'Sohbeti aç' })).toBeVisible({
+    timeout: 15_000,
+  })
 })
