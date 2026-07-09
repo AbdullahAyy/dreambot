@@ -48,24 +48,11 @@ class AnswerController extends Controller
 
         $session->update(['last_question_id' => $nextQuestion?->id ?? $question->id]);
 
-        // Dallanan akışlarda (next_logic) ilerleme, flow'daki TÜM sorulara
-        // göre değil bu oturumun gerçekten izleyeceği yola göre
-        // hesaplanmalı — aksi halde bir dal bir soruyu atladığında "current"
-        // numarası aniden ileri zıplar (ör. 3/6 → 5/6 yerine 3/6 → 4/5).
-        // Henüz cevaplanmamış gelecekteki bir dal noktası, next_logic'siz
-        // varsayılan sıralı yolu izleyecekmiş gibi tahmin edilir; gerçek
-        // cevap geldikçe her adımda yeniden hesaplanıp kendini düzeltir.
         $flowQuestions = $session->flow->questions;
-        $answeredCount = $session->answers()->count();
-
-        if ($nextQuestion) {
-            $currentPosition = $answeredCount + 1;
-            $remainingAfterNext = $flowQuestions->where('order', '>', $nextQuestion->order)->count();
-            $totalQuestions = $currentPosition + $remainingAfterNext;
-        } else {
-            $currentPosition = $answeredCount;
-            $totalQuestions = $answeredCount;
-        }
+        $totalQuestions = $flowQuestions->count();
+        $currentPosition = $nextQuestion
+            ? $flowQuestions->search(fn (Question $q) => $q->id === $nextQuestion->id) + 1
+            : $totalQuestions;
 
         if ($nextQuestion) {
             $session->events()->create([

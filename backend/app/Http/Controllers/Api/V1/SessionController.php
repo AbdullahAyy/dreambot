@@ -47,14 +47,6 @@ class SessionController extends Controller
         $flow = $bot->active_flow;
         $firstQuestion = $flow?->questions->first();
 
-        // AnswerController'daki ilerleme hesabıyla tutarlı olsun diye aynı
-        // mantık: dallanan (next_logic) akışlarda gerçek toplam önceden
-        // bilinemez, bu yüzden varsayılan sıralı yol tahmin edilir — cevaplar
-        // geldikçe AnswerController bunu düzeltir (bkz. o dosyadaki not).
-        $totalQuestions = $firstQuestion
-            ? 1 + $flow->questions->where('order', '>', $firstQuestion->order)->count()
-            : 0;
-
         // Sıralı/tahmin edilebilir session ID'leri tek başına bir sır değil —
         // sonraki her çağrıda bu tek seferlik token da zorunlu tutuluyor
         // (bkz. ResolveBotFromSession). Sadece hash'i saklanır, ham token
@@ -86,7 +78,7 @@ class SessionController extends Controller
             'session_id' => $session->id,
             'session_token' => $token,
             'first_question' => $firstQuestion ? new QuestionResource($firstQuestion) : null,
-            'total_questions' => $totalQuestions,
+            'total_questions' => $flow?->questions->count() ?? 0,
         ]);
     }
 
