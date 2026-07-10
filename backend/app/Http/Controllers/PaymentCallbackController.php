@@ -39,7 +39,11 @@ class PaymentCallbackController extends Controller
     {
         $token = $request->input('token');
 
-        Log::info('iyzico callback alındı', [
+        // Prod'da LOG_LEVEL=warning olduğu için bilinçli olarak warning
+        // kullanılıyor — bu düşük trafikli, kritik bir uç nokta; sessizce
+        // atlanan bir callback'i (ör. eksik token) teşhis edebilmek log
+        // seviyesini genel olarak düşürmekten daha değerli.
+        Log::warning('iyzico callback alındı', [
             'has_token' => (bool) $token,
             'method' => $request->method(),
         ]);
@@ -52,7 +56,7 @@ class PaymentCallbackController extends Controller
         $conversationId = $result->getConversationId();
         $parsed = $this->parseConversationId($conversationId);
 
-        Log::info('iyzico checkout sonucu çözüldü', [
+        Log::warning('iyzico checkout sonucu çözüldü', [
             'status' => $result->getStatus(),
             'conversation_id' => $conversationId,
             'parsed' => $parsed !== null,
