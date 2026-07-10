@@ -7,7 +7,7 @@
         <p class="text-xs text-[var(--muted)]">AI'ya aktarılacak bilgiler</p>
     </x-slot>
 
-    <div class="space-y-6 max-w-5xl">
+    <div class="space-y-6">
         @if (session('status'))
             <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
                 {{ session('status') }}
@@ -34,8 +34,8 @@
             @csrf
             @method('PATCH')
 
-            <div class="grid gap-6 sm:grid-cols-2 items-start">
-                <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
+            <div class="grid gap-6 sm:grid-cols-2 items-stretch">
+                <section class="flex flex-col rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
                     <div>
                         <h3 class="text-sm font-semibold text-[var(--text)]">Şirket Bilgileri</h3>
                         <p class="text-xs text-[var(--muted)]">AI'ya aktarılacak genel işletme bilgileri.</p>
@@ -83,7 +83,7 @@
                     </div>
                 </section>
 
-                <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
+                <section class="flex flex-col rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
                     <div>
                         <h3 class="text-sm font-semibold text-[var(--text)]">Fatura Bilgileri</h3>
                         <p class="text-xs text-[var(--muted)]">Aboneliğiniz için düzenlenecek faturalarda kullanılacaktır.</p>
