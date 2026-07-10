@@ -115,7 +115,7 @@
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <div>
+                        <div :class="billingType === 'company' ? '' : 'sm:col-span-2'">
                             <label for="tax_number" class="mb-1.5 block text-xs font-semibold text-[var(--muted)]"
                                 x-text="billingType === 'individual' ? 'TC Kimlik No' : 'Vergi No'"></label>
                             <x-text-input id="tax_number" name="tax_number" type="text" class="mt-1 block w-full"
