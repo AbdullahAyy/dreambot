@@ -91,18 +91,19 @@
 
                     <div>
                         <x-input-label value="Mükellef Türü" />
-                        <div class="mt-1 flex gap-4 text-sm">
-                            <label class="flex items-center gap-2">
-                                <input type="radio" name="billing_type" value="individual" x-model="billingType"
-                                    @checked(old('billing_type', $client->billing_type ?? 'individual') === 'individual')>
+                        <div class="mt-1 grid grid-cols-2 gap-1 rounded-xl bg-[var(--page)] p-1 text-sm font-medium">
+                            <button type="button" @click="billingType = 'individual'"
+                                :class="billingType === 'individual' ? 'bg-[var(--card)] text-[var(--text)] shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'"
+                                class="w-full rounded-lg px-3 py-2 text-center transition">
                                 Şahıs
-                            </label>
-                            <label class="flex items-center gap-2">
-                                <input type="radio" name="billing_type" value="company" x-model="billingType"
-                                    @checked(old('billing_type', $client->billing_type) === 'company')>
+                            </button>
+                            <button type="button" @click="billingType = 'company'"
+                                :class="billingType === 'company' ? 'bg-[var(--card)] text-[var(--text)] shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'"
+                                class="w-full rounded-lg px-3 py-2 text-center transition">
                                 Tüzel Kişi
-                            </label>
+                            </button>
                         </div>
+                        <input type="hidden" name="billing_type" :value="billingType">
                         <x-input-error :messages="$errors->get('billing_type')" class="mt-1.5" />
                     </div>
 
@@ -162,8 +163,11 @@
                 </section>
             </div>
 
-            <div class="flex justify-end pt-4">
-                <x-primary-button>Kaydet</x-primary-button>
+            <div class="mt-6 flex items-center justify-between rounded-2xl bg-[var(--card)] px-6 py-4 shadow-sm shadow-black/10">
+                <p class="text-xs text-[var(--muted)]">Değişiklikleriniz kaydedilene kadar uygulanmaz.</p>
+                <x-primary-button>
+                    <i data-lucide="save" class="h-4 w-4"></i> Kaydet
+                </x-primary-button>
             </div>
         </form>
     </div>
