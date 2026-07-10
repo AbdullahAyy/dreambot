@@ -17,10 +17,14 @@ class ProfileController extends Controller
     {
         $client = $request->user()->client;
 
-        return view('panel.profile', [
-            'client' => $client,
-            'onboarding' => ! $client->isFullyOnboarded(),
-        ]);
+        // Onboarding tamamlanmadan (bkz. EnsureOnboardingComplete) bu sayfa
+        // login/register ekranlarıyla aynı (guest) tasarımda gösterilir —
+        // henüz panele "girmiş" sayılmadıkları için sidebar/topbar yok.
+        if (! $client->isFullyOnboarded()) {
+            return view('onboarding.profile', ['client' => $client]);
+        }
+
+        return view('panel.profile', ['client' => $client, 'onboarding' => false]);
     }
 
     public function update(Request $request): RedirectResponse

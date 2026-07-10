@@ -31,10 +31,16 @@ class SubscriptionController extends Controller
         $plans = Plan::where('is_active', true)->orderBy('sort_order')->get();
         $client = $request->user()->client;
 
+        // Onboarding tamamlanmadan (bkz. EnsureOnboardingComplete) bu sayfa
+        // login/register ekranlarıyla aynı (guest) tasarımda gösterilir.
+        if (! $client->isFullyOnboarded()) {
+            return view('onboarding.subscription', ['plans' => $plans]);
+        }
+
         return view('panel.subscription.checkout', [
             'plans' => $plans,
             'subscription' => $client->subscription,
-            'onboarding' => ! $client->isFullyOnboarded(),
+            'onboarding' => false,
         ]);
     }
 
