@@ -6,6 +6,8 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\Iyzico\IyzicoClient;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -55,24 +57,46 @@ class ChargeDueSubscriptions extends Command
             if ($payment->getStatus() === 'success') {
                 $months = $subscription->renewalIntervalMonths();
 
-                $subscription->update([
-                    'current_period_starts_at' => $subscription->current_period_ends_at,
-                    'current_period_ends_at' => $subscription->current_period_ends_at->copy()->addMonthsNoOverflow($months),
-                    'price' => $amount,
-                    'status' => 'active',
-                ]);
+                try {
+                    DB::transaction(function () use ($subscription, $amount, $months, $payment, $conversationId): void {
+                        $subscription->update([
+                            'current_period_starts_at' => $subscription->current_period_ends_at,
+                            'current_period_ends_at' => $subscription->current_period_ends_at->copy()->addMonthsNoOverflow($months),
+                            'price' => $amount,
+                            'status' => 'active',
+                        ]);
 
-                SubscriptionPayment::create([
-                    'subscription_id' => $subscription->id,
-                    'client_id' => $subscription->client_id,
-                    'amount' => $amount,
-                    'status' => 'succeeded',
-                    'iyzico_payment_id' => $payment->getPaymentId(),
-                    'conversation_id' => $conversationId,
-                    'paid_at' => now(),
-                ]);
+                        SubscriptionPayment::create([
+                            'subscription_id' => $subscription->id,
+                            'client_id' => $subscription->client_id,
+                            'amount' => $amount,
+                            'status' => 'succeeded',
+                            'iyzico_payment_id' => $payment->getPaymentId(),
+                            'conversation_id' => $conversationId,
+                            'paid_at' => now(),
+                        ]);
+                    });
 
-                $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
+                    $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
+                } catch (Throwable $e) {
+                    // iyzico'da tahsilat GERÇEKTEN başarılı oldu ama yerel
+                    // kayıt başarısız oldu — abone sessizce past_due'a
+                    // düşürülüp ertesi gün tekrar tahsil edilmemeli (çift
+                    // tahsilat riski). Kritik seviyede loglayıp elle
+                    // mutabakat için iyzico_payment_id'yi kaydediyoruz;
+                    // dönem/durum burada DEĞİŞTİRİLMEZ (aynı kalır) ki komut
+                    // bu aboneliği tekrar denemeye çalışmasın — manuel
+                    // müdahale gerekir.
+                    Log::critical('İyzico tahsilatı başarılı oldu ama abonelik güncellenemedi — manuel mutabakat gerekiyor.', [
+                        'subscription_id' => $subscription->id,
+                        'iyzico_payment_id' => $payment->getPaymentId(),
+                        'conversation_id' => $conversationId,
+                        'amount' => $amount,
+                        'exception' => $e->getMessage(),
+                    ]);
+
+                    $this->error("Abonelik #{$subscription->id}: tahsilat alındı ama kayıt başarısız — manuel kontrol gerekiyor (iyzico_payment_id: {$payment->getPaymentId()}).");
+                }
             } else {
                 $this->recordFailure($subscription, $amount, $conversationId, $payment->getErrorMessage());
             }

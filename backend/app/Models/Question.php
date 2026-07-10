@@ -37,7 +37,12 @@ class Question extends Model
         $explicitId = $this->resolveExplicitNextId($answerValue);
 
         if ($explicitId !== null) {
-            return static::find($explicitId);
+            // Aynı flow'a scope'lanır — next_logic teorik olarak (ör. eski
+            // bir veri veya kontrolcü katmanındaki doğrulamayı atlayan bir
+            // istek) başka bir flow'un soru ID'sini taşısa bile, burada asla
+            // farklı bir flow'un (dolayısıyla başka bir tenant'ın) sorusu
+            // döndürülmez.
+            return static::where('flow_id', $this->flow_id)->find($explicitId);
         }
 
         return static::where('flow_id', $this->flow_id)

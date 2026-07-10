@@ -30,7 +30,7 @@ class QuestionController extends Controller
         abort_unless($flow->bot, 404);
         $this->authorize('update', $flow->bot);
 
-        $validated = $this->validateQuestion($request);
+        $validated = $this->validateQuestion($request, $flow);
 
         $nextOrder = (int) $flow->questions()->max('order') + 1;
 
@@ -47,7 +47,7 @@ class QuestionController extends Controller
         abort_unless($question->flow->bot, 404);
         $this->authorize('update', $question->flow->bot);
 
-        $question->update($this->validateQuestion($request));
+        $question->update($this->validateQuestion($request, $question->flow));
 
         return back()->with('status', 'Soru güncellendi.');
     }
@@ -129,7 +129,7 @@ class QuestionController extends Controller
     /**
      * @return array<string, mixed>
      */
-    protected function validateQuestion(Request $request): array
+    protected function validateQuestion(Request $request, QuestionFlow $flow): array
     {
         $rules = [
             'question_text' => ['required', 'string'],
@@ -148,10 +148,17 @@ class QuestionController extends Controller
         if (in_array($validated['type'], ['single_choice', 'multi_choice'], true)) {
             $validated['options'] = array_values(array_filter($validated['options'] ?? []));
 
+            // next_logic'teki hedef soru ID'leri, formun sunduğu seçeneklerin
+            // ötesinde de gelebilir (ör. curl ile doğrudan istek) — bu yüzden
+            // yalnızca AYNI flow'a ait soru ID'lerine izin verilir, aksi halde
+            // başka bir client'ın flow'undaki bir soru ID'si next_logic'e
+            // gömülüp o soru ziyaretçiye sızdırılabilir (bkz. Question::nextQuestion).
+            $flowQuestionIds = $flow->questions()->pluck('id');
+
             $validated['next_logic'] = collect($validated['next_logic'] ?? [])
                 ->only($validated['options'])
                 ->map(fn ($value) => $value !== '' && $value !== null ? (int) $value : null)
-                ->filter()
+                ->filter(fn (?int $value) => $value !== null && $flowQuestionIds->contains($value))
                 ->toArray() ?: null;
         } else {
             $validated['options'] = null;

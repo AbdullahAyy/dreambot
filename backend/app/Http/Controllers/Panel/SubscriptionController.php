@@ -35,6 +35,15 @@ class SubscriptionController extends Controller
         ]);
     }
 
+    /**
+     * Aboneliğin plan_id/billing_period alanları BURADA yazılmaz —
+     * seçilen plan/dönem yalnızca iyzico'ya gönderilen conversationId'ye
+     * gömülür (bkz. IyzicoClient::initializeCheckoutForm). Böylece
+     * kullanıcı ödemeyi tamamlamadan (örn. ucuz planı ödeyip callback'e
+     * dönmeden önce) ikinci bir checkout başlatıp aynı satırı farklı bir
+     * plana çekse bile, callback yalnızca KENDİ token'ının gömdüğü
+     * plan/tutarı uygular — satırın o anki durumuna hiç bakmaz.
+     */
     public function startCheckout(Request $request, IyzicoClient $iyzico): RedirectResponse
     {
         $validated = $request->validate([
@@ -42,19 +51,22 @@ class SubscriptionController extends Controller
             'billing_period' => ['required', 'in:monthly,yearly'],
         ]);
 
+        $plan = Plan::where('id', $validated['plan_id'])->where('is_active', true)->first();
+
+        if (! $plan) {
+            return redirect()->route('panel.subscription.checkout')->with('error', 'Bu plan artık aktif değil.');
+        }
+
         $client = $request->user()->client;
         $subscription = $client->subscription()->firstOrNew();
 
         if (! $subscription->exists) {
             $subscription->client_id = $client->id;
             $subscription->status = 'trialing';
+            $subscription->save();
         }
 
-        $subscription->plan_id = $validated['plan_id'];
-        $subscription->billing_period = $validated['billing_period'];
-        $subscription->save();
-
-        $result = $iyzico->initializeCheckoutForm($subscription, route('subscription.callback'));
+        $result = $iyzico->initializeCheckoutForm($subscription, $plan, $validated['billing_period'], route('subscription.callback'));
 
         if ($result->getStatus() !== 'success') {
             return redirect()->route('panel.subscription.checkout')

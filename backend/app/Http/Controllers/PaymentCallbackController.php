@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\Iyzico\IyzicoClient;
@@ -11,8 +12,10 @@ use Illuminate\Http\Request;
 /**
  * iyzico'nun Checkout Form'dan (3D Secure dahil) döndüğü, oturumsuz
  * gelebilen callback — bkz. bootstrap/app.php CSRF istisnası. Doğru
- * aboneliği bulmak için ekstra bir DB kolonu yerine `conversationId`'ye
- * gömülü abonelik id'si kullanılır (bkz. IyzicoClient::conversationIdFor).
+ * aboneliği VE bu işlemde ödenmesi gereken plan/dönemi bulmak için
+ * ekstra bir DB kolonu yerine `conversationId`'ye gömülü veriler
+ * kullanılır (bkz. IyzicoClient::conversationIdFor) — abonelik satırının
+ * o anki (değişmiş olabilecek) durumuna asla güvenilmez.
  */
 class PaymentCallbackController extends Controller
 {
@@ -25,13 +28,30 @@ class PaymentCallbackController extends Controller
         }
 
         $result = $iyzico->retrieveCheckoutForm($token);
-        $subscription = $this->resolveSubscription($result->getConversationId());
+        $conversationId = $result->getConversationId();
+        $parsed = $this->parseConversationId($conversationId);
 
-        if (! $subscription) {
+        if (! $parsed) {
             return redirect()->route('panel.subscription.show')->with('error', 'Abonelik bulunamadı.');
         }
 
-        $amount = $subscription->pricingPlan->priceFor($subscription->billing_period);
+        [$subscriptionId, $planId, $billingPeriod] = $parsed;
+        $subscription = Subscription::find($subscriptionId);
+        $plan = Plan::find($planId);
+
+        if (! $subscription || ! $plan) {
+            return redirect()->route('panel.subscription.show')->with('error', 'Abonelik bulunamadı.');
+        }
+
+        // Replay koruması: bu tam checkout denemesi (conversationId) için
+        // daha önce bir ödeme kaydı işlendiyse, aynı callback URL'i tekrar
+        // ziyaret etmek (ör. tarayıcı geçmişinden) dönemi bir daha ücretsiz
+        // uzatmasın veya tekrar aktive etmesin.
+        if (SubscriptionPayment::where('conversation_id', $conversationId)->exists()) {
+            return redirect()->route('panel.subscription.show')->with('status', 'Bu ödeme zaten işlendi.');
+        }
+
+        $amount = $plan->priceFor($billingPeriod);
 
         if ($result->getStatus() !== 'success') {
             SubscriptionPayment::create([
@@ -39,7 +59,7 @@ class PaymentCallbackController extends Controller
                 'client_id' => $subscription->client_id,
                 'amount' => $amount,
                 'status' => 'failed',
-                'conversation_id' => $result->getConversationId(),
+                'conversation_id' => $conversationId,
                 'failure_reason' => $result->getErrorMessage(),
             ]);
 
@@ -47,9 +67,11 @@ class PaymentCallbackController extends Controller
                 ->with('error', 'Ödeme başarısız oldu: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'));
         }
 
-        $months = $subscription->renewalIntervalMonths();
+        $months = $billingPeriod === 'yearly' ? 12 : 1;
 
         $subscription->update([
+            'plan_id' => $plan->id,
+            'billing_period' => $billingPeriod,
             'status' => 'active',
             'payment_provider' => 'iyzico',
             'card_token' => $result->getCardToken(),
@@ -68,21 +90,27 @@ class PaymentCallbackController extends Controller
             'amount' => $amount,
             'status' => 'succeeded',
             'iyzico_payment_id' => $result->getPaymentId(),
-            'conversation_id' => $result->getConversationId(),
+            'conversation_id' => $conversationId,
             'paid_at' => now(),
         ]);
 
         return redirect()->route('panel.subscription.show')->with('status', 'Ödemeniz alındı, aboneliğiniz aktif.');
     }
 
-    protected function resolveSubscription(?string $conversationId): ?Subscription
+    /**
+     * `sub-{subscriptionId}-{planId}-{billingPeriod}-{random}` formatını
+     * çözer. `subscriptionId`/`planId` sayısal olmalı, `billingPeriod`
+     * yalnızca bilinen iki değerden biri olabilir — format uymazsa null
+     * döner (abonelik bulunamadı olarak ele alınır).
+     *
+     * @return array{0: int, 1: int, 2: string}|null
+     */
+    protected function parseConversationId(?string $conversationId): ?array
     {
-        if (! $conversationId || ! str_starts_with($conversationId, 'sub-')) {
+        if (! $conversationId || ! preg_match('/^sub-(\d+)-(\d+)-(monthly|yearly)-/', $conversationId, $m)) {
             return null;
         }
 
-        $id = (int) explode('-', $conversationId)[1];
-
-        return Subscription::find($id);
+        return [(int) $m[1], (int) $m[2], $m[3]];
     }
 }

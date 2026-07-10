@@ -3,6 +3,7 @@
 namespace App\Services\Iyzico;
 
 use App\Models\Client;
+use App\Models\Plan;
 use App\Models\Subscription;
 use Illuminate\Support\Str;
 use Iyzipay\Model\Address;
@@ -45,14 +46,22 @@ class IyzicoClient
      * İlk ödeme + kart kaydı: iyzico'nun hosted Checkout Form'unu başlatır.
      * Dönen `paymentPageUrl`'e kullanıcı yönlendirilir, 3D Secure dahil tüm
      * akışı iyzico'nun sayfası yönetir.
+     *
+     * Plan/dönem/tutar bilerek `$subscription`'ın MEVCUT (değişebilir)
+     * durumundan değil, doğrudan parametre olarak gelen `$plan`/
+     * `$billingPeriod`'dan hesaplanıyor ve conversationId'ye gömülüyor —
+     * kullanıcı checkout tamamlanmadan ikinci bir plan seçip aynı satırı
+     * güncellerse (ör. ucuz planı ödeyip callback'ten önce pahalı plana
+     * geçerse), callback yine de BU işlemin ödediği plan/tutarı uygular,
+     * satırın o anki durumunu değil (bkz. PaymentCallbackController).
      */
-    public function initializeCheckoutForm(Subscription $subscription, string $callbackUrl): CheckoutFormInitialize
+    public function initializeCheckoutForm(Subscription $subscription, Plan $plan, string $billingPeriod, string $callbackUrl): CheckoutFormInitialize
     {
-        $amount = $subscription->pricingPlan->priceFor($subscription->billing_period);
+        $amount = $plan->priceFor($billingPeriod);
 
         $request = new CreateCheckoutFormInitializeRequest();
         $request->setLocale(Locale::TR);
-        $request->setConversationId($this->conversationIdFor($subscription));
+        $request->setConversationId($this->conversationIdFor($subscription, $plan, $billingPeriod));
         $request->setPrice($this->formatPrice($amount));
         $request->setPaidPrice($this->formatPrice($amount));
         $request->setCurrency(Currency::TL);
@@ -63,7 +72,7 @@ class IyzicoClient
         $request->setBuyer($this->buyerFor($subscription));
         $request->setShippingAddress($this->addressFor($subscription->client));
         $request->setBillingAddress($this->addressFor($subscription->client));
-        $request->setBasketItems([$this->basketItemFor($subscription, $amount)]);
+        $request->setBasketItems([$this->basketItemFor($plan, $billingPeriod, $amount)]);
 
         return CheckoutFormInitialize::create($request, $this->options());
     }
@@ -106,19 +115,21 @@ class IyzicoClient
         $request->setBuyer($this->buyerFor($subscription));
         $request->setShippingAddress($this->addressFor($subscription->client));
         $request->setBillingAddress($this->addressFor($subscription->client));
-        $request->setBasketItems([$this->basketItemFor($subscription, $amount)]);
+        $request->setBasketItems([$this->basketItemFor($subscription->pricingPlan, $subscription->billing_period, $amount)]);
 
         return Payment::create($request, $this->options());
     }
 
     /**
-     * Checkout başlatma sırasında conversationId'ye abonelik id'sini gömer
-     * — callback'te ekstra bir DB kolonu olmadan doğru aboneliği bulmak için
-     * (bkz. PaymentCallbackController).
+     * Checkout başlatma sırasında conversationId'ye abonelik id'si +
+     * seçilen plan/dönem gömülür — callback'te ekstra bir DB kolonu
+     * olmadan hem doğru aboneliği bulmak hem de o anki satır durumuna
+     * değil, BU işlemde ödenmesi gereken plan/tutara güvenmek için
+     * (bkz. PaymentCallbackController::resolveCheckout).
      */
-    public function conversationIdFor(Subscription $subscription): string
+    public function conversationIdFor(Subscription $subscription, Plan $plan, string $billingPeriod): string
     {
-        return 'sub-'.$subscription->id.'-'.Str::random(12);
+        return 'sub-'.$subscription->id.'-'.$plan->id.'-'.$billingPeriod.'-'.Str::random(12);
     }
 
     protected function formatPrice(float $amount): string
@@ -159,14 +170,13 @@ class IyzicoClient
         return $address;
     }
 
-    protected function basketItemFor(Subscription $subscription, float $amount): BasketItem
+    protected function basketItemFor(Plan $plan, string $billingPeriod, float $amount): BasketItem
     {
-        $planName = $subscription->pricingPlan->name;
-        $periodLabel = $subscription->billingPeriodLabel;
+        $periodLabel = Subscription::BILLING_PERIOD_LABELS[$billingPeriod] ?? $billingPeriod;
 
         $item = new BasketItem();
-        $item->setId('plan-'.$subscription->plan_id);
-        $item->setName("Dreambot Abonelik — {$planName} ({$periodLabel})");
+        $item->setId('plan-'.$plan->id);
+        $item->setName("Dreambot Abonelik — {$plan->name} ({$periodLabel})");
         $item->setCategory1('SaaS');
         $item->setItemType(BasketItemType::VIRTUAL);
         $item->setPrice($this->formatPrice($amount));
