@@ -1,0 +1,215 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="text-lg font-semibold text-[var(--text)]">{{ $bot->name }}</h2>
+        <p class="text-xs text-[var(--muted)]">Teklif Mektubu</p>
+    </x-slot>
+
+    <div class="space-y-6"
+        x-data="{
+            template: '{{ old('offer_template', $bot->offer_template ?? 'classic') }}',
+            heading: {{ Illuminate\Support\Js::from(old('offer_heading', $bot->offer_heading ?? '')) }},
+            intro: {{ Illuminate\Support\Js::from(old('offer_intro', $bot->offer_intro ?? '')) }},
+            closing: {{ Illuminate\Support\Js::from(old('offer_closing', $bot->offer_closing ?? '')) }},
+            accentColor: '{{ old('offer_accent_color', $bot->offer_accent_color ?: ($bot->theme_color ?: '#10b981')) }}',
+            ctaLabel: {{ Illuminate\Support\Js::from(old('offer_cta_label', $bot->offer_cta_label ?? '')) }},
+            showMascot: {{ old('offer_show_mascot', $bot->offer_show_mascot ?? true) ? 'true' : 'false' }},
+            customHtml: {{ Illuminate\Support\Js::from(old('offer_custom_html', $bot->offer_custom_html ?? '')) }},
+            loadingPreview: false,
+            async refreshPreview() {
+                this.loadingPreview = true;
+                try {
+                    const res = await fetch('{{ route('bots.offer-template.preview', $bot) }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'text/html',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                        body: JSON.stringify({
+                            offer_template: this.template,
+                            offer_heading: this.heading,
+                            offer_intro: this.intro,
+                            offer_closing: this.closing,
+                            offer_accent_color: this.accentColor,
+                            offer_cta_label: this.ctaLabel,
+                            offer_show_mascot: this.showMascot,
+                            offer_custom_html: this.customHtml,
+                        }),
+                    });
+                    const html = await res.text();
+                    this.$refs.previewFrame.srcdoc = html;
+                } finally {
+                    this.loadingPreview = false;
+                }
+            },
+            copyTag(tag) {
+                navigator.clipboard?.writeText(tag);
+            },
+        }"
+        x-init="refreshPreview()">
+
+        @if (session('status'))
+            <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
+                <ul class="list-inside list-disc space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('bots.offer-template.update', $bot) }}">
+            @csrf
+            @method('PUT')
+
+            <section class="rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10">
+                <h2 class="text-sm font-semibold text-[var(--text)]">Şablon Seç</h2>
+                <p class="mt-1 text-xs text-[var(--muted)]">Ziyaretçilere gönderilen teklif e-postasının tasarımı. Değişiklikleri sağdaki önizlemede anında görebilirsiniz.</p>
+
+                <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ([
+                        'classic' => ['label' => 'Klasik', 'desc' => 'Renkli üst bant, sade gövde'],
+                        'modern' => ['label' => 'Modern', 'desc' => 'Büyük fiyat kartı, canlı vurgular'],
+                        'corporate' => ['label' => 'Kurumsal', 'desc' => 'Resmi mektup görünümü'],
+                        'custom' => ['label' => 'Kendi HTML\'im', 'desc' => 'Sıfırdan kendi tasarımınız'],
+                    ] as $value => $meta)
+                        <label class="cursor-pointer rounded-xl border p-4 transition"
+                            :class="template === '{{ $value }}' ? 'border-brand-500 bg-brand-500/5' : 'border-[var(--border-subtle)] hover:border-brand-500/40'">
+                            <input type="radio" name="offer_template" value="{{ $value }}" x-model="template" class="sr-only" @change="refreshPreview()">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                                <i data-lucide="{{ $value === 'custom' ? 'code-2' : 'mail' }}" class="h-4 w-4" :class="template === '{{ $value }}' ? 'text-brand-500' : 'text-[var(--muted)]'"></i>
+                                {{ $meta['label'] }}
+                            </span>
+                            <span class="mt-1 block text-xs text-[var(--muted)]">{{ $meta['desc'] }}</span>
+                        </label>
+                    @endforeach
+                </div>
+                <x-input-error :messages="$errors->get('offer_template')" class="mt-2" />
+            </section>
+
+            <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <section class="rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10">
+                    <div x-show="template !== 'custom'" class="space-y-4">
+                        <h2 class="text-sm font-semibold text-[var(--text)]">Şablon İçeriği</h2>
+
+                        <div>
+                            <x-input-label for="offer_heading" value="Başlık" />
+                            <input type="text" id="offer_heading" name="offer_heading" x-model="heading" @input.debounce.600ms="refreshPreview()"
+                                maxlength="255" placeholder="Şablonun varsayılan başlığı kullanılır"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('offer_heading')" class="mt-1.5" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="offer_intro" value="Giriş Metni" />
+                            <textarea id="offer_intro" name="offer_intro" x-model="intro" @input.debounce.600ms="refreshPreview()" rows="3" maxlength="1000"
+                                placeholder="Şablonun varsayılan giriş metni kullanılır"
+                                class="mt-1 w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+                            <x-input-error :messages="$errors->get('offer_intro')" class="mt-1.5" />
+                        </div>
+
+                        <div>
+                            <x-input-label for="offer_closing" value="Kapanış Metni" />
+                            <textarea id="offer_closing" name="offer_closing" x-model="closing" @input.debounce.600ms="refreshPreview()" rows="2" maxlength="1000"
+                                placeholder="Şablonun varsayılan kapanış metni kullanılır"
+                                class="mt-1 w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+                            <x-input-error :messages="$errors->get('offer_closing')" class="mt-1.5" />
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <x-input-label for="offer_accent_color" value="Vurgu Rengi" />
+                                <div class="mt-1 flex items-center gap-2">
+                                    <input type="color" x-model="accentColor" @input="refreshPreview()" class="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-[var(--border-subtle)] bg-[var(--page)]">
+                                    <input type="text" name="offer_accent_color" x-model="accentColor" @input.debounce.600ms="refreshPreview()" maxlength="7"
+                                        class="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                                </div>
+                                <x-input-error :messages="$errors->get('offer_accent_color')" class="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <x-input-label for="offer_cta_label" value="Buton Metni" />
+                                <input type="text" id="offer_cta_label" name="offer_cta_label" x-model="ctaLabel" @input.debounce.600ms="refreshPreview()"
+                                    maxlength="60" placeholder="Teklifi İncele"
+                                    class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                                <x-input-error :messages="$errors->get('offer_cta_label')" class="mt-1.5" />
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
+                            <input type="hidden" name="offer_show_mascot" value="0">
+                            <input type="checkbox" name="offer_show_mascot" value="1" x-model="showMascot" @change="refreshPreview()"
+                                class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                            Maskot/logoyu mektupta göster
+                        </label>
+                    </div>
+
+                    <div x-show="template === 'custom'" x-cloak class="space-y-4">
+                        <h2 class="text-sm font-semibold text-[var(--text)]">Özel HTML</h2>
+                        <p class="text-xs text-[var(--muted)]">
+                            Kendi tasarımınızı yazın, aşağıdaki etiketleri kullandığınız yere gerçek veriler otomatik yerleştirilir.
+                        </p>
+
+                        <textarea name="offer_custom_html" x-model="customHtml" @input.debounce.600ms="refreshPreview()" rows="14"
+                            placeholder="&lt;table&gt;...&lt;/table&gt;"
+                            class="w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 font-mono text-xs leading-relaxed placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+                        <x-input-error :messages="$errors->get('offer_custom_html')" class="mt-1.5" />
+
+                        <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
+                            <p class="text-xs font-semibold text-[var(--text)]">Kullanılabilir Etiketler</p>
+                            <ul class="mt-2 space-y-1.5 text-xs text-[var(--muted)]">
+                                @foreach ([
+                                    '{{ teklif_konusu }}' => 'Teklifin konusu/başlığı',
+                                    '{{ teklif_icerik }}' => "AI'ın oluşturduğu teklif metni (HTML)",
+                                    '{{ fiyat_araligi }}' => 'Tahmini fiyat aralığı',
+                                    '{{ onerilen_paket }}' => 'Önerilen paket adı',
+                                    '{{ sirket_adi }}' => 'Şirketinizin adı',
+                                    '{{ bot_adi }}' => 'Bot adı',
+                                    '{{ imza }}' => 'E-posta imzanız',
+                                    '{{ alici_email }}' => 'Ziyaretçinin e-posta adresi',
+                                    '{{ tarih }}' => 'Gönderim tarihi',
+                                    '{{ cta_metni }}' => 'Buton metni',
+                                    '{{ vurgu_rengi }}' => 'Vurgu renginiz (hex)',
+                                ] as $tag => $desc)
+                                    <li class="flex items-center justify-between gap-2">
+                                        <span><code class="rounded bg-[var(--card2)] px-1.5 py-0.5 text-[var(--text)]">{{ $tag }}</code> — {{ $desc }}</span>
+                                        <button type="button" @click="copyTag('{{ $tag }}')" class="shrink-0 text-[var(--muted)] hover:text-brand-500">
+                                            <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                                        </button>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="flex flex-col rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-semibold text-[var(--text)]">Önizleme</h2>
+                        <button type="button" @click="refreshPreview()" :disabled="loadingPreview"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--muted)] transition hover:text-[var(--text)] disabled:opacity-60">
+                            <i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+                            <span x-show="!loadingPreview">Yenile</span>
+                            <span x-show="loadingPreview" x-cloak>Yükleniyor...</span>
+                        </button>
+                    </div>
+                    <p class="mt-1 text-xs text-[var(--muted)]">Örnek verilerle gösterilir, gerçek teklif e-postasıyla birebir aynı tasarımı kullanır.</p>
+                    <iframe x-ref="previewFrame" class="mt-4 w-full flex-1 rounded-xl border border-[var(--border-subtle)] bg-white" style="min-height:560px" sandbox=""></iframe>
+                </section>
+            </div>
+
+            <div class="mt-6 flex items-center justify-between rounded-2xl bg-[var(--card)] px-6 py-4 shadow-sm shadow-black/10">
+                <p class="text-xs text-[var(--muted)]">Değişiklikleriniz kaydedilene kadar uygulanmaz.</p>
+                <x-primary-button>
+                    <i data-lucide="save" class="h-4 w-4"></i> Kaydet
+                </x-primary-button>
+            </div>
+        </form>
+    </div>
+</x-app-layout>

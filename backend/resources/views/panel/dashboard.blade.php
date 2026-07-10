@@ -35,6 +35,10 @@
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--border-subtle)] hover:bg-[var(--page)]">
                                 <i data-lucide="workflow" class="h-4 w-4"></i> Soru Akışı
                             </a>
+                            <a href="{{ route('bots.offer-template.edit', $bot) }}"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--border-subtle)] hover:bg-[var(--page)]">
+                                <i data-lucide="mail" class="h-4 w-4"></i> Teklif Mektubu
+                            </a>
                             <a href="{{ route('panel.profile.edit') }}"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:border-[var(--border-subtle)] hover:bg-[var(--page)]">
                                 <i data-lucide="building-2" class="h-4 w-4"></i> İşletme Profili

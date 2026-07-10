@@ -33,7 +33,7 @@ class SendOfferEmailJob implements ShouldQueue
     {
         $offer = Offer::with('chatSession.answers.question')->findOrFail($this->offerId);
 
-        $recipient = $this->resolveRecipientEmail($offer);
+        $recipient = $offer->recipientEmail();
 
         if ($recipient === null) {
             // Flow'da e-posta sorusu yok ya da ziyaretçi geçersiz bir değer
@@ -49,19 +49,6 @@ class SendOfferEmailJob implements ShouldQueue
         Mail::to($recipient)->send(new OfferMail($offer));
 
         $offer->update(['email_status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
-    }
-
-    protected function resolveRecipientEmail(Offer $offer): ?string
-    {
-        $answer = $offer->chatSession->answers->first(
-            fn ($answer) => $answer->question->type === 'email',
-        );
-
-        if (! $answer || ! filter_var($answer->answer_value, FILTER_VALIDATE_EMAIL)) {
-            return null;
-        }
-
-        return $answer->answer_value;
     }
 
     public function failed(Throwable $exception): void

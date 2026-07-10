@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Storage;
 
 // client_id kasıtlı olarak dışarıda: her zaman ilgili Client ilişkisi
 // üzerinden (client->bots()->create()) set edilir, mass-assignment ile değil.
-#[Fillable(['name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to'])]
+#[Fillable([
+    'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
+    'offer_template', 'offer_heading', 'offer_intro', 'offer_closing', 'offer_accent_color', 'offer_cta_label', 'offer_show_mascot', 'offer_custom_html',
+])]
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;
@@ -38,11 +41,22 @@ class Bot extends Model
      */
     public const POSITIONS = ['bottom-right', 'bottom-left'];
 
+    /**
+     * Teklif Mektubu ekranında seçilebilecek şablonlar — ilk üçü hazır
+     * tasarım (bkz. resources/views/emails/offer-templates/), 'custom'
+     * ise bot->offer_custom_html'in merge-tag'ler çözülüp gönderildiği
+     * serbest HTML modu (bkz. OfferTemplateRenderer).
+     *
+     * @var list<string>
+     */
+    public const OFFER_TEMPLATES = ['classic', 'modern', 'corporate', 'custom'];
+
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
             'auto_open_seconds' => 'integer',
+            'offer_show_mascot' => 'boolean',
         ];
     }
 

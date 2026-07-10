@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BotController;
+use App\Http\Controllers\OfferTemplateController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\PackageController;
 use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
@@ -105,6 +106,10 @@ Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function (
 
     Route::get('bots/{bot}/flow', [QuestionFlowController::class, 'edit'])->name('bots.flow.edit');
     Route::post('bots/{bot}/flow/publish', [QuestionFlowController::class, 'publish'])->name('bots.flow.publish');
+
+    Route::get('bots/{bot}/offer-template', [OfferTemplateController::class, 'edit'])->name('bots.offer-template.edit');
+    Route::put('bots/{bot}/offer-template', [OfferTemplateController::class, 'update'])->name('bots.offer-template.update');
+    Route::post('bots/{bot}/offer-template/preview', [OfferTemplateController::class, 'preview'])->name('bots.offer-template.preview');
 
     Route::post('flows/{flow}/questions', [QuestionController::class, 'store'])->name('flows.questions.store');
     Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
