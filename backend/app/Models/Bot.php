@@ -80,11 +80,17 @@ class Bot extends Model
     }
 
     /**
-     * Bot aktif edilebilir mi: en az bir soru içeren bir akışı olmalı.
+     * Bot aktif edilebilir mi: en az bir soru içeren VE bunlardan biri
+     * e-posta tipinde olan bir akışı olmalı — teklif e-postası
+     * ziyaretçiye ancak e-posta tipi bir soru cevaplanmışsa gönderilebilir
+     * (bkz. SendOfferEmailJob::resolveRecipientEmail). E-posta sorusu
+     * olmayan bir akış "aktif" görünse de teklif hiçbir zaman ulaşmaz.
      */
     public function isReadyForActivation(): bool
     {
-        return (bool) $this->activeFlow?->questions()->exists();
+        $questions = $this->activeFlow?->questions();
+
+        return (bool) $questions?->exists() && (bool) $questions?->where('type', 'email')->exists();
     }
 
     /**

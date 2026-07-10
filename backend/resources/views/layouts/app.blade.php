@@ -216,8 +216,9 @@
                     </div>
                     <h2 class="mt-4 text-lg font-semibold text-[var(--text)]">Bot henüz yayına hazır değil</h2>
                     <p class="mt-2 text-sm text-[var(--muted)]">
-                        Botu aktif etmeden önce soru akışına en az bir soru eklemelisiniz.
-                        Bu eksiklik tamamlanmadan bot aktif edilemez.
+                        Botu aktif etmeden önce soru akışına en az bir soru eklemeli ve
+                        bunlardan birini e-posta tipinde yapmalısınız — aksi halde
+                        ziyaretçiye hazırlanan teklif hiçbir zaman gönderilemez.
                     </p>
                     <div class="mt-6 flex flex-col-reverse justify-center gap-2.5 sm:flex-row">
                         <x-secondary-button x-on:click="$dispatch('close')">Anladım</x-secondary-button>

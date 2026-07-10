@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 class BotController extends Controller
 {
-    private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: en az bir soru eklemeden yayına alınamaz.';
+    private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: soru akışında en az bir soru ve bunlardan biri e-posta tipinde olmalı.';
 
     /**
      * Bot ayarları: kullanıcı kendi bot'una, superadmin her bot'a erişebilir

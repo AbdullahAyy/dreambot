@@ -98,10 +98,14 @@ class GoogleAuthController extends Controller
             $user->email_verified_at = now();
             $user->save();
 
+            // is_active=false: yeni bot'un henüz hiç sorusu yok, e-posta
+            // tipi bir soru eklenip akış yayınlanmadan (bkz.
+            // Bot::isReadyForActivation) widget'ta hiçbir şey sormayan
+            // "aktif" görünen bir bot bırakmayalım.
             $client->bots()->create([
                 'name' => $client->company_name.' Bot',
                 'public_key' => Str::random(32),
-                'is_active' => true,
+                'is_active' => false,
                 'welcome_message' => 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
             ]);
 
