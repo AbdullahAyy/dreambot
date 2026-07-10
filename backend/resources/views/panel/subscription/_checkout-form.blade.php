@@ -56,26 +56,28 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($plans as $plan)
             <div class="flex flex-col rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
-                <h3 class="text-lg font-bold text-[var(--text)]">{{ $plan->name }}</h3>
+                <div class="flex-1">
+                    <h3 class="text-lg font-bold text-[var(--text)]">{{ $plan->name }}</h3>
 
-                <p class="mt-2 text-2xl font-bold text-[var(--text)]">
-                    <span x-show="period === 'monthly'">{{ number_format((float) $plan->monthly_price, 0, ',', '.') }}₺<span class="text-sm font-normal text-[var(--muted)]"> / ay</span></span>
-                    <span x-show="period === 'yearly'" x-cloak>{{ number_format((float) $plan->yearly_price, 0, ',', '.') }}₺<span class="text-sm font-normal text-[var(--muted)]"> / yıl</span></span>
-                </p>
+                    <p class="mt-2 text-2xl font-bold text-[var(--text)]">
+                        <span x-show="period === 'monthly'">{{ number_format((float) $plan->monthly_price, 0, ',', '.') }}₺<span class="text-sm font-normal text-[var(--muted)]"> / ay</span></span>
+                        <span x-show="period === 'yearly'" x-cloak>{{ number_format((float) $plan->yearly_price, 0, ',', '.') }}₺<span class="text-sm font-normal text-[var(--muted)]"> / yıl</span></span>
+                    </p>
 
-                @if ($plan->features)
-                    <ul class="mt-4 space-y-2 text-sm text-[var(--muted)]">
-                        @foreach ($plan->features as $feature)
-                            <li class="flex items-start gap-2">
-                                <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"></i>
-                                {{ $feature }}
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                    @if ($plan->features)
+                        <ul class="mt-4 space-y-2 text-sm text-[var(--muted)]">
+                            @foreach ($plan->features as $feature)
+                                <li class="flex items-start gap-2">
+                                    <i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-500"></i>
+                                    {{ $feature }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
 
                 <button type="button" @click="selectPlan({{ $plan->id }})" :disabled="loading"
-                    class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                    class="mt-6 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
                     <span x-show="!loading">Seç</span>
                     <span x-show="loading" x-cloak>Yükleniyor...</span>
                 </button>
