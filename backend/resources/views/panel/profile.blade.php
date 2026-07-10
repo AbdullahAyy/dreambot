@@ -30,7 +30,8 @@
         </section>
 
         <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
-            <form method="POST" action="{{ route('panel.profile.update') }}" class="space-y-4">
+            <form method="POST" action="{{ route('panel.profile.update') }}" class="space-y-4"
+                x-data="{ billingType: '{{ old('billing_type', $client->billing_type ?? 'individual') }}' }">
                 @csrf
                 @method('PATCH')
 
@@ -73,6 +74,82 @@
                         @endforeach
                     </select>
                     <x-input-error :messages="$errors->get('ai_tone')" class="mt-1.5" />
+                </div>
+
+                <div class="border-t border-[var(--border-subtle)] pt-4">
+                    <h3 class="text-sm font-semibold text-[var(--text)]">Fatura Bilgileri</h3>
+                    <p class="mb-3 text-xs text-[var(--muted)]">Aboneliğiniz için düzenlenecek faturalarda kullanılacaktır.</p>
+                </div>
+
+                <div>
+                    <x-input-label value="Mükellef Türü" />
+                    <div class="mt-1 flex gap-4 text-sm">
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="billing_type" value="individual" x-model="billingType"
+                                @checked(old('billing_type', $client->billing_type ?? 'individual') === 'individual')>
+                            Şahıs
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="billing_type" value="company" x-model="billingType"
+                                @checked(old('billing_type', $client->billing_type) === 'company')>
+                            Tüzel Kişi
+                        </label>
+                    </div>
+                    <x-input-error :messages="$errors->get('billing_type')" class="mt-1.5" />
+                </div>
+
+                <div>
+                    <x-input-label for="legal_name" value="Resmi Unvan / Ad Soyad" />
+                    <x-text-input id="legal_name" name="legal_name" type="text" class="mt-1 block w-full"
+                        :value="old('legal_name', $client->legal_name)" required />
+                    <x-input-error :messages="$errors->get('legal_name')" class="mt-1.5" />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="tax_number" class="mb-1.5 block text-xs font-semibold text-[var(--muted)]"
+                            x-text="billingType === 'individual' ? 'TC Kimlik No' : 'Vergi No'"></label>
+                        <x-text-input id="tax_number" name="tax_number" type="text" class="mt-1 block w-full"
+                            inputmode="numeric" :value="old('tax_number', $client->tax_number)" required />
+                        <x-input-error :messages="$errors->get('tax_number')" class="mt-1.5" />
+                    </div>
+
+                    <div x-show="billingType === 'company'" x-cloak>
+                        <x-input-label for="tax_office" value="Vergi Dairesi" />
+                        <x-text-input id="tax_office" name="tax_office" type="text" class="mt-1 block w-full"
+                            :value="old('tax_office', $client->tax_office)" />
+                        <x-input-error :messages="$errors->get('tax_office')" class="mt-1.5" />
+                    </div>
+                </div>
+
+                <div>
+                    <x-input-label for="billing_address" value="Fatura Adresi" />
+                    <x-text-input id="billing_address" name="billing_address" type="text" class="mt-1 block w-full"
+                        :value="old('billing_address', $client->billing_address)" required />
+                    <x-input-error :messages="$errors->get('billing_address')" class="mt-1.5" />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div>
+                        <x-input-label for="billing_city" value="İl" />
+                        <x-text-input id="billing_city" name="billing_city" type="text" class="mt-1 block w-full"
+                            :value="old('billing_city', $client->billing_city)" required />
+                        <x-input-error :messages="$errors->get('billing_city')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="billing_district" value="İlçe" />
+                        <x-text-input id="billing_district" name="billing_district" type="text" class="mt-1 block w-full"
+                            :value="old('billing_district', $client->billing_district)" required />
+                        <x-input-error :messages="$errors->get('billing_district')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="billing_postal_code" value="Posta Kodu" />
+                        <x-text-input id="billing_postal_code" name="billing_postal_code" type="text" class="mt-1 block w-full"
+                            inputmode="numeric" maxlength="5" :value="old('billing_postal_code', $client->billing_postal_code)" required />
+                        <x-input-error :messages="$errors->get('billing_postal_code')" class="mt-1.5" />
+                    </div>
                 </div>
 
                 <div class="flex justify-end pt-2">

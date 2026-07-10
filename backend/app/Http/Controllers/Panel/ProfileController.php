@@ -30,6 +30,18 @@ class ProfileController extends Controller
             'sector' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'ai_tone' => ['nullable', 'in:resmi,samimi,esprili,profesyonel'],
+            'billing_type' => ['required', 'in:individual,company'],
+            'legal_name' => ['required', 'string', 'max:255'],
+            'tax_number' => [
+                'required',
+                'string',
+                $request->input('billing_type') === 'individual' ? 'digits:11' : 'digits_between:10,11',
+            ],
+            'tax_office' => ['required_if:billing_type,company', 'nullable', 'string', 'max:255'],
+            'billing_address' => ['required', 'string', 'max:500'],
+            'billing_city' => ['required', 'string', 'max:255'],
+            'billing_district' => ['required', 'string', 'max:255'],
+            'billing_postal_code' => ['required', 'digits:5'],
         ]);
 
         $client->update($validated);
