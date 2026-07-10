@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use HTMLPurifier;
+use HTMLPurifier_AttrDef_CSS_Length;
+use HTMLPurifier_AttrDef_CSS_Multiple;
 use HTMLPurifier_Config;
 
 /**
@@ -42,14 +44,28 @@ class OfferHtmlSanitizer
     {
         $config = HTMLPurifier_Config::createDefault();
         $config->set('HTML.Allowed',
-            'p,br,strong,b,em,i,u,ul,ol,li,a[href|target],'.
-            'h1,h2,h3,h4,span[style],div[style],'.
-            'table[style|width|cellpadding|cellspacing],thead,tbody,tr,td[style|align|width|colspan],th[style|align|width|colspan],'.
-            'img[src|alt|width|height|style],hr'
+            'p[style],br,strong[style],b[style],em[style],i[style],u[style],ul[style],ol[style],li[style],a[href|target|style],'.
+            'h1[style],h2[style],h3[style],h4[style],span[style],div[style],'.
+            'table[style|width|cellpadding|cellspacing],thead,tbody,tr[style],td[style|align|valign|width|colspan],th[style|align|valign|width|colspan],'.
+            'img[src|alt|width|height|style],hr[style]'
         );
-        $config->set('CSS.AllowedProperties', 'color,background-color,font-size,font-weight,font-family,text-align,padding,margin,border,border-radius,width,height,line-height,text-decoration');
+        $config->set('CSS.AllowedProperties', [
+            'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'font-family',
+            'text-align', 'text-decoration', 'vertical-align', 'line-height', 'letter-spacing',
+            'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+            'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+            'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
+            'border-color', 'border-style', 'border-width', 'border-radius',
+            'width', 'height', 'max-width', 'display',
+        ]);
         $config->set('HTML.TargetBlank', true);
         $config->set('Cache.DefinitionImpl', null);
+
+        // border-radius CSS3 özelliği HTMLPurifier'ın çekirdek CSS
+        // tanımında yok — CSS.AllowedProperties'e eklemek tek başına
+        // yeterli olmuyor (sessizce süzülüyor), tanımı elle ekliyoruz.
+        $cssDefinition = $config->getCSSDefinition();
+        $cssDefinition->info['border-radius'] = new HTMLPurifier_AttrDef_CSS_Multiple(new HTMLPurifier_AttrDef_CSS_Length());
 
         $purified = (new HTMLPurifier($config))->purify($html);
 
