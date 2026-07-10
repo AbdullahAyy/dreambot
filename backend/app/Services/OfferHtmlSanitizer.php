@@ -56,7 +56,7 @@ class OfferHtmlSanitizer
             'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
             'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
             'border-color', 'border-style', 'border-width', 'border-radius',
-            'width', 'height', 'max-width', 'display',
+            'width', 'height', 'max-width',
         ]);
         $config->set('HTML.TargetBlank', true);
         $config->set('Cache.DefinitionImpl', null);
