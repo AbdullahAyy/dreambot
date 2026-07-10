@@ -36,6 +36,16 @@
                 }
             },
         }">
+        @if ($onboarding)
+            <x-onboarding-steps :current="2" />
+        @endif
+
+        @if (session('status'))
+            <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
         <div x-show="error" x-cloak class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400" x-text="error"></div>
 
         <div class="flex items-center justify-center gap-3">

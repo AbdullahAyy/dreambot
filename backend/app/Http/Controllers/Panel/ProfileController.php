@@ -17,7 +17,10 @@ class ProfileController extends Controller
     {
         $client = $request->user()->client;
 
-        return view('panel.profile', compact('client'));
+        return view('panel.profile', [
+            'client' => $client,
+            'onboarding' => ! $client->isFullyOnboarded(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -45,6 +48,15 @@ class ProfileController extends Controller
         ]);
 
         $client->update($validated);
+
+        // Onboarding akışında (bkz. EnsureOnboardingComplete): profil artık
+        // tamamsa ve abonelik henüz aktif değilse, kullanıcıyı otomatik
+        // olarak 2. adıma (abonelik) geçir — sayfada bekletip middleware'in
+        // bir sonraki istekte oraya atmasını beklemeye gerek yok.
+        if (! $client->hasActiveSubscription()) {
+            return redirect()->route('panel.subscription.checkout')
+                ->with('status', 'İşletme bilgileriniz kaydedildi. Şimdi bir abonelik planı seçin.');
+        }
 
         return redirect()->route('panel.profile.edit')->with('status', 'İşletme profili güncellendi.');
     }

@@ -29,10 +29,12 @@ class SubscriptionController extends Controller
     public function checkout(Request $request): View
     {
         $plans = Plan::where('is_active', true)->orderBy('sort_order')->get();
+        $client = $request->user()->client;
 
         return view('panel.subscription.checkout', [
             'plans' => $plans,
-            'subscription' => $request->user()->client->subscription,
+            'subscription' => $client->subscription,
+            'onboarding' => ! $client->isFullyOnboarded(),
         ]);
     }
 

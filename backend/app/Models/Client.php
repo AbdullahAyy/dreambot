@@ -49,4 +49,39 @@ class Client extends Model
     {
         return $this->hasOne(Subscription::class);
     }
+
+    /**
+     * Zorunlu onboarding'in 1. adımı: fatura bilgileri (bkz.
+     * Panel\ProfileController) tamamen doldurulmuş mu — burada
+     * kullanılan alan listesi ProfileController::update()'daki
+     * validasyon kurallarıyla birebir aynı tutulmalı.
+     */
+    public function hasCompletedBillingProfile(): bool
+    {
+        if (blank($this->company_name) || blank($this->billing_type) || blank($this->legal_name)
+            || blank($this->tax_number) || blank($this->billing_address) || blank($this->billing_city)
+            || blank($this->billing_district) || blank($this->billing_postal_code)) {
+            return false;
+        }
+
+        if ($this->billing_type === 'company' && blank($this->tax_office)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Zorunlu onboarding'in 2. adımı: ödemesi tamamlanmış, aktif bir
+     * abonelik — sadece plan seçmiş olmak (trialing) yeterli değil.
+     */
+    public function hasActiveSubscription(): bool
+    {
+        return $this->subscription?->status === 'active';
+    }
+
+    public function isFullyOnboarded(): bool
+    {
+        return $this->hasCompletedBillingProfile() && $this->hasActiveSubscription();
+    }
 }

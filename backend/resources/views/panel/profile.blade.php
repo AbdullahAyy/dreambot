@@ -8,6 +8,10 @@
     </x-slot>
 
     <div class="space-y-6">
+        @if ($onboarding)
+            <x-onboarding-steps :current="1" />
+        @endif
+
         @if (session('status'))
             <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
                 {{ session('status') }}
