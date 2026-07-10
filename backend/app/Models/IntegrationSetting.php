@@ -27,8 +27,9 @@ use Illuminate\Support\Facades\Cache;
     'mail_host', 'mail_port', 'mail_scheme', 'mail_username', 'mail_password',
     'mail_from_address', 'mail_from_name',
     'anthropic_api_key',
+    'iyzico_api_key', 'iyzico_secret_key', 'iyzico_sandbox',
 ])]
-#[Hidden(['google_client_secret', 'mail_password', 'anthropic_api_key'])]
+#[Hidden(['google_client_secret', 'mail_password', 'anthropic_api_key', 'iyzico_api_key', 'iyzico_secret_key'])]
 class IntegrationSetting extends Model
 {
     private const CACHE_KEY = 'integration_settings:current';
@@ -39,6 +40,9 @@ class IntegrationSetting extends Model
             'google_client_secret' => 'encrypted',
             'mail_password' => 'encrypted',
             'anthropic_api_key' => 'encrypted',
+            'iyzico_api_key' => 'encrypted',
+            'iyzico_secret_key' => 'encrypted',
+            'iyzico_sandbox' => 'boolean',
             'mail_port' => 'integer',
         ];
     }

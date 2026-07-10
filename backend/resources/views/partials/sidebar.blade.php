@@ -14,6 +14,7 @@
                     ['label' => 'Panel', 'route' => 'superadmin.dashboard', 'icon' => 'layout-dashboard'],
                     ['label' => 'Hesaplar', 'route' => 'superadmin.accounts.index', 'icon' => 'users'],
                     ['label' => 'Kullanıcılar', 'route' => 'superadmin.users.index', 'icon' => 'user-round'],
+                    ['label' => 'Planlar', 'route' => 'superadmin.plans.index', 'icon' => 'credit-card'],
                     ['label' => 'Site Ayarları', 'route' => 'superadmin.settings.edit', 'icon' => 'settings'],
                     ['label' => 'Entegrasyonlar', 'route' => 'superadmin.integrations.edit', 'icon' => 'plug'],
                     ['label' => 'Çeviriler', 'route' => 'superadmin.translations.index', 'icon' => 'languages'],

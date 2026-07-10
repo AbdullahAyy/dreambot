@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Client;
+use App\Models\Plan;
 use App\Models\Subscription;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -16,6 +17,8 @@ class SubscriptionFactory extends Factory
         return [
             'client_id' => Client::factory(),
             'plan' => 'ajans',
+            'plan_id' => Plan::factory()->state(['name' => 'Ajans']),
+            'billing_period' => 'monthly',
             'status' => 'active',
             'price' => 990,
             'current_period_starts_at' => now()->startOfMonth(),
@@ -31,6 +34,15 @@ class SubscriptionFactory extends Factory
             'card_last4' => '4321',
             'card_exp_month' => 12,
             'card_exp_year' => now()->year + 2,
+            'card_token' => 'test-card-token',
+            'card_user_key' => 'test-card-user-key',
+        ]);
+    }
+
+    public function yearly(): static
+    {
+        return $this->state(fn () => [
+            'billing_period' => 'yearly',
         ]);
     }
 
@@ -39,11 +51,14 @@ class SubscriptionFactory extends Factory
         return $this->state(fn () => [
             'status' => 'trialing',
             'plan' => 'baslangic',
+            'plan_id' => Plan::factory()->state(['name' => 'Başlangıç']),
             'price' => 0,
             'card_brand' => null,
             'card_last4' => null,
             'card_exp_month' => null,
             'card_exp_year' => null,
+            'card_token' => null,
+            'card_user_key' => null,
         ]);
     }
 }

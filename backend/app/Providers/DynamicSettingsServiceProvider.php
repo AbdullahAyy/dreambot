@@ -66,5 +66,19 @@ class DynamicSettingsServiceProvider extends ServiceProvider
         if ($settings->anthropic_api_key) {
             config(['claude.api_key' => $settings->anthropic_api_key]);
         }
+
+        if ($settings->iyzico_api_key) {
+            config(['iyzico.api_key' => $settings->iyzico_api_key]);
+        }
+
+        if ($settings->iyzico_secret_key) {
+            config(['iyzico.secret_key' => $settings->iyzico_secret_key]);
+        }
+
+        // Varsayılan olarak sandbox — superadmin bilinçli olarak production'a
+        // geçirmediği sürece kazara canlı tahsilat yapılmaz.
+        config(['iyzico.base_url' => $settings->iyzico_sandbox
+            ? 'https://sandbox-api.iyzipay.com'
+            : 'https://api.iyzipay.com']);
     }
 }

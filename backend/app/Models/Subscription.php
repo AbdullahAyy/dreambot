@@ -3,24 +3,38 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'client_id', 'plan', 'status', 'price', 'current_period_starts_at', 'current_period_ends_at',
+    'client_id', 'plan', 'plan_id', 'billing_period', 'status', 'price',
+    'current_period_starts_at', 'current_period_ends_at',
     'cancel_at_period_end', 'payment_provider', 'payment_provider_customer_id',
     'card_brand', 'card_last4', 'card_exp_month', 'card_exp_year',
+    'card_token', 'card_user_key',
 ])]
+#[Hidden(['card_token', 'card_user_key'])]
 class Subscription extends Model
 {
     use HasFactory;
 
+    /**
+     * @deprecated plan_id/Plan modeli asıl kaynak — bu const ve `plan`
+     * kolonu yalnızca geriye dönük uyumluluk için duruyor.
+     */
     public const PLAN_LABELS = [
         'baslangic' => 'Başlangıç',
         'ajans' => 'Ajans',
         'kurumsal' => 'Kurumsal',
+    ];
+
+    public const BILLING_PERIOD_LABELS = [
+        'monthly' => 'Aylık',
+        'yearly' => 'Yıllık',
     ];
 
     public const STATUS_LABELS = [
@@ -52,9 +66,42 @@ class Subscription extends Model
         return $this->belongsTo(Client::class);
     }
 
+    /**
+     * `plan` kolonu (eski string enum) zaten raw attribute olarak var —
+     * Eloquent'te attribute'lar relation'lardan önce çözüldüğü için ilişki
+     * `plan()` adıyla tanımlanırsa `$subscription->plan` hiçbir zaman bu
+     * ilişkiye ulaşamaz, hep eski string'i döner. Çakışmayı önlemek için
+     * ilişki bilerek farklı adlandırıldı.
+     */
+    public function pricingPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'plan_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * @deprecated plan_id/Plan modeli asıl kaynak, bkz. pricingPlan().
+     */
     protected function planLabel(): Attribute
     {
         return Attribute::get(fn () => self::PLAN_LABELS[$this->plan] ?? $this->plan);
+    }
+
+    protected function billingPeriodLabel(): Attribute
+    {
+        return Attribute::get(fn () => self::BILLING_PERIOD_LABELS[$this->billing_period] ?? $this->billing_period);
+    }
+
+    /**
+     * Yenileme dönemi kaç ay ilerletilir — aylık plan 1, yıllık plan 12 ay.
+     */
+    public function renewalIntervalMonths(): int
+    {
+        return $this->billing_period === 'yearly' ? 12 : 1;
     }
 
     protected function statusLabel(): Attribute

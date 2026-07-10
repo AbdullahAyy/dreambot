@@ -13,9 +13,9 @@
                     </span>
                     <div>
                         <p class="text-sm font-semibold text-[var(--text)]">Henüz bir abonelik planı tanımlanmadı</p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Plan ve ödeme bilgileriniz burada görünecek. Detaylar için bizimle iletişime geçin.</p>
-                        <a href="mailto:merhaba@dreambot.app" class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
-                            <i data-lucide="mail" class="h-4 w-4"></i> Bize Ulaşın
+                        <p class="mt-1 text-sm text-[var(--muted)]">Bir plan seçip iyzico ile ödeme yaparak aboneliğinizi başlatın.</p>
+                        <a href="{{ route('panel.subscription.checkout') }}" class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                            <i data-lucide="credit-card" class="h-4 w-4"></i> Plan Seç
                         </a>
                     </div>
                 </div>
@@ -27,9 +27,12 @@
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p class="text-xl font-bold text-[var(--text)]">{{ $subscription->plan_label }}</p>
+                        <p class="text-xl font-bold text-[var(--text)]">{{ $subscription->pricingPlan?->name ?? $subscription->plan_label }}</p>
                         @if ($subscription->price !== null)
-                            <p class="mt-0.5 text-sm text-[var(--muted)]">{{ number_format((float) $subscription->price, 0, ',', '.') }}₺ / ay</p>
+                            <p class="mt-0.5 text-sm text-[var(--muted)]">
+                                {{ number_format((float) $subscription->price, 0, ',', '.') }}₺
+                                @if ($subscription->billing_period) / {{ strtolower($subscription->billing_period_label) }} @endif
+                            </p>
                         @endif
                     </div>
                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $subscription->status_class }}">
@@ -78,13 +81,13 @@
                     <p class="mt-4 text-sm text-[var(--muted)]">Henüz kayıtlı bir ödeme yöntemi yok.</p>
                 @endif
 
-                <button type="button" disabled
-                    class="mt-4 inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--muted)] opacity-70">
+                <a href="{{ route('panel.subscription.checkout') }}"
+                    class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
                     <i data-lucide="plus" class="h-4 w-4"></i>
                     {{ $subscription->hasPaymentMethod() ? 'Kartı Güncelle' : 'Kart Ekle' }}
-                </button>
+                </a>
                 <p class="mt-2 text-xs text-[var(--muted)]">
-                    Bu özellik, bir ödeme sağlayıcısı (iyzico, Stripe vb.) bağlandığında aktif olacak. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
+                    Ödemeleriniz iyzico üzerinden güvenle işlenir. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
                 </p>
             </section>
 
@@ -94,12 +97,26 @@
                     <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500/10 text-brand-500">
                         <i data-lucide="arrow-up-right" class="h-5 w-5"></i>
                     </span>
-                    <div>
+                    <div class="flex-1">
                         <p class="text-sm font-semibold text-[var(--text)]">Planınızı değiştirmek mi istiyorsunuz?</p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme, düşürme ya da iptal talepleri için bizimle iletişime geçin.</p>
-                        <a href="mailto:merhaba@dreambot.app" class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
-                            <i data-lucide="mail" class="h-4 w-4"></i> Bize Ulaşın
-                        </a>
+                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme veya düşürme bir sonraki yenilemede geçerli olur.</p>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            <a href="{{ route('panel.subscription.checkout') }}"
+                                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
+                                <i data-lucide="arrow-up-right" class="h-4 w-4"></i> Plan Değiştir
+                            </a>
+
+                            @if (! $subscription->cancel_at_period_end)
+                                <form method="POST" action="{{ route('panel.subscription.cancel') }}"
+                                    onsubmit="return confirm('Aboneliğinizi dönem sonunda iptal etmek istediğinize emin misiniz?');">
+                                    @csrf
+                                    <button type="submit"
+                                        class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-rose-500 transition hover:bg-rose-500/10">
+                                        <i data-lucide="x" class="h-4 w-4"></i> Aboneliği İptal Et
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </section>

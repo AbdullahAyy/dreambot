@@ -17,6 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);
+
+        // iyzico'nun Checkout Form'dan (3D Secure dahil) döndüğü callback
+        // isteği, tarayıcıda oturum/CSRF token'ı olmadan gelebilir.
+        $middleware->validateCsrfTokens(except: [
+            'payment/iyzico/callback',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

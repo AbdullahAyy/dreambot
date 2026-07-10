@@ -109,6 +109,33 @@
                 </div>
             </section>
 
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <h2 class="text-sm font-semibold text-[var(--text)]">İyzico (Abonelik Ödemeleri)</h2>
+                <p class="mt-1 text-xs text-[var(--muted)]">Ajans abonelik ödemelerinin tahsil edildiği ödeme sağlayıcısı.</p>
+
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <x-input-label for="iyzico_api_key" value="API Anahtarı" />
+                        <x-text-input id="iyzico_api_key" name="iyzico_api_key" type="password" class="block w-full" :value="old('iyzico_api_key')"
+                            placeholder="{{ filled($settings->iyzico_api_key) ? '•••••••• (kayıtlı — değiştirmek için yeni bir değer girin)' : 'Henüz girilmedi' }}" />
+                        <x-input-error :messages="$errors->get('iyzico_api_key')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="iyzico_secret_key" value="Secret Key" />
+                        <x-text-input id="iyzico_secret_key" name="iyzico_secret_key" type="password" class="block w-full" :value="old('iyzico_secret_key')"
+                            placeholder="{{ filled($settings->iyzico_secret_key) ? '•••••••• (kayıtlı — değiştirmek için yeni bir değer girin)' : 'Henüz girilmedi' }}" />
+                        <x-input-error :messages="$errors->get('iyzico_secret_key')" class="mt-1.5" />
+                    </div>
+
+                    <label class="flex items-center gap-2 text-sm text-[var(--text)]">
+                        <input type="checkbox" name="iyzico_sandbox" value="1" class="rounded border-[var(--border-subtle)]" @checked(old('iyzico_sandbox', $settings->iyzico_sandbox))>
+                        Sandbox (test) modu
+                    </label>
+                    <p class="text-xs text-[var(--muted)]">Sandbox modu kapatılırsa gerçek kartlardan gerçek tahsilat yapılır — production anahtarlarını girmeden kapatmayın.</p>
+                </div>
+            </section>
+
             <div class="flex justify-end">
                 <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
                     <i data-lucide="save" class="h-4 w-4"></i> Kaydet

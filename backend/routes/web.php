@@ -7,6 +7,7 @@ use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
+use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Superadmin\AccountController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\ErrorLogController;
 use App\Http\Controllers\Superadmin\IntegrationSettingController;
+use App\Http\Controllers\Superadmin\PlanController as SuperadminPlanController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
@@ -29,6 +31,11 @@ Route::get('/dashboard', function () {
         ? redirect()->route('superadmin.dashboard')
         : redirect()->route('panel.dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+// iyzico Checkout Form'un (3D Secure dahil) döndüğü callback — oturumsuz
+// gelebilir, bkz. bootstrap/app.php CSRF istisnası.
+Route::match(['get', 'post'], 'payment/iyzico/callback', [PaymentCallbackController::class, 'iyzicoCheckout'])
+    ->name('subscription.callback');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -52,6 +59,9 @@ Route::middleware(['auth', 'verified', 'role:user'])
         Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
 
         Route::get('subscription', [PanelSubscriptionController::class, 'show'])->name('subscription.show');
+        Route::get('subscription/checkout', [PanelSubscriptionController::class, 'checkout'])->name('subscription.checkout');
+        Route::post('subscription/checkout', [PanelSubscriptionController::class, 'startCheckout'])->name('subscription.checkout.start');
+        Route::post('subscription/cancel', [PanelSubscriptionController::class, 'cancel'])->name('subscription.cancel');
 
         Route::resource('packages', PackageController::class)->except(['show']);
     });
@@ -80,6 +90,8 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 
         Route::get('translations', [TranslationController::class, 'index'])->name('translations.index');
         Route::put('translations', [TranslationController::class, 'update'])->name('translations.update');
+
+        Route::resource('plans', SuperadminPlanController::class)->except(['show']);
     });
 
 // Bot ayarları ve soru akışı editörü: hem normal kullanıcı hem superadmin

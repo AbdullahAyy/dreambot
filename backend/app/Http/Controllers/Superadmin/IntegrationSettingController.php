@@ -42,13 +42,18 @@ class IntegrationSettingController extends Controller
             'mail_from_address' => ['nullable', 'email', 'max:255'],
             'mail_from_name' => ['nullable', 'string', 'max:255'],
             'anthropic_api_key' => ['nullable', 'string', 'max:1000'],
+            'iyzico_api_key' => ['nullable', 'string', 'max:1000'],
+            'iyzico_secret_key' => ['nullable', 'string', 'max:1000'],
+            'iyzico_sandbox' => ['nullable', 'boolean'],
         ]);
 
-        foreach (['google_client_secret', 'mail_password', 'anthropic_api_key'] as $secretField) {
+        foreach (['google_client_secret', 'mail_password', 'anthropic_api_key', 'iyzico_api_key', 'iyzico_secret_key'] as $secretField) {
             if (blank($validated[$secretField] ?? null)) {
                 unset($validated[$secretField]);
             }
         }
+
+        $validated['iyzico_sandbox'] = $request->boolean('iyzico_sandbox');
 
         $settings->update($validated);
         IntegrationSetting::forgetCache();
