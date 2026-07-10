@@ -1,6 +1,6 @@
 @props(['current'])
 
-<div class="mb-6 max-w-xl">
+<div class="mb-6 w-full">
     <div class="flex items-center gap-2">
         <span class="h-1.5 flex-1 rounded-full {{ $current >= 1 ? 'bg-brand-500' : 'bg-[var(--card2)]' }}"></span>
         <span class="h-1.5 flex-1 rounded-full {{ $current >= 2 ? 'bg-brand-500' : 'bg-[var(--card2)]' }}"></span>

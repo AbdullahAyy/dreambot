@@ -24,7 +24,7 @@
     @csrf
     @method('PATCH')
 
-    <div class="mt-6 grid gap-6 sm:grid-cols-2 items-stretch">
+    <div class="mt-6 grid gap-6">
         <section class="flex flex-col rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
             <div>
                 <h3 class="text-sm font-semibold text-[var(--text)]">Şirket Bilgileri</h3>

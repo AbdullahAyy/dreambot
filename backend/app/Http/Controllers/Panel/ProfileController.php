@@ -58,8 +58,7 @@ class ProfileController extends Controller
         // olarak 2. adıma (abonelik) geçir — sayfada bekletip middleware'in
         // bir sonraki istekte oraya atmasını beklemeye gerek yok.
         if (! $client->hasActiveSubscription()) {
-            return redirect()->route('panel.subscription.checkout')
-                ->with('status', 'İşletme bilgileriniz kaydedildi. Şimdi bir abonelik planı seçin.');
+            return redirect()->route('panel.subscription.checkout');
         }
 
         return redirect()->route('panel.profile.edit')->with('status', 'İşletme profili güncellendi.');
