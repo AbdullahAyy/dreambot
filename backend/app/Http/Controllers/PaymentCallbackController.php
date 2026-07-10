@@ -6,8 +6,9 @@ use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\Iyzico\IyzicoClient;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 /**
  * iyzico'nun Checkout Form'dan (3D Secure dahil) döndüğü, oturumsuz
@@ -16,23 +17,49 @@ use Illuminate\Http\Request;
  * ekstra bir DB kolonu yerine `conversationId`'ye gömülü veriler
  * kullanılır (bkz. IyzicoClient::conversationIdFor) — abonelik satırının
  * o anki (değişmiş olabilecek) durumuna asla güvenilmez.
+ *
+ * Panelin checkout ekranı ödeme sayfasını artık kendi domain'inde bir
+ * modal içinde iframe olarak açıyor (bkz. Panel\SubscriptionController,
+ * panel/subscription/checkout.blade.php) — bu yüzden bu callback normal
+ * bir redirect() yerine `payment.breakout` view'ını döner: küçük bir
+ * script ile `window.top` üzerinden gerçek hedefe (panel sayfası) gider.
+ * İki sebebi var: (1) UX — iframe küçük bir modal, panelin tamamını
+ * içine sığdırmak yerine üst pencereyi yönlendirmek gerekiyor; (2) daha
+ * önce top-level `redirect()->away($paymentPageUrl)` ile iyzico'ya tam
+ * sayfa geçildiğinde, iyzico'nun bu URL'e geri POST'u tarayıcı için
+ * "cross-site" sayılıyordu — SESSION_SAME_SITE=lax altında bu POST
+ * oturum çerezini taşımıyordu, callback biter bitmez auth gerektiren
+ * sayfaya redirect edilince kullanıcı login'e düşüyordu (görülen bug).
+ * Artık üst pencere hiç iyzico'ya gitmediği için bu çerez sorunu da
+ * ortadan kalkıyor.
  */
 class PaymentCallbackController extends Controller
 {
-    public function iyzicoCheckout(Request $request, IyzicoClient $iyzico): RedirectResponse
+    public function iyzicoCheckout(Request $request, IyzicoClient $iyzico): View
     {
         $token = $request->input('token');
 
+        Log::info('iyzico callback alındı', [
+            'has_token' => (bool) $token,
+            'method' => $request->method(),
+        ]);
+
         if (! $token) {
-            return redirect()->route('panel.subscription.checkout')->with('error', 'Ödeme sonucu alınamadı.');
+            return $this->breakout('panel.subscription.checkout', ['error' => 'Ödeme sonucu alınamadı.']);
         }
 
         $result = $iyzico->retrieveCheckoutForm($token);
         $conversationId = $result->getConversationId();
         $parsed = $this->parseConversationId($conversationId);
 
+        Log::info('iyzico checkout sonucu çözüldü', [
+            'status' => $result->getStatus(),
+            'conversation_id' => $conversationId,
+            'parsed' => $parsed !== null,
+        ]);
+
         if (! $parsed) {
-            return redirect()->route('panel.subscription.show')->with('error', 'Abonelik bulunamadı.');
+            return $this->breakout('panel.subscription.show', ['error' => 'Abonelik bulunamadı.']);
         }
 
         [$subscriptionId, $planId, $billingPeriod] = $parsed;
@@ -40,7 +67,7 @@ class PaymentCallbackController extends Controller
         $plan = Plan::find($planId);
 
         if (! $subscription || ! $plan) {
-            return redirect()->route('panel.subscription.show')->with('error', 'Abonelik bulunamadı.');
+            return $this->breakout('panel.subscription.show', ['error' => 'Abonelik bulunamadı.']);
         }
 
         // Replay koruması: bu tam checkout denemesi (conversationId) için
@@ -48,7 +75,7 @@ class PaymentCallbackController extends Controller
         // ziyaret etmek (ör. tarayıcı geçmişinden) dönemi bir daha ücretsiz
         // uzatmasın veya tekrar aktive etmesin.
         if (SubscriptionPayment::where('conversation_id', $conversationId)->exists()) {
-            return redirect()->route('panel.subscription.show')->with('status', 'Bu ödeme zaten işlendi.');
+            return $this->breakout('panel.subscription.show', ['status' => 'Bu ödeme zaten işlendi.']);
         }
 
         $amount = $plan->priceFor($billingPeriod);
@@ -63,8 +90,9 @@ class PaymentCallbackController extends Controller
                 'failure_reason' => $result->getErrorMessage(),
             ]);
 
-            return redirect()->route('panel.subscription.checkout')
-                ->with('error', 'Ödeme başarısız oldu: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'));
+            return $this->breakout('panel.subscription.checkout', [
+                'error' => 'Ödeme başarısız oldu: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'),
+            ]);
         }
 
         $months = $billingPeriod === 'yearly' ? 12 : 1;
@@ -94,7 +122,19 @@ class PaymentCallbackController extends Controller
             'paid_at' => now(),
         ]);
 
-        return redirect()->route('panel.subscription.show')->with('status', 'Ödemeniz alındı, aboneliğiniz aktif.');
+        return $this->breakout('panel.subscription.show', ['status' => 'Ödemeniz alındı, aboneliğiniz aktif.']);
+    }
+
+    /**
+     * @param  array<string, string>  $with  Session'a flash edilecek durum/hata mesajları.
+     */
+    protected function breakout(string $routeName, array $with = []): View
+    {
+        foreach ($with as $key => $value) {
+            session()->flash($key, $value);
+        }
+
+        return view('payment.breakout', ['url' => route($routeName)]);
     }
 
     /**

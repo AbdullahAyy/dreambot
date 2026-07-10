@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Services\Iyzico\IyzicoClient;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -43,8 +44,15 @@ class SubscriptionController extends Controller
      * dönmeden önce) ikinci bir checkout başlatıp aynı satırı farklı bir
      * plana çekse bile, callback yalnızca KENDİ token'ının gömdüğü
      * plan/tutarı uygular — satırın o anki durumuna hiç bakmaz.
+     *
+     * JSON döner (redirect değil) — checkout ekranı ödeme sayfasını tam
+     * sayfa yönlendirme yerine kendi domain'inde bir modal içinde iframe
+     * olarak açıyor. Bu sayede tarayıcı üst pencere hiç iyzico'ya
+     * geçmiyor: hem "ayrı ekrana atma" güven sorunu çözülüyor hem de
+     * SameSite=Lax çerez politikası yüzünden callback dönüşünde oturumun
+     * kaybolması (kullanıcının tekrar login olmak zorunda kalması) önleniyor.
      */
-    public function startCheckout(Request $request, IyzicoClient $iyzico): RedirectResponse
+    public function startCheckout(Request $request, IyzicoClient $iyzico): JsonResponse
     {
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:plans,id'],
@@ -54,7 +62,7 @@ class SubscriptionController extends Controller
         $plan = Plan::where('id', $validated['plan_id'])->where('is_active', true)->first();
 
         if (! $plan) {
-            return redirect()->route('panel.subscription.checkout')->with('error', 'Bu plan artık aktif değil.');
+            return response()->json(['error' => 'Bu plan artık aktif değil.'], 422);
         }
 
         $client = $request->user()->client;
@@ -69,11 +77,12 @@ class SubscriptionController extends Controller
         $result = $iyzico->initializeCheckoutForm($subscription, $plan, $validated['billing_period'], route('subscription.callback'));
 
         if ($result->getStatus() !== 'success') {
-            return redirect()->route('panel.subscription.checkout')
-                ->with('error', 'Ödeme başlatılamadı: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'));
+            return response()->json([
+                'error' => 'Ödeme başlatılamadı: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'),
+            ], 422);
         }
 
-        return redirect()->away($result->getPaymentPageUrl());
+        return response()->json(['payment_page_url' => $result->getPaymentPageUrl()]);
     }
 
     public function cancel(Request $request): RedirectResponse

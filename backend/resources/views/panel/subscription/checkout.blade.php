@@ -4,12 +4,39 @@
         <p class="text-xs text-[var(--muted)]">Bir plan ve ödeme dönemi seçin, iyzico'nun güvenli sayfasında kartınızı kaydedin</p>
     </x-slot>
 
-    <div class="max-w-4xl space-y-6" x-data="{ period: 'monthly' }">
-        @if (session('error'))
-            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
-                {{ session('error') }}
-            </div>
-        @endif
+    <div class="max-w-4xl space-y-6"
+        x-data="{
+            period: 'monthly',
+            loading: false,
+            error: @js(session('error')),
+            paymentUrl: null,
+            async selectPlan(planId) {
+                this.loading = true;
+                this.error = null;
+                try {
+                    const res = await fetch('{{ route('panel.subscription.checkout.start') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                        body: JSON.stringify({ plan_id: planId, billing_period: this.period }),
+                    });
+                    const data = await res.json();
+                    if (! res.ok) {
+                        this.error = data.error ?? 'Ödeme başlatılamadı.';
+                        return;
+                    }
+                    this.paymentUrl = data.payment_page_url;
+                } catch (e) {
+                    this.error = 'Bir hata oluştu, lütfen tekrar deneyin.';
+                } finally {
+                    this.loading = false;
+                }
+            },
+        }">
+        <div x-show="error" x-cloak class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400" x-text="error"></div>
 
         <div class="flex items-center justify-center gap-3">
             <span class="text-sm font-medium" :class="period === 'monthly' ? 'text-[var(--text)]' : 'text-[var(--muted)]'">Aylık</span>
@@ -43,15 +70,11 @@
                         </ul>
                     @endif
 
-                    <form method="POST" action="{{ route('panel.subscription.checkout.start') }}" class="mt-6">
-                        @csrf
-                        <input type="hidden" name="plan_id" value="{{ $plan->id }}">
-                        <input type="hidden" name="billing_period" :value="period">
-                        <button type="submit"
-                            class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
-                            Seç
-                        </button>
-                    </form>
+                    <button type="button" @click="selectPlan({{ $plan->id }})" :disabled="loading"
+                        class="mt-6 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                        <span x-show="!loading">Seç</span>
+                        <span x-show="loading" x-cloak>Yükleniyor...</span>
+                    </button>
                 </div>
             @endforeach
         </div>
@@ -59,5 +82,21 @@
         @if ($plans->isEmpty())
             <p class="text-center text-sm text-[var(--muted)]">Henüz tanımlı bir plan yok.</p>
         @endif
+
+        {{-- Ödeme modalı: iyzico'nun sayfası ayrı bir sekmeye/domain'e geçmeden
+             kendi sayfamızda bir iframe içinde açılır (bkz. PaymentCallbackController). --}}
+        <div x-show="paymentUrl" x-cloak
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            style="display: none;">
+            <div class="relative flex w-full max-w-md flex-col overflow-hidden rounded-2xl bg-[var(--card)] shadow-2xl" style="height: 640px;" @click.outside="paymentUrl = null">
+                <div class="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+                    <span class="text-sm font-semibold text-[var(--text)]">Güvenli Ödeme</span>
+                    <button type="button" @click="paymentUrl = null" class="text-[var(--muted)] transition hover:text-[var(--text)]">
+                        <i data-lucide="x" class="h-5 w-5"></i>
+                    </button>
+                </div>
+                <iframe :src="paymentUrl" class="h-full w-full flex-1 border-0"></iframe>
+            </div>
+        </div>
     </div>
 </x-app-layout>

@@ -5,6 +5,18 @@
     </x-slot>
 
     <div class="space-y-6 max-w-2xl">
+        @if (session('status'))
+            <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
+                {{ session('error') }}
+            </div>
+        @endif
+
         @if (! $subscription)
             <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
                 <div class="flex items-start gap-4">
