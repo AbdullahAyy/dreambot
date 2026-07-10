@@ -34,7 +34,7 @@
             @csrf
             @method('PATCH')
 
-            <div class="grid gap-6 lg:grid-cols-2 items-start">
+            <div class="grid gap-6 sm:grid-cols-2 items-start">
                 <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6 space-y-4">
                     <div>
                         <h3 class="text-sm font-semibold text-[var(--text)]">Şirket Bilgileri</h3>
