@@ -20,7 +20,7 @@ class OfferTemplateRenderer
      */
     public function render(Bot $bot, array $offerData, string $recipientEmail): string
     {
-        if ($bot->offer_template === 'custom' && filled($bot->offer_custom_html)) {
+        if ($bot->offer_template === 'custom') {
             return $this->renderCustom($bot, $offerData, $recipientEmail);
         }
 
@@ -45,15 +45,48 @@ class OfferTemplateRenderer
             'closing' => filled($bot->offer_closing) ? $bot->offer_closing : $defaults['closing'],
             'accentColor' => $bot->offer_accent_color ?: ($bot->theme_color ?: '#10b981'),
             'ctaLabel' => filled($bot->offer_cta_label) ? $bot->offer_cta_label : 'Teklifi İncele',
+            'ctaUrl' => $this->resolveCtaUrl($bot),
             'showMascot' => $bot->offer_show_mascot,
         ])->render();
     }
 
+    /**
+     * Kaydetme sırasında `required_if:offer_template,custom` zaten
+     * boş bırakılmasını engelliyor (bkz. OfferTemplateController) —
+     * ama önizlemede (henüz hiçbir şey yazılmamışken) burası da
+     * çağrılabiliyor. O durumda hata fırlatmak/varsayılana düşmek
+     * yerine bilerek boş bir sayfa döndürülür (kullanıcı ne yazdıysa
+     * onu görsün, şablonun *başka* bir versiyonunu değil).
+     */
     protected function renderCustom(Bot $bot, array $offerData, string $recipientEmail): string
     {
+        if (blank($bot->offer_custom_html)) {
+            return '';
+        }
+
         $html = strtr($bot->offer_custom_html, $this->mergeTags($bot, $offerData, $recipientEmail));
 
         return $this->sanitizer->sanitizeCustomTemplate($html);
+    }
+
+    /**
+     * CTA butonunun gideceği adres: bot'un kendi girdiği URL öncelikli,
+     * yoksa client'ın web sitesi, o da yoksa (eskiden olduğu gibi)
+     * bir mailto: adresine düşülür.
+     */
+    protected function resolveCtaUrl(Bot $bot): string
+    {
+        if (filled($bot->offer_cta_url)) {
+            return $bot->offer_cta_url;
+        }
+
+        if (filled($bot->client?->website_url)) {
+            return $bot->client->website_url;
+        }
+
+        $host = $bot->client?->website_url ? parse_url($bot->client->website_url, PHP_URL_HOST) : null;
+
+        return 'mailto:'.($bot->email_reply_to ?: 'info@'.($host ?: 'example.com'));
     }
 
     /**
@@ -79,6 +112,7 @@ class OfferTemplateRenderer
             '{{ alici_email }}' => e($recipientEmail),
             '{{ tarih }}' => now()->format('d.m.Y'),
             '{{ cta_metni }}' => e(filled($bot->offer_cta_label) ? $bot->offer_cta_label : 'Teklifi İncele'),
+            '{{ cta_link }}' => e($this->resolveCtaUrl($bot)),
             '{{ vurgu_rengi }}' => e($bot->offer_accent_color ?: ($bot->theme_color ?: '#10b981')),
         ];
     }

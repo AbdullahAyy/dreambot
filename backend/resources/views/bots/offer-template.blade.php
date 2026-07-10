@@ -12,9 +12,42 @@
             closing: {{ Illuminate\Support\Js::from(old('offer_closing', $bot->offer_closing ?? '')) }},
             accentColor: '{{ old('offer_accent_color', $bot->offer_accent_color ?: ($bot->theme_color ?: '#10b981')) }}',
             ctaLabel: {{ Illuminate\Support\Js::from(old('offer_cta_label', $bot->offer_cta_label ?? '')) }},
+            ctaUrl: {{ Illuminate\Support\Js::from(old('offer_cta_url', $bot->offer_cta_url ?? '')) }},
             showMascot: {{ old('offer_show_mascot', $bot->offer_show_mascot ?? true) ? 'true' : 'false' }},
             customHtml: {{ Illuminate\Support\Js::from(old('offer_custom_html', $bot->offer_custom_html ?? '')) }},
+            aiDescription: '',
+            generatingHtml: false,
+            aiError: null,
             loadingPreview: false,
+            async generateWithAi() {
+                if (! this.aiDescription.trim()) {
+                    return;
+                }
+                this.generatingHtml = true;
+                this.aiError = null;
+                try {
+                    const res = await fetch('{{ route('bots.offer-template.generate', $bot) }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                        body: JSON.stringify({ description: this.aiDescription }),
+                    });
+                    const data = await res.json();
+                    if (! res.ok) {
+                        this.aiError = data.message ?? 'Şablon oluşturulamadı.';
+                        return;
+                    }
+                    this.customHtml = data.html;
+                    await this.refreshPreview();
+                } catch (e) {
+                    this.aiError = 'Bir hata oluştu, lütfen tekrar deneyin.';
+                } finally {
+                    this.generatingHtml = false;
+                }
+            },
             async refreshPreview() {
                 this.loadingPreview = true;
                 try {
@@ -32,6 +65,7 @@
                             offer_closing: this.closing,
                             offer_accent_color: this.accentColor,
                             offer_cta_label: this.ctaLabel,
+                            offer_cta_url: this.ctaUrl,
                             offer_show_mascot: this.showMascot,
                             offer_custom_html: this.customHtml,
                         }),
@@ -142,6 +176,14 @@
                             </div>
                         </div>
 
+                        <div>
+                            <x-input-label for="offer_cta_url" value="Buton Linki" />
+                            <input type="url" id="offer_cta_url" name="offer_cta_url" x-model="ctaUrl" @input.debounce.600ms="refreshPreview()"
+                                maxlength="255" placeholder="https://sirketiniz.com (boşsa web siteniz kullanılır)"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('offer_cta_url')" class="mt-1.5" />
+                        </div>
+
                         <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
                             <input type="hidden" name="offer_show_mascot" value="0">
                             <input type="checkbox" name="offer_show_mascot" value="1" x-model="showMascot" @change="refreshPreview()"
@@ -155,6 +197,23 @@
                         <p class="text-xs text-[var(--muted)]">
                             Kendi tasarımınızı yazın, aşağıdaki etiketleri kullandığınız yere gerçek veriler otomatik yerleştirilir.
                         </p>
+
+                        <div class="rounded-xl border border-brand-500/20 bg-brand-500/5 p-4">
+                            <p class="flex items-center gap-1.5 text-xs font-semibold text-[var(--text)]">
+                                <i data-lucide="sparkles" class="h-3.5 w-3.5 text-brand-500"></i> AI ile Oluştur
+                            </p>
+                            <p class="mt-1 text-xs text-[var(--muted)]">Kafanızdaki tasarımı anlatın, AI sizin için hazır bir HTML şablonu oluştursun.</p>
+                            <textarea x-model="aiDescription" rows="2" maxlength="1000"
+                                placeholder="Örn: Üstte lacivert bir başlık şeridi olsun, ortada teklif metni, altında yeşil bir buton olsun"
+                                class="mt-2 w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+                            <p x-show="aiError" x-cloak class="mt-2 text-xs text-rose-500" x-text="aiError"></p>
+                            <button type="button" @click="generateWithAi()" :disabled="generatingHtml || !aiDescription.trim()"
+                                class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
+                                <i data-lucide="wand-2" class="h-3.5 w-3.5"></i>
+                                <span x-show="!generatingHtml">Şablon Oluştur</span>
+                                <span x-show="generatingHtml" x-cloak>Oluşturuluyor...</span>
+                            </button>
+                        </div>
 
                         <textarea name="offer_custom_html" x-model="customHtml" @input.debounce.600ms="refreshPreview()" rows="14"
                             placeholder="&lt;table&gt;...&lt;/table&gt;"
@@ -175,6 +234,7 @@
                                     '{{ alici_email }}' => 'Ziyaretçinin e-posta adresi',
                                     '{{ tarih }}' => 'Gönderim tarihi',
                                     '{{ cta_metni }}' => 'Buton metni',
+                                    '{{ cta_link }}' => 'Buton linki',
                                     '{{ vurgu_rengi }}' => 'Vurgu renginiz (hex)',
                                 ] as $tag => $desc)
                                     <li class="flex items-center justify-between gap-2">
@@ -189,7 +249,7 @@
                     </div>
                 </section>
 
-                <section class="flex flex-col rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10">
+                <section class="flex h-[calc(100vh-7rem)] flex-col rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10 lg:sticky lg:top-6">
                     <div class="flex items-center justify-between">
                         <h2 class="text-sm font-semibold text-[var(--text)]">Önizleme</h2>
                         <button type="button" @click="refreshPreview()" :disabled="loadingPreview"
@@ -200,7 +260,7 @@
                         </button>
                     </div>
                     <p class="mt-1 text-xs text-[var(--muted)]">Örnek verilerle gösterilir, gerçek teklif e-postasıyla birebir aynı tasarımı kullanır.</p>
-                    <iframe x-ref="previewFrame" class="mt-4 w-full flex-1 rounded-xl border border-[var(--border-subtle)] bg-white" style="min-height:560px" sandbox=""></iframe>
+                    <iframe x-ref="previewFrame" class="mt-4 w-full flex-1 rounded-xl border border-[var(--border-subtle)] bg-white" sandbox=""></iframe>
                 </section>
             </div>
 

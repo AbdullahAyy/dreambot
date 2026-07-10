@@ -110,6 +110,7 @@ Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function (
     Route::get('bots/{bot}/offer-template', [OfferTemplateController::class, 'edit'])->name('bots.offer-template.edit');
     Route::put('bots/{bot}/offer-template', [OfferTemplateController::class, 'update'])->name('bots.offer-template.update');
     Route::post('bots/{bot}/offer-template/preview', [OfferTemplateController::class, 'preview'])->name('bots.offer-template.preview');
+    Route::post('bots/{bot}/offer-template/generate', [OfferTemplateController::class, 'generateHtml'])->name('bots.offer-template.generate');
 
     Route::post('flows/{flow}/questions', [QuestionController::class, 'store'])->name('flows.questions.store');
     Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');

@@ -36,7 +36,7 @@
                 </tr>
                 <tr>
                     <td align="center" style="padding:28px 32px 8px;">
-                        <a href="mailto:{{ $bot->email_reply_to ?: 'info@'.($client->website_url ? parse_url($client->website_url, PHP_URL_HOST) : 'example.com') }}"
+                        <a href="{{ $ctaUrl }}"
                             style="display:inline-block;background-color:{{ $accentColor }};color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:14px 32px;border-radius:999px;">
                             {{ $ctaLabel }} →
                         </a>
