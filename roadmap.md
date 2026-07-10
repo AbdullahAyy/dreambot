@@ -486,3 +486,62 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 2. Faz 3 (widget) ve Faz 4 (API) paralel geliştirilebilir, birbirine bağımlı olduklarından API sözleşmesini (endpoint isimleri, request/response şekli) önce sabitleyip her ikisine de aynı sözleşmeyi vermek işi hızlandırır.
 3. Faz 5-6 (AI + email) — bu faz gerçek API key gerektirdiği için ayrı bir oturumda, test verisiyle ele alınmalı.
 4. Faz 7 (raporlama) en sona bırakılmamalı — session_events yapısı Faz 1'de doğru kurulmazsa burada geriye dönüp veri modelini değiştirmek gerekir. Bu yüzden Faz 1.1'deki `session_events` tablosunu tasarlarken Faz 7'deki rapor ihtiyaçlarını göz önünde bulundur.
+
+---
+
+## FAZ 10 — Backlog (2026-07-11'de eklendi, henüz başlanmadı)
+
+> Kullanıcının tek seferde verdiği geniş bir yapılacaklar listesi. Bu fazdaki
+> hiçbir madde henüz uygulanmadı — sırayla, tek tek ele alınacak. Her madde
+> bittiğinde `- [ ]` → `- [x]` yapılıp kısa bir not eklenmeli (diğer fazlardaki
+> desenle aynı).
+
+### Marka / Ürün Adı
+- [ ] Chat bubble'da "Powered by NV Agent" yazsın.
+- [ ] Ürün adı "NV Agent" olarak güncellensin (panel, site ayarları, vb. her yerde).
+
+### Widget / Chat Bubble Özelleştirme
+- [ ] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font).
+- [ ] Chat bubble içeriği (metinleri) kelimesi kelimesine özelleştirilebilsin.
+- [ ] Chat bubble'a özel CSS yazılabilsin (belki — kesin değil, değerlendirilecek).
+- [ ] Hazır maskotlar listesinin en sonuna, tıklanabilir dotted-border'lı bir daire eklensin. Tıklanınca bir modal açılsın; kullanıcı istediği maskotu tarif etsin, "Tamam" deyince AI otomatik bir maskot görseli üretsin, kullanıcıya göstersin; kullanıcı onaylarsa "Kullan" deyip o görseli maskot olarak seçebilsin.
+
+### Soru Akışı
+- [ ] Soru Akışı ekranında bir uyarı gösterilsin: "Soru akışınızda e-posta tipi bir soru olması gereklidir." Kullanıcı e-posta sorusu olmadan akışı kaydetmeye/yayınlamaya çalışırsa kaydetmesin, sadece uyarı versin.
+- [ ] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.).
+
+### Teklif Mektubu
+- [ ] Şablon seçim ekranında, seçeneklerin altında şablonların görsel bir örneği (küçük önizleme/thumbnail) de gösterilsin.
+- [ ] Teklif mektubu için ayrı bir "ayarlar" bölümü olmalı: CC'ye eklenecek kişi, teklif gönderildiğinde bildirim maili gönderilip gönderilmeyeceği (gönderilecekse hangi adrese), AI'ın tonu ve AI'a verilecek ekstra/detaylı bilgiler gibi ayarlar burada olmalı. (İleride birden fazla AI sağlayıcısı eklenirse "hangi AI kullanılsın" seçeneği de buraya eklenebilir — şimdilik sabit Claude kullanılıyor.)
+- [ ] Panel kullanıcısı isterse teklif mektubunu kendi e-posta adresinden gönderebilsin — bunun için bot/client bazında özel SMTP bilgileri girilebilecek bir alan açılmalı.
+
+### Abonelik
+- [ ] Abonelik ekranında geçmiş ödemeler (subscription_payments) listelensin.
+- [ ] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin.
+
+### UI/UX
+- [ ] Dark mod'da bot durumu (aktif/pasif göstergesi) ile yan yana duran başka bir öğe var, ikisi karışabiliyor — bu alanda bir görsel iyileştirme yapılmalı.
+- [ ] Sidebar'ı daraltabileceğimiz bir buton eklensin (navigasyonun en soluna).
+
+### Superadmin
+- [ ] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı.
+- [ ] Superadmin "Kullanıcılar" tablosunda, kullanıcının aktif paketi de bir kolon olarak gösterilsin.
+- [ ] "Planlar" ekranında plan oluştururken, o planın hangi özelliklere/yetkilere erişebildiği toggle'lanabilsin (örn. Başlangıç paketinde "Özel Teklif Mektubu Oluşturma" özelliği kapalı olabilsin gibi bir özellik/yetki matrisi).
+
+### Çeviri Sistemi
+- [ ] Çeviri ekranı sadece chatbot widget'ı için değil, panelin kendisi için de geçerli olmalı (panel arayüzü metinleri de çevrilebilsin).
+
+### Tema / Landing Page
+- [ ] Login ekranı sabit (light) temada kalsın; ayrıca login ekranı tarayıcının/sistemin renk temasına (dark/light) otomatik adapte olabilsin — landing page için de aynı şekilde.
+- [ ] Landing page'deki fiyatlandırma paketleri, superadmin panelinden girilen gerçek planlarla senkron/eşit olsun (statik/sabit metin olmaktan çıksın).
+- [ ] Footer'da "Giriş Yap" yanına "Kayıt Ol" da eklensin: "Giriş Yap • Kayıt Ol" şeklinde.
+- [ ] Landing page tasarımı detaylandırılıp bağımsız bir WordPress teması haline getirilmeli.
+
+### Raporlama / Dışa Aktarma
+- [ ] Kullanıcı, bir oturum detayını PDF olarak indirebilmeli.
+- [ ] Kullanıcı, tüm oturum detaylarını (liste) Excel olarak indirebilmeli.
+- [ ] Raporlar ekranı da aynı şekilde PDF ve Excel olarak indirilebilmeli.
+
+### Güvenlik
+- [ ] Sitenin tamamında kapsamlı bir güvenlik denetimi yapılıp bulunan bug'lar düzeltilmeli.
+- [ ] 2FA (iki faktörlü kimlik doğrulama) eklenmeli.
