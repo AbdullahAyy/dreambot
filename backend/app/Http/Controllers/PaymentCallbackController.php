@@ -53,7 +53,13 @@ class PaymentCallbackController extends Controller
         }
 
         $result = $iyzico->retrieveCheckoutForm($token);
-        $conversationId = $result->getConversationId();
+
+        // $result->getConversationId() BURADA KULLANILMAZ: iyzico'nun
+        // retrieve yanıtı bu alana bizim retrieve isteğimize koyduğumuz
+        // (rastgele) conversationId'yi yansıtıyor, initialize sırasında
+        // gömdüğümüz orijinali değil (bkz. IyzicoClient). Orijinali
+        // initialize anında kendimiz sakladığımız cache'ten okuyoruz.
+        $conversationId = $iyzico->originalConversationIdFor($token);
         $parsed = $this->parseConversationId($conversationId);
 
         Log::warning('iyzico checkout sonucu çözüldü', [
