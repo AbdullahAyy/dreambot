@@ -42,6 +42,10 @@ class OfferTemplateController extends Controller
         $validated['offer_notify_on_send'] = $request->boolean('offer_notify_on_send');
         $validated['smtp_enabled'] = $request->boolean('smtp_enabled');
 
+        abort_if($validated['offer_template'] === 'custom' && ! $bot->client->hasFeature('offer_custom_html'), 403, 'Özel HTML şablonu mevcut planınızda yer almıyor.');
+        abort_if($validated['smtp_enabled'] && ! $bot->client->hasFeature('custom_smtp'), 403, 'Özel SMTP mevcut planınızda yer almıyor.');
+        abort_if((filled($validated['offer_cc_email']) || $validated['offer_notify_on_send']) && ! $bot->client->hasFeature('offer_cc_notifications'), 403, 'CC/bildirim ayarları mevcut planınızda yer almıyor.');
+
         if ($validated['smtp_enabled'] && blank($bot->smtp_password) && ! $request->filled('smtp_password')) {
             return back()->withErrors(['smtp_password' => 'Özel SMTP açıksa bir şifre girmelisiniz.'])->withInput();
         }

@@ -72,49 +72,56 @@
                         <x-input-error :messages="$errors->get('theme_color')" class="mt-1.5" />
                     </div>
 
-                    <div>
-                        <x-input-label value="Panel Teması" />
-                        <div class="mt-1.5 flex gap-3">
-                            <button type="button" @click="widgetTheme = 'dark'"
-                                :class="widgetTheme === 'dark' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
-                                class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
-                                Koyu
-                            </button>
-                            <button type="button" @click="widgetTheme = 'light'"
-                                :class="widgetTheme === 'light' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
-                                class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
-                                Açık
-                            </button>
+                    @if ($bot->client->hasFeature('widget_theme_customize'))
+                        <div>
+                            <x-input-label value="Panel Teması" />
+                            <div class="mt-1.5 flex gap-3">
+                                <button type="button" @click="widgetTheme = 'dark'"
+                                    :class="widgetTheme === 'dark' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
+                                    class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
+                                    Koyu
+                                </button>
+                                <button type="button" @click="widgetTheme = 'light'"
+                                    :class="widgetTheme === 'light' ? 'border-brand-500 bg-brand-500/10 text-[var(--text)]' : 'border-[var(--border-subtle)] text-[var(--muted)]'"
+                                    class="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium transition hover:border-brand-400/60">
+                                    Açık
+                                </button>
+                            </div>
+                            <input type="hidden" name="widget_theme" x-model="widgetTheme">
+                            <x-input-error :messages="$errors->get('widget_theme')" class="mt-1.5" />
                         </div>
-                        <input type="hidden" name="widget_theme" x-model="widgetTheme">
-                        <x-input-error :messages="$errors->get('widget_theme')" class="mt-1.5" />
-                    </div>
 
-                    <div>
-                        <x-input-label value="Panel Arka Plan Rengi" />
-                        <div class="mt-1.5 flex items-center gap-2">
-                            <input type="color" x-model="widgetBgColor" @input="hasCustomBg = true" class="h-10 w-20 rounded-lg border border-[var(--border-subtle)] p-1">
-                            <button type="button" x-show="hasCustomBg" x-cloak @click="hasCustomBg = false" class="text-xs font-medium text-[var(--muted)] hover:text-rose-400">Varsayılana dön</button>
+                        <div>
+                            <x-input-label value="Panel Arka Plan Rengi" />
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <input type="color" x-model="widgetBgColor" @input="hasCustomBg = true" class="h-10 w-20 rounded-lg border border-[var(--border-subtle)] p-1">
+                                <button type="button" x-show="hasCustomBg" x-cloak @click="hasCustomBg = false" class="text-xs font-medium text-[var(--muted)] hover:text-rose-400">Varsayılana dön</button>
+                            </div>
+                            <input type="hidden" name="widget_bg_color" :value="hasCustomBg ? widgetBgColor : ''">
+                            <p class="mt-1.5 text-xs text-[var(--muted)]">Boş bırakılırsa seçili panel temasının varsayılan arka planı kullanılır.</p>
+                            <x-input-error :messages="$errors->get('widget_bg_color')" class="mt-1.5" />
                         </div>
-                        <input type="hidden" name="widget_bg_color" :value="hasCustomBg ? widgetBgColor : ''">
-                        <p class="mt-1.5 text-xs text-[var(--muted)]">Boş bırakılırsa seçili panel temasının varsayılan arka planı kullanılır.</p>
-                        <x-input-error :messages="$errors->get('widget_bg_color')" class="mt-1.5" />
-                    </div>
 
-                    <div>
-                        <x-input-label for="widget_font" value="Yazı Tipi" />
-                        <select id="widget_font" name="widget_font" x-model="widgetFont"
-                            class="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
-                            <option value="system">Sistem Fontu</option>
-                            <option value="inter">Inter</option>
-                            <option value="poppins">Poppins</option>
-                            <option value="roboto">Roboto</option>
-                            <option value="nunito">Nunito</option>
-                            <option value="montserrat">Montserrat</option>
-                            <option value="plus-jakarta">Plus Jakarta Sans</option>
-                        </select>
-                        <x-input-error :messages="$errors->get('widget_font')" class="mt-1.5" />
-                    </div>
+                        <div>
+                            <x-input-label for="widget_font" value="Yazı Tipi" />
+                            <select id="widget_font" name="widget_font" x-model="widgetFont"
+                                class="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                                <option value="system">Sistem Fontu</option>
+                                <option value="inter">Inter</option>
+                                <option value="poppins">Poppins</option>
+                                <option value="roboto">Roboto</option>
+                                <option value="nunito">Nunito</option>
+                                <option value="montserrat">Montserrat</option>
+                                <option value="plus-jakarta">Plus Jakarta Sans</option>
+                            </select>
+                            <x-input-error :messages="$errors->get('widget_font')" class="mt-1.5" />
+                        </div>
+                    @else
+                        <div class="rounded-xl border border-dashed border-[var(--border-subtle)] p-4 text-sm text-[var(--muted)]">
+                            <i data-lucide="lock" class="mr-1.5 inline h-3.5 w-3.5"></i>
+                            Widget tema/renk/font özelleştirme mevcut planınızda yer almıyor.
+                        </div>
+                    @endif
 
                     <div>
                         <x-input-label for="welcome_message" value="Karşılama Mesajı" />
@@ -149,10 +156,12 @@
                             </div>
 
                             <div class="flex flex-col gap-2">
-                                <label class="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
-                                    <i data-lucide="upload" class="h-4 w-4"></i> Fotoğraf Yükle
-                                    <input x-ref="mascotFileInput" id="mascot_image" name="mascot_image" type="file" accept="image/*" @change="onMascotChange" class="hidden">
-                                </label>
+                                @if ($bot->client->hasFeature('custom_mascot_upload'))
+                                    <label class="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
+                                        <i data-lucide="upload" class="h-4 w-4"></i> Fotoğraf Yükle
+                                        <input x-ref="mascotFileInput" id="mascot_image" name="mascot_image" type="file" accept="image/*" @change="onMascotChange" class="hidden">
+                                    </label>
+                                @endif
 
                                 <button type="button" x-show="mascotPreview" x-cloak @click="clearMascot"
                                     class="inline-flex w-fit items-center gap-2 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--muted)] transition hover:border-rose-500/40 hover:text-rose-400">

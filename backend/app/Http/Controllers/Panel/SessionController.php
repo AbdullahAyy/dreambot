@@ -69,6 +69,12 @@ class SessionController extends Controller
     {
         $this->authorize('view', $session);
 
+        // Oturumun ait olduğu bot'un client'ının planı esas alınır (superadmin
+        // başka bir client'ın oturumunu görüntülüyor olabilir — kendi
+        // (client'ı olmayan) hesabının planı değil, oturum sahibinin planı
+        // geçerli olmalı).
+        abort_unless($session->bot->client->hasFeature('export_pdf'), 403, 'PDF dışa aktarma mevcut planınızda yer almıyor.');
+
         $session->load(['bot', 'offer', 'answers.question', 'flow.questions']);
 
         $flowQuestions = $session->flow?->questions ?? collect();
@@ -93,6 +99,7 @@ class SessionController extends Controller
         $bot = $request->user()->client->bots()->first();
 
         abort_unless($bot, 404);
+        abort_unless($bot->client->hasFeature('export_excel'), 403, 'Excel dışa aktarma mevcut planınızda yer almıyor.');
 
         $writer = new Xlsx((new SessionsExport($bot))->toSpreadsheet());
 

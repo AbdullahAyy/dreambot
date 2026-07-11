@@ -164,6 +164,14 @@ class QuestionController extends Controller
                 ->map(fn ($value) => $value !== '' && $value !== null ? (int) $value : null)
                 ->filter(fn (?int $value) => $value !== null && $flowQuestionIds->contains($value))
                 ->toArray() ?: null;
+
+            // Plan dallanmayı içermiyorsa next_logic sessizce boşaltılır —
+            // sert bir 403 yerine, aksi halde plan düşürüldüğünde daha önce
+            // dallandırılmış bir akışın soruları hiç düzenlenemezdi. Doğrusal
+            // (next_logic boş) bir akış her zaman düşük pakette de çalışır.
+            if ($validated['next_logic'] && ! $flow->bot->client->hasFeature('branching_flows')) {
+                $validated['next_logic'] = null;
+            }
         } else {
             $validated['options'] = null;
             $validated['next_logic'] = null;

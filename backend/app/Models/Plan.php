@@ -24,6 +24,17 @@ class Plan extends Model
     public const TOGGLEABLE_FEATURES = [
         'offer_ai_generate' => 'Teklif Mektubu: AI ile Şablon Oluşturma',
         'file_question_type' => 'Soru Akışında Dosya Yükleme Sorusu',
+        'widget_theme_customize' => 'Widget Tema/Renk/Font Özelleştirme',
+        'widget_text_customize' => 'Chat Metinlerini Özelleştirme',
+        'offer_custom_html' => 'Teklif Mektubu: Kendi HTML Şablonu',
+        'custom_smtp' => 'Özel SMTP Sunucusu',
+        'offer_cc_notifications' => 'Teklif CC / Bildirim Ayarları',
+        'export_pdf' => 'PDF Olarak Dışa Aktarma',
+        'export_excel' => 'Excel Olarak Dışa Aktarma',
+        'reports_access' => 'Raporlar Ekranına Erişim',
+        'custom_packages' => 'Özel Paket/Hizmet Tanımlama',
+        'branching_flows' => 'Soru Akışında Dallanma (Branching)',
+        'custom_mascot_upload' => 'Özel Maskot Yükleme',
     ];
 
     protected function casts(): array

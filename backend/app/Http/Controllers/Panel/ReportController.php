@@ -23,11 +23,15 @@ class ReportController extends Controller
 
     public function index(Request $request, FunnelReportService $reports): View
     {
+        abort_unless($request->user()->client->hasFeature('reports_access'), 403, 'Raporlar ekranı mevcut planınızda yer almıyor.');
+
         return view('panel.reports.index', $this->resolveReportData($request, $reports));
     }
 
     public function exportPdf(Request $request, FunnelReportService $reports): Response
     {
+        abort_unless($request->user()->client->hasFeature('export_pdf'), 403, 'PDF dışa aktarma mevcut planınızda yer almıyor.');
+
         $data = $this->resolveReportData($request, $reports);
 
         abort_unless($data['bot'], 404);
@@ -37,6 +41,8 @@ class ReportController extends Controller
 
     public function exportExcel(Request $request, FunnelReportService $reports): StreamedResponse
     {
+        abort_unless($request->user()->client->hasFeature('export_excel'), 403, 'Excel dışa aktarma mevcut planınızda yer almıyor.');
+
         $data = $this->resolveReportData($request, $reports);
 
         abort_unless($data['bot'], 404);

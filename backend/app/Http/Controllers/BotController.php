@@ -58,11 +58,24 @@ class BotController extends Controller
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = null;
         } elseif ($request->hasFile('mascot_image')) {
+            abort_unless($bot->client->hasFeature('custom_mascot_upload'), 403, 'Özel maskot yükleme mevcut planınızda yer almıyor.');
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = $request->file('mascot_image')->store('mascots', 'public');
         } elseif ($request->filled('mascot_choice')) {
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = 'preset:'.$request->string('mascot_choice');
+        }
+
+        // Plan bu özelliği içermiyorsa formda gönderilen değerler ne olursa
+        // olsun sessizce varsayılana döner — sert bir 403 yerine, aksi halde
+        // plan düşürüldüğünde (daha önce özelleştirilmiş bir bot'ta) formun
+        // BAŞKA hiçbir alanı bile kaydedilemezdi (bkz. widget_theme/font
+        // her zaman bir değerle gönderiliyor, "dokunulmadı" ile "sıfırlandı"
+        // formdan ayırt edilemiyor).
+        if (! $bot->client->hasFeature('widget_theme_customize')) {
+            $validated['widget_theme'] = 'dark';
+            $validated['widget_bg_color'] = null;
+            $validated['widget_font'] = 'system';
         }
 
         $validated['is_active'] = $request->boolean('is_active');

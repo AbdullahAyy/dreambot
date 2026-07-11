@@ -22,6 +22,8 @@ class WidgetTextController extends Controller
     {
         $this->authorize('update', $bot);
 
+        abort_unless($bot->client->hasFeature('widget_text_customize'), 403, 'Bu özellik mevcut planınızda yer almıyor.');
+
         $translations = Translation::orderBy('key')->get();
 
         return view('bots.widget-texts', compact('bot', 'translations'));
@@ -30,6 +32,8 @@ class WidgetTextController extends Controller
     public function update(Request $request, Bot $bot): RedirectResponse
     {
         $this->authorize('update', $bot);
+
+        abort_unless($bot->client->hasFeature('widget_text_customize'), 403, 'Bu özellik mevcut planınızda yer almıyor.');
 
         $keys = Translation::pluck('key');
 
