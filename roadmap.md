@@ -516,7 +516,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [ ] Panel kullanıcısı isterse teklif mektubunu kendi e-posta adresinden gönderebilsin — bunun için bot/client bazında özel SMTP bilgileri girilebilecek bir alan açılmalı.
 
 ### Abonelik
-- [ ] Abonelik ekranında geçmiş ödemeler (subscription_payments) listelensin.
+- [x] Abonelik ekranında geçmiş ödemeler (subscription_payments) listelensin. — `SubscriptionController::show()` artık ödeme kayıtlarını (en yeniden eskiye) view'e geçiriyor; Abonelik ekranına "Ödeme Yöntemi" ile "Plan Değişikliği" arasında tutar/tarih/durum (başarılı-başarısız + başarısızlık nedeni) gösteren bir liste eklendi.
 - [ ] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin.
 
 ### UI/UX
