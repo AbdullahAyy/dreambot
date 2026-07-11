@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToClient;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,7 +18,10 @@ use Illuminate\Support\Facades\Storage;
     'name', 'public_key', 'domain', 'is_active', 'banned_at', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
     'widget_theme', 'widget_bg_color', 'widget_font', 'widget_strings',
     'offer_template', 'offer_heading', 'offer_intro', 'offer_closing', 'offer_accent_color', 'offer_cta_label', 'offer_cta_url', 'offer_show_mascot', 'offer_custom_html',
+    'offer_cc_email', 'offer_notify_on_send', 'offer_notify_email',
+    'smtp_enabled', 'smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_encryption', 'smtp_from_address', 'smtp_from_name',
 ])]
+#[Hidden(['smtp_password'])]
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;
@@ -75,7 +79,11 @@ class Bot extends Model
             'banned_at' => 'datetime',
             'auto_open_seconds' => 'integer',
             'offer_show_mascot' => 'boolean',
+            'offer_notify_on_send' => 'boolean',
             'widget_strings' => 'array',
+            'smtp_enabled' => 'boolean',
+            'smtp_port' => 'integer',
+            'smtp_password' => 'encrypted',
         ];
     }
 

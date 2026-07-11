@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'company_name', 'website_url', 'sector', 'description', 'ai_tone', 'social_links',
+    'company_name', 'website_url', 'sector', 'description', 'ai_tone', 'ai_extra_info', 'social_links',
     'billing_type', 'legal_name', 'tax_number', 'tax_office',
     'billing_address', 'billing_city', 'billing_district', 'billing_postal_code',
 ])]

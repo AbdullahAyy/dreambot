@@ -34,7 +34,7 @@ class OfferPromptBuilder
         İşletme sektörü: {$client->sector}
         İşletme açıklaması: {$client->description}
         Kullanılacak üslup: {$tone}
-
+        {$this->formatExtraInfo($client->ai_extra_info)}
         Sunulan paketler:
         {$packages}
 
@@ -92,6 +92,15 @@ class OfferPromptBuilder
         'starting_from' => "'den itibaren",
         'monthly' => '/ay',
     ];
+
+    /**
+     * Panel kullanıcısının Teklif Mektubu > Ayarlar ekranından girdiği,
+     * AI'a aktarılacak serbest metin ekstra bilgi — boşsa prompt'ta hiç yer kaplamasın diye satır tamamen atlanıyor.
+     */
+    protected function formatExtraInfo(?string $extraInfo): string
+    {
+        return blank($extraInfo) ? '' : "Ekstra bilgi: {$extraInfo}\n";
+    }
 
     /**
      * @param  Collection<int, Package>  $packages

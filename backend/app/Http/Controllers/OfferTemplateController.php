@@ -39,8 +39,27 @@ class OfferTemplateController extends Controller
 
         $validated = $request->validate($this->rules());
         $validated['offer_show_mascot'] = $request->boolean('offer_show_mascot');
+        $validated['offer_notify_on_send'] = $request->boolean('offer_notify_on_send');
+        $validated['smtp_enabled'] = $request->boolean('smtp_enabled');
+
+        if ($validated['smtp_enabled'] && blank($bot->smtp_password) && ! $request->filled('smtp_password')) {
+            return back()->withErrors(['smtp_password' => 'Özel SMTP açıksa bir şifre girmelisiniz.'])->withInput();
+        }
+
+        // Şifre alanı boş bırakılırsa mevcut değeri koru — formda güvenlik
+        // gereği gerçek şifre hiç geri basılmıyor (bkz. view), bu yüzden
+        // "boş = değiştirme" kabul ediliyor (mascot dosya yükleme
+        // alanındaki "boşsa dokunma" deseniyle aynı mantık).
+        if (! $request->filled('smtp_password')) {
+            unset($validated['smtp_password']);
+        }
 
         $bot->update($validated);
+
+        $bot->client->update($request->validate([
+            'ai_tone' => ['nullable', 'in:resmi,samimi,esprili,profesyonel'],
+            'ai_extra_info' => ['nullable', 'string', 'max:2000'],
+        ]));
 
         return redirect()->route('bots.offer-template.edit', $bot)->with('status', 'Teklif mektubu güncellendi.');
     }
@@ -140,6 +159,22 @@ class OfferTemplateController extends Controller
             'offer_cta_url' => ['nullable', 'url', 'max:255'],
             'offer_show_mascot' => ['sometimes', 'boolean'],
             'offer_custom_html' => ['nullable', 'string', 'max:20000', 'required_if:offer_template,custom'],
+            'offer_cc_email' => ['nullable', 'email', 'max:255'],
+            'offer_notify_on_send' => ['sometimes', 'boolean'],
+            'offer_notify_email' => ['nullable', 'email', 'max:255', 'required_if:offer_notify_on_send,1'],
+            'smtp_enabled' => ['sometimes', 'boolean'],
+            'smtp_host' => ['nullable', 'string', 'max:255', 'required_if:smtp_enabled,1'],
+            'smtp_port' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'smtp_username' => ['nullable', 'string', 'max:255', 'required_if:smtp_enabled,1'],
+            // required_if KULLANILMIYOR: şifre formda hiç geri basılmıyor
+            // (güvenlik), bu yüzden mevcut bir SMTP ayarını başka bir alanı
+            // değiştirmek için tekrar kaydederken şifre alanı boş gelir —
+            // bu "eksik" değil "değiştirme" anlamına gelir. Gerçek eksiklik
+            // kontrolü update()'te (yeni kayıt + boş şifre) ayrıca yapılıyor.
+            'smtp_password' => ['nullable', 'string', 'max:255'],
+            'smtp_encryption' => ['nullable', Rule::in(['tls', 'ssl'])],
+            'smtp_from_address' => ['nullable', 'email', 'max:255'],
+            'smtp_from_name' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

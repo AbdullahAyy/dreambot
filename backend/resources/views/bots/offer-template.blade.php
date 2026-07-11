@@ -265,6 +265,116 @@
                 </section>
             </div>
 
+            <section class="mt-6 rounded-2xl bg-[var(--card)] p-6 shadow-sm shadow-black/10"
+                x-data="{ notifyOnSend: {{ old('offer_notify_on_send', $bot->offer_notify_on_send) ? 'true' : 'false' }}, smtpEnabled: {{ old('smtp_enabled', $bot->smtp_enabled) ? 'true' : 'false' }} }">
+                <h2 class="text-sm font-semibold text-[var(--text)]">Ayarlar</h2>
+                <p class="mt-1 text-xs text-[var(--muted)]">Gönderim, bildirim ve AI ile ilgili ek ayarlar.</p>
+
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-input-label for="offer_cc_email" value="CC E-postası" />
+                        <input type="email" id="offer_cc_email" name="offer_cc_email" value="{{ old('offer_cc_email', $bot->offer_cc_email) }}"
+                            placeholder="ör. satis@sirketiniz.com"
+                            class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                        <p class="mt-1 text-xs text-[var(--muted)]">Gönderilen her teklifin CC'sine eklenir.</p>
+                        <x-input-error :messages="$errors->get('offer_cc_email')" class="mt-1.5" />
+                    </div>
+
+                    <div>
+                        <x-input-label for="ai_tone" value="AI Tonu" />
+                        <select id="ai_tone" name="ai_tone" class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            @foreach (['resmi' => 'Resmi', 'samimi' => 'Samimi', 'esprili' => 'Esprili', 'profesyonel' => 'Profesyonel'] as $value => $label)
+                                <option value="{{ $value }}" @selected(old('ai_tone', $bot->client->ai_tone) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-[var(--muted)]">Bu ayar İşletme Profili ekranıyla ortaktır.</p>
+                        <x-input-error :messages="$errors->get('ai_tone')" class="mt-1.5" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <x-input-label for="ai_extra_info" value="AI'a Ekstra Bilgi" />
+                        <textarea id="ai_extra_info" name="ai_extra_info" rows="2" maxlength="2000"
+                            placeholder="AI'ın teklif yazarken dikkate almasını istediğiniz ek bilgiler"
+                            class="mt-1 w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">{{ old('ai_extra_info', $bot->client->ai_extra_info) }}</textarea>
+                        <x-input-error :messages="$errors->get('ai_extra_info')" class="mt-1.5" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="flex items-center gap-2.5 text-sm text-[var(--text)]">
+                            <input type="hidden" name="offer_notify_on_send" value="0">
+                            <input type="checkbox" name="offer_notify_on_send" value="1" x-model="notifyOnSend"
+                                class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                            Teklif gönderildiğinde bana bildirim maili gönder
+                        </label>
+                        <div x-show="notifyOnSend" x-cloak class="mt-2">
+                            <input type="email" name="offer_notify_email" value="{{ old('offer_notify_email', $bot->offer_notify_email) }}"
+                                placeholder="bildirim@sirketiniz.com"
+                                class="block w-full max-w-sm rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('offer_notify_email')" class="mt-1.5" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 border-t border-[var(--border-subtle)] pt-5">
+                    <label class="flex items-center gap-2.5 text-sm font-medium text-[var(--text)]">
+                        <input type="hidden" name="smtp_enabled" value="0">
+                        <input type="checkbox" name="smtp_enabled" value="1" x-model="smtpEnabled"
+                            class="h-4 w-4 rounded border-[var(--border-subtle)] text-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                        Teklifleri kendi e-posta adresimden gönder (özel SMTP)
+                    </label>
+                    <p class="mt-1 text-xs text-[var(--muted)]">Kapalıyken teklifler platformun genel gönderim adresinden gider.</p>
+
+                    <div x-show="smtpEnabled" x-cloak class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-input-label for="smtp_host" value="SMTP Sunucu" />
+                            <input type="text" id="smtp_host" name="smtp_host" value="{{ old('smtp_host', $bot->smtp_host) }}" placeholder="smtp.sirketiniz.com"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_host')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_port" value="Port" />
+                            <input type="number" id="smtp_port" name="smtp_port" value="{{ old('smtp_port', $bot->smtp_port ?? 587) }}"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_port')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_username" value="Kullanıcı Adı" />
+                            <input type="text" id="smtp_username" name="smtp_username" value="{{ old('smtp_username', $bot->smtp_username) }}"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_username')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_password" value="Şifre" />
+                            <input type="password" id="smtp_password" name="smtp_password" autocomplete="new-password"
+                                placeholder="{{ $bot->smtp_password ? '••••••••  (değiştirmek için doldurun)' : '' }}"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm placeholder:text-[var(--muted)] transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_password')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_encryption" value="Şifreleme" />
+                            <select id="smtp_encryption" name="smtp_encryption" class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                                @foreach (['tls' => 'TLS', 'ssl' => 'SSL'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('smtp_encryption', $bot->smtp_encryption ?? 'tls') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error :messages="$errors->get('smtp_encryption')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_from_address" value="Gönderen Adresi" />
+                            <input type="email" id="smtp_from_address" name="smtp_from_address" value="{{ old('smtp_from_address', $bot->smtp_from_address) }}"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_from_address')" class="mt-1.5" />
+                        </div>
+                        <div>
+                            <x-input-label for="smtp_from_name" value="Gönderen Adı" />
+                            <input type="text" id="smtp_from_name" name="smtp_from_name" value="{{ old('smtp_from_name', $bot->smtp_from_name) }}"
+                                class="mt-1 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2.5 text-sm transition focus:border-brand-400 focus:bg-[var(--card)] focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                            <x-input-error :messages="$errors->get('smtp_from_name')" class="mt-1.5" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <div class="mt-6 flex items-center justify-between rounded-2xl bg-[var(--card)] px-6 py-4 shadow-sm shadow-black/10">
                 <p class="text-xs text-[var(--muted)]">Değişiklikleriniz kaydedilene kadar uygulanmaz.</p>
                 <x-primary-button>
