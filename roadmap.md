@@ -538,9 +538,9 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [ ] Landing page tasarımı detaylandırılıp bağımsız bir WordPress teması haline getirilmeli.
 
 ### Raporlama / Dışa Aktarma
-- [ ] Kullanıcı, bir oturum detayını PDF olarak indirebilmeli.
-- [ ] Kullanıcı, tüm oturum detaylarını (liste) Excel olarak indirebilmeli.
-- [ ] Raporlar ekranı da aynı şekilde PDF ve Excel olarak indirilebilmeli.
+- [x] Kullanıcı, bir oturum detayını PDF olarak indirebilmeli. — `SessionController::exportPdf()` + `panel/sessions/pdf.blade.php` (barryvdh/laravel-dompdf).
+- [x] Kullanıcı, tüm oturum detaylarını (liste) Excel olarak indirebilmeli. — `SessionController::exportExcel()` + `App\Exports\SessionsExport`.
+- [x] Raporlar ekranı da aynı şekilde PDF ve Excel olarak indirilebilmeli. — `ReportController::exportPdf()`/`exportExcel()`, seçili tarih aralığı filtresi export'a da taşınıyor. Not: `maatwebsite/excel` production'ın PHP 8.5'iyle uyumsuz çıktı (phpoffice/phpspreadsheet ^1.30'a kilitli, o da PHP <8.5 istiyor) — paket kaldırılıp phpoffice/phpspreadsheet ^5.8 doğrudan kullanıldı, production'da uçtan uca doğrulandı.
 
 ### Güvenlik
 - [ ] Sitenin tamamında kapsamlı bir güvenlik denetimi yapılıp bulunan bug'lar düzeltilmeli.
