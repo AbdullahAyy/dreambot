@@ -133,7 +133,7 @@ class QuestionController extends Controller
     {
         $rules = [
             'question_text' => ['required', 'string'],
-            'type' => ['required', 'in:single_choice,multi_choice,text,email'],
+            'type' => ['required', 'in:single_choice,multi_choice,text,email,file'],
             'options' => ['nullable', 'array'],
             // 'nullable' şart: ConvertEmptyStringsToNull middleware'i boş bir
             // seçenek satırını null'a çeviriyor; bu olmadan validasyon sessizce

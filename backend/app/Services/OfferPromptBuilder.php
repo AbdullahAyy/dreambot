@@ -53,7 +53,11 @@ class OfferPromptBuilder
             ->get()
             // E-posta adresi sadece teslimat için toplanıyor, teklif içeriğiyle
             // ilgisi yok — Claude'a gönderilen prompt'a dahil edilmiyor.
-            ->reject(fn ($answer) => $answer->question->type === 'email')
+            // Dosya cevapları da hariç tutuluyor: answer_value bu tipte
+            // {path, original_name, size} içeren bir JSON — dahil edilirse
+            // hem anlamsız gürültü olur hem de sunucudaki iç storage path'i
+            // dış bir AI servisine düz metin olarak sızmış olur.
+            ->reject(fn ($answer) => in_array($answer->question->type, ['email', 'file'], true))
             ->map(function ($answer) {
                 $decoded = json_decode($answer->answer_value, true);
                 $value = is_array($decoded) ? implode(', ', $decoded) : $answer->answer_value;

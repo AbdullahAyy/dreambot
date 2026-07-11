@@ -55,7 +55,7 @@
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-bold text-[var(--accent-strong)]">{{ $question->order }}</span>
                                 <p class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{{ $question->question_text }}</p>
                                 <span class="shrink-0 rounded-full bg-[var(--card2)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                                    {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta'][$question->type] }}
+                                    {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta', 'file' => 'Dosya Yükleme'][$question->type] }}
                                 </span>
                             </div>
 
@@ -113,7 +113,7 @@
                                 <i data-lucide="grip-vertical" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--text)]"></i>
                                 <div>
                                     <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                                        {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta'][$question->type] }}
+                                        {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta', 'file' => 'Dosya Yükleme'][$question->type] }}
                                     </span>
                                     <p class="text-sm text-[var(--text)]">{{ $question->question_text }}</p>
                                     @if ($question->options)

@@ -59,6 +59,7 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
 
         Route::get('sessions', [PanelSessionController::class, 'index'])->name('sessions.index');
         Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
+        Route::get('sessions/{session}/answers/{answer}/download', [PanelSessionController::class, 'downloadAnswer'])->name('sessions.answers.download');
 
         Route::get('subscription', [PanelSubscriptionController::class, 'show'])->name('subscription.show');
         Route::get('subscription/checkout', [PanelSubscriptionController::class, 'checkout'])->name('subscription.checkout');

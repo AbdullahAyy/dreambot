@@ -310,6 +310,15 @@ oturumda sunucuya bağlanmadan önce bunları bilmek gerekir:
 
 ## Notlar / gotcha'lar
 
+- **Dosya yükleme limiti (2026-07-11 itibarıyla canlıda uygulandı):** "file" tipi soru
+  (bkz. `AnswerController::storeUploadedFile`) 5 MB'a kadar PDF/DOCX/CSV/XLSX kabul
+  ediyor, ama PHP-FPM'in varsayılan `upload_max_filesize` (2M) bunun altındaydı — 2-5 MB
+  arası dosyalar Laravel validasyonuna hiç ulaşmadan PHP seviyesinde sessizce reddediliyordu.
+  `/etc/php/8.5/fpm/php.ini`'de `upload_max_filesize=8M`, `post_max_size=10M` olarak
+  güncellenip `php8.5-fpm` restart edildi. Nginx `client_max_body_size` (20M,
+  `dreambot-backend` site config'inde) zaten yeterliydi. **Yeni bir sunucuya kurulumda bu
+  adım atlanmamalı** — varsayılan `php.ini` değerleri (genelde 2M/8M) dosya yükleme
+  soru tipini sessizce kırar.
 - **`WIDGET_URL`** (backend `.env`) ile widget'ın gerçekten servis edildiği adres birebir
   aynı olmalı — panelin "Kurulum Kodu" ekranı bu değeri okuyup embed kodunu üretiyor.
 - Botların `domain` alanı boş bırakılırsa origin kontrolü atlanır (geliştirme kolaylığı) —

@@ -17,6 +17,9 @@ export const DEFAULT_STRINGS = {
   thanks_body: 'Bilgileriniz alındı, size özel teklifimizi en kısa sürede e-posta ile ileteceğiz.',
   empty_flow: 'Bu chatbot için henüz bir soru akışı hazırlanmadı.',
   error_generic: 'Bir şeyler ters gitti, lütfen daha sonra tekrar deneyin.',
+  file_dropzone: 'Dosya seçmek için tıklayın (PDF, DOCX, CSV, XLSX — maks. 5 MB)',
+  file_type_invalid: 'Sadece PDF, DOCX, CSV veya XLSX dosyaları yükleyebilirsiniz.',
+  file_too_large: 'Dosya boyutu 5 MB\'ı geçemez.',
 }
 
 export function resolveStrings(bot) {

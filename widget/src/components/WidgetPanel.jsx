@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import EmailInput from './questions/EmailInput'
+import FileInput from './questions/FileInput'
 import MultiChoice from './questions/MultiChoice'
 import SingleChoice from './questions/SingleChoice'
 import TextInput from './questions/TextInput'
@@ -114,6 +115,9 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
             )}
             {question?.type === 'email' && (
               <EmailInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
+            )}
+            {question?.type === 'file' && (
+              <FileInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
             )}
           </div>
         </div>

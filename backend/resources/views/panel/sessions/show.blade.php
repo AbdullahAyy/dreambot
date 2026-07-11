@@ -68,7 +68,17 @@
                         @php $answer = $answersByQuestion->get($question->id); @endphp
                         <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] p-4">
                             <p class="text-sm font-medium text-[var(--text)]">{{ $question->question_text }}</p>
-                            @if ($answer)
+                            @if ($answer && $question->type === 'file')
+                                @php $fileMeta = json_decode($answer->answer_value, true); @endphp
+                                <a href="{{ route('panel.sessions.answers.download', [$session, $answer]) }}"
+                                    class="mt-1.5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline">
+                                    <i data-lucide="paperclip" class="h-3.5 w-3.5"></i>
+                                    {{ $fileMeta['original_name'] ?? 'Dosyayı indir' }}
+                                    @if (! empty($fileMeta['size']))
+                                        <span class="text-xs text-[var(--muted)]">({{ number_format($fileMeta['size'] / 1024, 0) }} KB)</span>
+                                    @endif
+                                </a>
+                            @elseif ($answer)
                                 @php
                                     $decoded = json_decode($answer->answer_value, true);
                                     $displayValue = is_array($decoded) ? implode(', ', $decoded) : $answer->answer_value;
