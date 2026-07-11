@@ -520,8 +520,8 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [x] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin. — `Subscription::isActive()` eklendi (yalnızca active/trialing aktif sayılır); model event'i status past_due/canceled'a düştüğünde client'ın tüm botlarını otomatik pasife çekiyor; `BotController::update()`/`toggleActive()` artık aktivasyon anında aboneliğin aktif olduğunu da kontrol ediyor.
 
 ### UI/UX
-- [ ] Dark mod'da bot durumu (aktif/pasif göstergesi) ile yan yana duran başka bir öğe var, ikisi karışabiliyor — bu alanda bir görsel iyileştirme yapılmalı.
-- [ ] Sidebar'ı daraltabileceğimiz bir buton eklensin (navigasyonun en soluna).
+- [x] Dark mod'da bot durumu (aktif/pasif göstergesi) ile yan yana duran başka bir öğe var, ikisi karışabiliyor — bu alanda bir görsel iyileştirme yapılmalı. — Bot durumu göstergesi kendi pill (bg-[var(--page)]) kapsayıcısına alındı, tema değiştirme butonuyla arasına boşluk eklendi; dark modda birbirine benzeyen iki küçük kontrol artık görsel olarak ayrışıyor.
+- [x] Sidebar'ı daraltabileceğimiz bir buton eklensin (navigasyonun en soluna). — Sidebar logo satırına (yalnızca masaüstü/lg+) bir daralt/genişlet butonu eklendi; tercih localStorage'da tutuluyor, tema toggle'ıyla aynı FOUC-önleme deseniyle sayfa açılışında zıplama olmadan uygulanıyor.
 
 ### Superadmin
 - [x] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı. — `bots.banned_at` eklendi; superadmin pasife çekince dolduruluyor, kullanıcı bu doluyken botu tekrar aktif edemiyor (422/form hatası), yalnızca superadmin aktif ederken temizleniyor. Kullanıcının kendi pasife aldığı botlarda bu alan hiç dolmuyor.
