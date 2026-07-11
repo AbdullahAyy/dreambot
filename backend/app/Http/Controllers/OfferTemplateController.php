@@ -26,11 +26,23 @@ class OfferTemplateController extends Controller
 {
     private const MAX_AI_GENERATIONS_PER_HOUR = 20;
 
-    public function edit(Bot $bot): View
+    public function edit(Bot $bot, OfferTemplateRenderer $renderer): View
     {
         $this->authorize('update', $bot);
 
-        return view('bots.offer-template', compact('bot'));
+        // Şablon seçim kartlarının altında gösterilen küçük görsel
+        // önizlemeler — her hazır şablonu bot'un KENDİ vurgu rengi/maskot
+        // ayarıyla (ama o şablonun kendi varsayılan başlık/metinleriyle)
+        // örnek verilerle render eder. "Kendi HTML'im" için önizleme yok
+        // (henüz içerik yazılmadı), kartta sabit bir ikon gösterilir.
+        $templatePreviews = collect(['classic', 'modern', 'corporate'])
+            ->mapWithKeys(function (string $template) use ($bot, $renderer) {
+                $previewBot = (clone $bot)->fill(['offer_template' => $template]);
+
+                return [$template => $renderer->render($previewBot, $renderer->sampleOfferData(), $renderer->sampleRecipientEmail())];
+            });
+
+        return view('bots.offer-template', compact('bot', 'templatePreviews'));
     }
 
     public function update(Request $request, Bot $bot): RedirectResponse

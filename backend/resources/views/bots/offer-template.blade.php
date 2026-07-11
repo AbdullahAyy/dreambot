@@ -113,10 +113,23 @@
                         'corporate' => ['label' => 'Kurumsal', 'desc' => 'Resmi mektup görünümü'],
                         'custom' => ['label' => 'Kendi HTML\'im', 'desc' => 'Sıfırdan kendi tasarımınız'],
                     ] as $value => $meta)
-                        <label class="cursor-pointer rounded-xl border p-4 transition"
+                        <label class="cursor-pointer rounded-xl border p-3 transition"
                             :class="template === '{{ $value }}' ? 'border-brand-500 bg-brand-500/5' : 'border-[var(--border-subtle)] hover:border-brand-500/40'">
                             <input type="radio" name="offer_template" value="{{ $value }}" x-model="template" class="sr-only" @change="refreshPreview()">
-                            <span class="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+
+                            @if (isset($templatePreviews[$value]))
+                                <div class="relative h-28 w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-white">
+                                    <iframe srcdoc="{{ $templatePreviews[$value] }}" tabindex="-1" sandbox=""
+                                        class="pointer-events-none absolute left-0 top-0 origin-top-left"
+                                        style="width:600px; height:900px; transform:scale(.19);"></iframe>
+                                </div>
+                            @else
+                                <div class="flex h-28 w-full items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--page)] text-[var(--muted)]">
+                                    <i data-lucide="code-2" class="h-6 w-6"></i>
+                                </div>
+                            @endif
+
+                            <span class="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
                                 <i data-lucide="{{ $value === 'custom' ? 'code-2' : 'mail' }}" class="h-4 w-4" :class="template === '{{ $value }}' ? 'text-brand-500' : 'text-[var(--muted)]'"></i>
                                 {{ $meta['label'] }}
                             </span>
