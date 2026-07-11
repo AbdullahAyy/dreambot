@@ -508,7 +508,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Soru Akışı
 - [x] Soru Akışı ekranında bir uyarı gösterilsin: "Soru akışınızda e-posta tipi bir soru olması gereklidir." Kullanıcı e-posta sorusu olmadan akışı kaydetmeye/yayınlamaya çalışırsa kaydetmesin, sadece uyarı versin. — E-posta sorusu yoksa kalıcı bir uyarı banner'ı gösteriliyor, "Yeni Versiyon Yayınla" butonu disabled oluyor; backend'de de `QuestionFlowController::publish()` aynı kontrolü zorunlu kılıyor (buton bypass edilse bile). Canlıda test edildi.
-- [ ] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.).
+- [x] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.). — `questions.type` ENUM'ı genişletildi, gerçek içerik bazlı MIME doğrulama (uzantı spoofing'e karşı test edildi: .pdf uzantılı PHP betiği reddedildi), max 5MB, rastgele isimlendirilmiş dosyalar herkese açık OLMAYAN `local` diskte, panelden kimlik doğrulamalı indirme. Production PHP-FPM upload limiti (2M→8M) düzeltildi. Canlıda uçtan uca doğrulandı.
 
 ### Teklif Mektubu
 - [ ] Şablon seçim ekranında, seçeneklerin altında şablonların görsel bir örneği (küçük önizleme/thumbnail) de gösterilsin.
