@@ -93,6 +93,8 @@ class OfferTemplateController extends Controller
     {
         $this->authorize('update', $bot);
 
+        abort_unless($bot->client->hasFeature('offer_ai_generate'), 403, 'Bu özellik mevcut planınızda yer almıyor.');
+
         $validated = $request->validate([
             'description' => ['required', 'string', 'max:1000'],
         ]);

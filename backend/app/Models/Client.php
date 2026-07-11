@@ -84,4 +84,14 @@ class Client extends Model
     {
         return $this->hasCompletedBillingProfile() && $this->hasActiveSubscription();
     }
+
+    /**
+     * Planın özellik/yetki bayrağı — bkz. Plan::TOGGLEABLE_FEATURES.
+     * Aboneliği veya planı olmayan (henüz onboard olmamış) bir client
+     * için de varsayılan `true` döner, bkz. Plan::hasFeature().
+     */
+    public function hasFeature(string $key): bool
+    {
+        return $this->subscription?->pricingPlan?->hasFeature($key) ?? true;
+    }
 }

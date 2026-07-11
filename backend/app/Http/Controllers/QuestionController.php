@@ -145,6 +145,10 @@ class QuestionController extends Controller
 
         $validated = $request->validate($rules);
 
+        if ($validated['type'] === 'file') {
+            abort_unless($flow->bot->client->hasFeature('file_question_type'), 403, 'Dosya yükleme soru tipi mevcut planınızda yer almıyor.');
+        }
+
         if (in_array($validated['type'], ['single_choice', 'multi_choice'], true)) {
             $validated['options'] = array_values(array_filter($validated['options'] ?? []));
 

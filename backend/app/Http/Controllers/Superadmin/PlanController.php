@@ -66,11 +66,23 @@ class PlanController extends Controller
             'yearly_price' => ['required', 'numeric', 'min:0'],
             'features' => ['nullable', 'array'],
             'features.*' => ['nullable', 'string', 'max:255'],
+            'feature_flags' => ['nullable', 'array'],
+            'feature_flags.*' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $validated['features'] = array_values(array_filter($validated['features'] ?? []));
+
+        // Checkbox'ı işaretsiz bırakılan bir özellik hiç POST edilmez
+        // (HTML checkbox deseni) — bu yüzden gönderilmeyen her anahtar
+        // burada açıkça `false` olarak tamamlanıyor, aksi halde
+        // Plan::hasFeature()'ın "ayarlanmamışsa true" varsayılanı yüzünden
+        // kapatılan bir özellik yanlışlıkla açık kalırdı.
+        $validated['feature_flags'] = collect(array_keys(Plan::TOGGLEABLE_FEATURES))
+            ->mapWithKeys(fn (string $key) => [$key => $request->boolean("feature_flags.{$key}")])
+            ->all();
+
         $validated['is_active'] = $request->boolean('is_active');
         $validated['sort_order'] = $validated['sort_order'] ?? 0;
 
