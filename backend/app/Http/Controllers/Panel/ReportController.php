@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Exports\ReportSummaryExport;
 use App\Http\Controllers\Concerns\ResolvesReportDateRange;
 use App\Http\Controllers\Controller;
 use App\Services\FunnelReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Kullanıcının kendi bot'unun huni metriklerini, soru bazlı bırakma
@@ -18,19 +23,45 @@ class ReportController extends Controller
 
     public function index(Request $request, FunnelReportService $reports): View
     {
+        return view('panel.reports.index', $this->resolveReportData($request, $reports));
+    }
+
+    public function exportPdf(Request $request, FunnelReportService $reports): Response
+    {
+        $data = $this->resolveReportData($request, $reports);
+
+        abort_unless($data['bot'], 404);
+
+        return Pdf::loadView('panel.reports.pdf', $data)->download('rapor.pdf');
+    }
+
+    public function exportExcel(Request $request, FunnelReportService $reports): BinaryFileResponse
+    {
+        $data = $this->resolveReportData($request, $reports);
+
+        abort_unless($data['bot'], 404);
+
+        return Excel::download(new ReportSummaryExport($data['questionFunnel']), 'rapor.xlsx');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function resolveReportData(Request $request, FunnelReportService $reports): array
+    {
         [$from, $to] = $this->resolveDateRange($request);
 
         $bot = $request->user()->client->bots()->first();
 
         if (! $bot) {
-            return view('panel.reports.index', [
+            return [
                 'bot' => null,
                 'summary' => null,
                 'questionFunnel' => collect(),
                 'answerDistributions' => collect(),
                 'from' => $from,
                 'to' => $to,
-            ]);
+            ];
         }
 
         $summary = $reports->summaryForBots([$bot->id], $from, $to);
@@ -47,13 +78,13 @@ class ReportController extends Controller
                 ->values()
             : collect();
 
-        return view('panel.reports.index', [
+        return [
             'bot' => $bot,
             'summary' => $summary,
             'questionFunnel' => $questionFunnel,
             'answerDistributions' => $answerDistributions,
             'from' => $from,
             'to' => $to,
-        ]);
+        ];
     }
 }

@@ -58,9 +58,13 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
         Route::patch('profile', [PanelProfileController::class, 'update'])->name('profile.update');
 
         Route::get('reports', [PanelReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export/pdf', [PanelReportController::class, 'exportPdf'])->name('reports.export.pdf');
+        Route::get('reports/export/excel', [PanelReportController::class, 'exportExcel'])->name('reports.export.excel');
 
         Route::get('sessions', [PanelSessionController::class, 'index'])->name('sessions.index');
+        Route::get('sessions/export/excel', [PanelSessionController::class, 'exportExcel'])->name('sessions.export.excel');
         Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
+        Route::get('sessions/{session}/export/pdf', [PanelSessionController::class, 'exportPdf'])->name('sessions.export.pdf');
         Route::get('sessions/{session}/answers/{answer}/download', [PanelSessionController::class, 'downloadAnswer'])->name('sessions.answers.download');
 
         Route::get('subscription', [PanelSubscriptionController::class, 'show'])->name('subscription.show');

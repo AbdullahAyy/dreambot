@@ -1,7 +1,17 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-lg font-semibold text-[var(--text)]">Oturumlar</h2>
-        <p class="text-xs text-[var(--muted)]">Ziyaretçi sohbet oturumlarının tamamı — soru cevapları, oluşturulan teklif ve e-posta durumu</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-semibold text-[var(--text)]">Oturumlar</h2>
+                <p class="text-xs text-[var(--muted)]">Ziyaretçi sohbet oturumlarının tamamı — soru cevapları, oluşturulan teklif ve e-posta durumu</p>
+            </div>
+            @if ($bot)
+                <a href="{{ route('panel.sessions.export.excel') }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
+                    <i data-lucide="file-spreadsheet" class="h-4 w-4"></i> Excel Olarak İndir
+                </a>
+            @endif
+        </div>
     </x-slot>
 
     @php

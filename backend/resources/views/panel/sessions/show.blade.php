@@ -5,10 +5,16 @@
                 <h2 class="text-lg font-semibold text-[var(--text)]">Oturum #{{ $session->id }}</h2>
                 <p class="text-xs text-[var(--muted)]">{{ $session->bot->name }}</p>
             </div>
-            <a href="{{ route('panel.sessions.index') }}"
-                class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
-                <i data-lucide="arrow-left" class="h-4 w-4"></i> Tüm Oturumlar
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('panel.sessions.export.pdf', $session) }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
+                    <i data-lucide="file-down" class="h-4 w-4"></i> PDF Olarak İndir
+                </a>
+                <a href="{{ route('panel.sessions.index') }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
+                    <i data-lucide="arrow-left" class="h-4 w-4"></i> Tüm Oturumlar
+                </a>
+            </div>
         </div>
     </x-slot>
 

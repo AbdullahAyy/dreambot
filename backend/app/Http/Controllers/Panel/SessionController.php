@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Exports\SessionsExport;
 use App\Http\Controllers\Controller;
 use App\Models\ChatSession;
 use App\Models\ChatSessionAnswer;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SessionController extends Controller
@@ -54,6 +58,43 @@ class SessionController extends Controller
             'flowQuestions' => $flowQuestions,
             'recipientEmail' => $recipientAnswer?->answer_value,
         ]);
+    }
+
+    /**
+     * Tek bir oturumun PDF çıktısı — show() ile aynı veriyi, panelin geri
+     * kalanından bağımsız (dompdf CSS değişkenlerini desteklemediği için
+     * sabit renklerle yazılmış) ayrı bir Blade şablonuyla render eder.
+     */
+    public function exportPdf(ChatSession $session): Response
+    {
+        $this->authorize('view', $session);
+
+        $session->load(['bot', 'offer', 'answers.question', 'flow.questions']);
+
+        $flowQuestions = $session->flow?->questions ?? collect();
+
+        $pdf = Pdf::loadView('panel.sessions.pdf', [
+            'session' => $session,
+            'flowQuestions' => $flowQuestions,
+            'answersByQuestion' => $session->answers->keyBy('question_id'),
+            'offer' => $session->offer,
+            'offerMeta' => $session->offer?->ai_raw_response ? json_decode($session->offer->ai_raw_response, true) : null,
+            'statusLabels' => ['open' => 'Devam Ediyor', 'completed' => 'Tamamlandı', 'abandoned' => 'Yarıda Bırakıldı'],
+        ]);
+
+        return $pdf->download("oturum-{$session->id}.pdf");
+    }
+
+    /**
+     * Client'ın botuna ait tüm oturumların (sayfalama olmadan) Excel çıktısı.
+     */
+    public function exportExcel(Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $bot = $request->user()->client->bots()->first();
+
+        abort_unless($bot, 404);
+
+        return Excel::download(new SessionsExport($bot), 'oturumlar.xlsx');
     }
 
     /**

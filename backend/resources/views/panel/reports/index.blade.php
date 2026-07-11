@@ -1,8 +1,22 @@
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h2 class="text-lg font-semibold text-[var(--text)]">Raporlar</h2>
-            <p class="text-xs text-[var(--muted)]">Botunuzun huni performansı ve soru bazlı detaylar</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-semibold text-[var(--text)]">Raporlar</h2>
+                <p class="text-xs text-[var(--muted)]">Botunuzun huni performansı ve soru bazlı detaylar</p>
+            </div>
+            @if ($bot)
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('panel.reports.export.pdf', request()->query()) }}"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
+                        <i data-lucide="file-down" class="h-4 w-4"></i> PDF
+                    </a>
+                    <a href="{{ route('panel.reports.export.excel', request()->query()) }}"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--page)]">
+                        <i data-lucide="file-spreadsheet" class="h-4 w-4"></i> Excel
+                    </a>
+                </div>
+            @endif
         </div>
     </x-slot>
 
