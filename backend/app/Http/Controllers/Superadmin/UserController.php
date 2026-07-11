@@ -24,7 +24,7 @@ class UserController extends Controller
         $role = $request->query('role');
 
         $users = User::query()
-            ->with(['client' => fn ($query) => $query->withCount(['bots', 'sessions'])])
+            ->with(['client' => fn ($query) => $query->withCount(['bots', 'sessions']), 'client.subscription.pricingPlan'])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(fn ($q) => $q
                     ->where('name', 'like', "%{$search}%")
