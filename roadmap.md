@@ -497,8 +497,8 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 > desenle aynı).
 
 ### Marka / Ürün Adı
-- [ ] Chat bubble'da "Powered by NV Agent" yazsın.
-- [ ] Ürün adı "NV Agent" olarak güncellensin (panel, site ayarları, vb. her yerde).
+- [x] Chat bubble'da "Powered by NV Agent" yazsın. — `WidgetPanel.jsx`'e tüm durumlarda (soru/gönderiliyor/teşekkür/hata) görünen sabit bir footer eklendi, canlıda widget CDN'ine deploy edildi.
+- [x] Ürün adı "NV Agent" olarak güncellensin (panel, site ayarları, vb. her yerde). — `APP_NAME` (.env + .env.example), `welcome.blade.php`, `IyzicoClient.php` içindeki sabit "Dreambot" referansları güncellendi; `SiteSetting.site_name` boş olduğu için `config('app.name')` fallback'i devrede — panelde `<title>NV Agent` olarak doğrulandı.
 
 ### Widget / Chat Bubble Özelleştirme
 - [ ] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font).
