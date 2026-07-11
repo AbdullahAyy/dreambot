@@ -501,7 +501,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [x] Ürün adı "NV Agent" olarak güncellensin (panel, site ayarları, vb. her yerde). — `APP_NAME` (.env + .env.example), `welcome.blade.php`, `IyzicoClient.php` içindeki sabit "Dreambot" referansları güncellendi; `SiteSetting.site_name` boş olduğu için `config('app.name')` fallback'i devrede — panelde `<title>NV Agent` olarak doğrulandı.
 
 ### Widget / Chat Bubble Özelleştirme
-- [ ] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font).
+- [x] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font). — Bot Ayarları'na "Panel Teması" (koyu/açık), "Panel Arka Plan Rengi" (opsiyonel özel renk) ve "Yazı Tipi" (7 hazır Google Font) eklendi. Widget'taki tüm hardcoded koyu tema class'ları CSS custom property'lere taşındı (`widget/src/utils/theme.js`). Bu sırada canlıda kritik bir bug bulundu ve düzeltildi: domain'i boş bir bot, gerçek ziyaretçi isteğinde (Origin header'lı) `BotOriginGuard`'da TypeError ile 500 veriyordu — artık düzgün fallback'e düşüyor.
 - [ ] Chat bubble içeriği (metinleri) kelimesi kelimesine özelleştirilebilsin.
 - [ ] Chat bubble'a özel CSS yazılabilsin (belki — kesin değil, değerlendirilecek).
 - [ ] Hazır maskotlar listesinin en sonuna, tıklanabilir dotted-border'lı bir daire eklensin. Tıklanınca bir modal açılsın; kullanıcı istediği maskotu tarif etsin, "Tamam" deyince AI otomatik bir maskot görseli üretsin, kullanıcıya göstersin; kullanıcı onaylarsa "Kullan" deyip o görseli maskot olarak seçebilsin.
