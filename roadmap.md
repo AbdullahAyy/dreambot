@@ -544,4 +544,4 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Güvenlik
 - [ ] Sitenin tamamında kapsamlı bir güvenlik denetimi yapılıp bulunan bug'lar düzeltilmeli.
-- [ ] 2FA (iki faktörlü kimlik doğrulama) eklenmeli.
+- [x] 2FA (iki faktörlü kimlik doğrulama) eklenmeli. — pragmarx/google2fa + bacon/bacon-qr-code ile TOTP tabanlı 2FA: Profilim ekranından etkinleştirme (QR + kod onayı + kurtarma kodları), giriş akışında (hem normal hem Google ile girişte) 2FA açık hesaplarda gerçek login yalnızca doğru kod/kurtarma koduyla gerçekleşiyor. Production'da (PHP 8.5) uçtan uca doğrulandı.
