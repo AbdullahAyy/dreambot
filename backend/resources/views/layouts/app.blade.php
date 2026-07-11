@@ -116,7 +116,8 @@
                     </button>
 
                     <button id="sidebar-collapse-toggle" title="Sidebar'ı daralt/genişlet" class="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:inline-flex">
-                        <i data-lucide="panel-left-close" class="h-5 w-5"></i>
+                        <i data-lucide="panel-left-close" class="sidebar-collapse-icon-close h-5 w-5"></i>
+                        <i data-lucide="panel-left-open" class="sidebar-collapse-icon-open hidden h-5 w-5"></i>
                     </button>
 
                     @if ($ownBot)
@@ -262,11 +263,18 @@
             // tutulur, <head>'deki FOUC script'i sonraki sayfa yüklemelerinde
             // zıplama olmadan aynı hali önceden uygular.
             const collapseToggle = document.getElementById('sidebar-collapse-toggle');
-            const collapseIcon = collapseToggle?.querySelector('i');
+            // lucide.createIcons() yukarıda çağrıldığı an <i data-lucide> etiketlerini
+            // <svg>'ye çeviriyor (orijinal <i> DOM'dan siliniyor) — bu yüzden
+            // ikonu tek bir <i>'nin data-lucide özniteliğini değiştirip yeniden
+            // createIcons() çağırarak "değiştirmeye" çalışmak işe yaramıyordu
+            // (querySelector('i') zaten hep null dönüyordu, sidebar genişliği
+            // değişiyordu ama ikon hiç değişmediği için buton "çalışmıyor" gibi
+            // görünüyordu). Bunun yerine iki ayrı ikon konup class ile gizlenip
+            // gösteriliyor — lucide dönüşümünden sonra bile class'lar üzerinde kalıyor.
             function applyCollapsed(collapsed) {
                 sidebar.classList.toggle('sidebar-collapsed', collapsed);
-                collapseIcon?.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
-                lucide.createIcons();
+                collapseToggle?.querySelector('.sidebar-collapse-icon-close')?.classList.toggle('hidden', collapsed);
+                collapseToggle?.querySelector('.sidebar-collapse-icon-open')?.classList.toggle('hidden', !collapsed);
             }
             applyCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
             collapseToggle?.addEventListener('click', () => {

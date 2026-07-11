@@ -112,8 +112,8 @@ body {
     #sidebar.sidebar-collapsed #sidebar-profile-btn,
     html.sidebar-collapsed-init #sidebar #sidebar-profile-btn {
         justify-content: center;
-        padding-left: 0;
-        padding-right: 0;
+        padding: 0.5rem;
+        background-color: transparent;
     }
 
     /* Daraltılmışken profil dropdown'u `inset-x-4` ile sidebar genişliğine
