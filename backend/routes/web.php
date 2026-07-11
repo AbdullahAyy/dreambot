@@ -10,6 +10,7 @@ use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
@@ -46,6 +47,14 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::post('/profile/two-factor', [TwoFactorAuthenticationController::class, 'enable'])->name('two-factor.enable');
+    Route::get('/profile/two-factor/setup', [TwoFactorAuthenticationController::class, 'setup'])->name('two-factor.setup');
+    Route::post('/profile/two-factor/confirm', [TwoFactorAuthenticationController::class, 'confirm'])->name('two-factor.confirm');
+    Route::get('/profile/two-factor/recovery-codes', [TwoFactorAuthenticationController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+    Route::post('/profile/two-factor/recovery-codes', [TwoFactorAuthenticationController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery-codes.regenerate');
+
+    Route::middleware('password.confirm')->delete('/profile/two-factor', [TwoFactorAuthenticationController::class, 'disable'])->name('two-factor.disable');
 });
 
 Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])

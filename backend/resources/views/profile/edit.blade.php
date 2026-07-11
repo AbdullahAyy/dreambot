@@ -18,6 +18,10 @@
             @include('profile.partials.update-password-form')
         </section>
 
+        <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+            @include('profile.partials.two-factor-form')
+        </section>
+
         <section class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
             @include('profile.partials.delete-user-form')
         </section>

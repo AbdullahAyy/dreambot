@@ -77,6 +77,16 @@ class GoogleAuthController extends Controller
                 }
             }
 
+            // 2FA açık olan bir hesap Google ile giriş yaparken de aynı
+            // doğrulama adımından geçmeli — bkz. AuthenticatedSessionController::store()'daki
+            // aynı desen (Auth::login henüz çağrılmadı, session'a sadece
+            // user id konup 2FA challenge'a yönlendiriliyor).
+            if ($user->hasTwoFactorEnabled()) {
+                session(['two_factor.user_id' => $user->id, 'two_factor.remember' => false]);
+
+                return redirect()->route('two-factor.challenge');
+            }
+
             Auth::login($user);
 
             return redirect()->intended(route('dashboard', absolute: false));
