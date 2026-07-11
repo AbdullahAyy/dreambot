@@ -67,9 +67,6 @@
                             <p class="text-xs text-[var(--muted)]">{{ Auth::user()->isSuperadmin() ? 'Süperadmin Paneli' : 'Kullanıcı Paneli' }}</p>
                         </div>
                     </a>
-                    <button id="sidebar-collapse-toggle" title="Sidebar'ı daralt/genişlet" class="ml-auto hidden shrink-0 rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:inline-flex">
-                        <i data-lucide="panel-left-close" class="h-5 w-5"></i>
-                    </button>
                     <button id="sidebar-close" class="ml-auto rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:hidden">
                         <i data-lucide="x" class="h-5 w-5"></i>
                     </button>
@@ -116,6 +113,10 @@
                 <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-[var(--border-subtle)] bg-[var(--card)]/80 px-4 backdrop-blur sm:px-6">
                     <button id="sidebar-open" class="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:hidden">
                         <i data-lucide="menu" class="h-5 w-5"></i>
+                    </button>
+
+                    <button id="sidebar-collapse-toggle" title="Sidebar'ı daralt/genişlet" class="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:inline-flex">
+                        <i data-lucide="panel-left-close" class="h-5 w-5"></i>
                     </button>
 
                     @if ($ownBot)
