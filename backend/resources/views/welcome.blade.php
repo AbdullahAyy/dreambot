@@ -538,49 +538,38 @@
                 </div>
 
                 <div class="mx-auto mt-12 grid max-w-5xl gap-6 lg:grid-cols-3">
-                    <!-- Starter -->
-                    <div class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)] p-7">
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--muted)]">Başlangıç</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">Ücretsiz</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Tek site denemesi için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> 1 aktif bot</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Ayda 50 teklife kadar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Temel soru akışı</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> E-posta desteği</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--card2)]/70">Ücretsiz Başla</a>
-                    </div>
-
-                    <!-- Agency (highlighted) -->
-                    <div class="relative flex flex-col rounded-2xl border-2 border-brand-500 bg-[var(--card)] p-7 shadow-xl shadow-brand-900/40">
-                        <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand-500 px-3.5 py-1 text-xs font-semibold text-white shadow-sm shadow-brand-500/30">En Popüler</span>
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--accent-strong)]">Ajans</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">₺990</span><span class="text-sm font-medium text-[var(--muted)]">/ay</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Büyüyen ajanslar için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> 5 aktif bota kadar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Sınırsız teklif</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Özel soru akışı editörü</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Gelişmiş huni raporları</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Öncelikli destek</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:bg-brand-600">Demo Talep Edin</a>
-                    </div>
-
-                    <!-- Enterprise -->
-                    <div class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)] p-7">
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--muted)]">Kurumsal</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">Bize Ulaşın</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Büyük ajans ve markalar için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Ajans planındaki her şey</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Sınırsız bot</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Özel entegrasyonlar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> SLA garantisi &amp; özel hesap yöneticisi</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--card2)]/70">Bize Ulaşın</a>
-                    </div>
+                    @php
+                        $middleIndex = (int) floor((count($plans) - 1) / 2);
+                    @endphp
+                    @foreach ($plans as $index => $plan)
+                        @php
+                            $isHighlighted = count($plans) > 1 && $index === $middleIndex;
+                            $isFree = (float) $plan->monthly_price <= 0;
+                        @endphp
+                        <div class="relative flex flex-col rounded-2xl {{ $isHighlighted ? 'border-2 border-brand-500 shadow-xl shadow-brand-900/40' : 'border border-[var(--border-subtle)]' }} bg-[var(--card)] p-7">
+                            @if ($isHighlighted)
+                                <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand-500 px-3.5 py-1 text-xs font-semibold text-white shadow-sm shadow-brand-500/30">En Popüler</span>
+                            @endif
+                            <h3 class="text-sm font-semibold uppercase tracking-wider {{ $isHighlighted ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]' }}">{{ $plan->name }}</h3>
+                            <p class="mt-3 flex items-baseline gap-1">
+                                @if ($isFree)
+                                    <span class="text-4xl font-extrabold text-[var(--text)]">Ücretsiz</span>
+                                @else
+                                    <span class="text-4xl font-extrabold text-[var(--text)]">₺{{ number_format((float) $plan->monthly_price, 0, ',', '.') }}</span>
+                                    <span class="text-sm font-medium text-[var(--muted)]">/ay</span>
+                                @endif
+                            </p>
+                            <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
+                                @foreach ($plan->features ?? [] as $feature)
+                                    <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> {{ $feature }}</li>
+                                @endforeach
+                            </ul>
+                            <a href="{{ Route::has('register') ? route('register') : '#iletisim' }}"
+                                class="mt-8 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition {{ $isHighlighted ? 'bg-brand-500 text-white shadow-sm shadow-brand-500/30 hover:bg-brand-600' : 'border border-[var(--border-subtle)] bg-[var(--card2)] text-[var(--text)] hover:bg-[var(--card2)]/70' }}">
+                                {{ $isFree ? 'Ücretsiz Başla' : 'Şimdi Başla' }}
+                            </a>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </section>

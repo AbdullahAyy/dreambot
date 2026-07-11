@@ -25,7 +25,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', [
+        'plans' => \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get(),
+    ]);
 });
 
 Route::get('/dashboard', function () {
