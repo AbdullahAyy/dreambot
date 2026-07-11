@@ -14,6 +14,8 @@ class BotController extends Controller
 {
     private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: soru akışında en az bir soru ve bunlardan biri e-posta tipinde olmalı.';
 
+    private const SUBSCRIPTION_INACTIVE_MESSAGE = 'Bot aktif edilemiyor: aboneliğiniz aktif değil. Botu tekrar aktif edebilmek için önce abonelik durumunuzu düzeltin.';
+
     /**
      * Bot ayarları: kullanıcı kendi bot'una, superadmin her bot'a erişebilir
      * — yetki BotPolicy üzerinden kontrol edilir.
@@ -68,6 +70,10 @@ class BotController extends Controller
             return back()->withErrors(['is_active' => self::NOT_READY_MESSAGE])->withInput();
         }
 
+        if ($activating && ! $bot->client->subscription?->isActive()) {
+            return back()->withErrors(['is_active' => self::SUBSCRIPTION_INACTIVE_MESSAGE])->withInput();
+        }
+
         $bot->update($validated);
 
         return redirect()->route('bots.edit', $bot)->with('status', 'Bot ayarları güncellendi.');
@@ -85,6 +91,10 @@ class BotController extends Controller
 
         if ($activating && ! $bot->isReadyForActivation()) {
             return response()->json(['message' => self::NOT_READY_MESSAGE], 422);
+        }
+
+        if ($activating && ! $bot->client->subscription?->isActive()) {
+            return response()->json(['message' => self::SUBSCRIPTION_INACTIVE_MESSAGE], 422);
         }
 
         $bot->update(['is_active' => $activating]);
