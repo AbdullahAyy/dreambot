@@ -517,7 +517,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Abonelik
 - [x] Abonelik ekranında geçmiş ödemeler (subscription_payments) listelensin. — `SubscriptionController::show()` artık ödeme kayıtlarını (en yeniden eskiye) view'e geçiriyor; Abonelik ekranına "Ödeme Yöntemi" ile "Plan Değişikliği" arasında tutar/tarih/durum (başarılı-başarısız + başarısızlık nedeni) gösteren bir liste eklendi.
-- [ ] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin.
+- [x] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin. — `Subscription::isActive()` eklendi (yalnızca active/trialing aktif sayılır); model event'i status past_due/canceled'a düştüğünde client'ın tüm botlarını otomatik pasife çekiyor; `BotController::update()`/`toggleActive()` artık aktivasyon anında aboneliğin aktif olduğunu da kontrol ediyor.
 
 ### UI/UX
 - [ ] Dark mod'da bot durumu (aktif/pasif göstergesi) ile yan yana duran başka bir öğe var, ikisi karışabiliyor — bu alanda bir görsel iyileştirme yapılmalı.
