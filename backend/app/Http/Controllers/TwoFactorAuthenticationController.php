@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\TwoFactorAuthenticationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 
 /**
@@ -57,11 +58,24 @@ class TwoFactorAuthenticationController extends Controller
 
         abort_unless($user->two_factor_secret, 404);
 
+        // Giriş sırasındaki 2FA challenge'daki (Auth\TwoFactorChallengeController)
+        // ile aynı 5/dk sınır — bu uç nokta da 6 haneli bir TOTP kodunu
+        // doğruladığından aynı brute-force riskine açık.
+        $throttleKey = 'two-factor-confirm:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return back()->withErrors(['code' => 'Çok fazla deneme yapıldı, birazdan tekrar deneyin.']);
+        }
+
         $validated = $request->validate(['code' => ['required', 'string']]);
 
         if (! $service->verify($user->two_factor_secret, $validated['code'])) {
+            RateLimiter::hit($throttleKey);
+
             return back()->withErrors(['code' => 'Girilen kod hatalı, lütfen tekrar deneyin.']);
         }
+
+        RateLimiter::clear($throttleKey);
 
         $recoveryCodes = $service->generateRecoveryCodes();
 

@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +32,7 @@ class GoogleAuthController extends Controller
      * için (bkz. RegisteredUserController) burada da doğrudan alan ataması
      * kullanılıyor, hiçbir zaman mass-assignment değil.
      */
-    public function callback(): RedirectResponse
+    public function callback(Request $request): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -87,6 +88,7 @@ class GoogleAuthController extends Controller
                 return redirect()->route('two-factor.challenge');
             }
 
+            $request->session()->regenerate();
             Auth::login($user);
 
             return redirect()->intended(route('dashboard', absolute: false));
@@ -131,6 +133,7 @@ class GoogleAuthController extends Controller
 
         event(new Registered($user));
 
+        $request->session()->regenerate();
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));
