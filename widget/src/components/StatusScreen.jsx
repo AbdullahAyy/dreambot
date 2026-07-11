@@ -9,9 +9,9 @@ export default function StatusScreen({ variant, themeColor, strings }) {
 
   if (variant === 'starting') {
     return (
-      <div className="flex flex-1 items-center justify-center bg-gradient-to-b from-[#14151f] to-[#0f1018]">
+      <div className="flex flex-1 items-center justify-center bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)]">
         <div
-          className="h-7 w-7 animate-spin rounded-full border-[3px] border-white/10"
+          className="h-7 w-7 animate-spin rounded-full border-[3px] border-[var(--w-border)]"
           style={{ borderTopColor: color }}
         />
       </div>
@@ -20,8 +20,8 @@ export default function StatusScreen({ variant, themeColor, strings }) {
 
   if (variant === 'empty') {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#14151f] to-[#0f1018] px-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/8 text-slate-400">
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)] px-6 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--w-surface)] text-[var(--w-text-muted)]">
           <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
             <path
               d="M8 10h8M8 14h5M21 12c0 4.97-4.03 9-9 9-1.4 0-2.73-.32-3.9-.9L3 21l1.05-3.87A8.96 8.96 0 013 12c0-4.97 4.03-9 9-9s9 4.03 9 9z"
@@ -32,13 +32,13 @@ export default function StatusScreen({ variant, themeColor, strings }) {
             />
           </svg>
         </div>
-        <p className="text-sm text-slate-400">{strings.empty_flow}</p>
+        <p className="text-sm text-[var(--w-text-muted)]">{strings.empty_flow}</p>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#14151f] to-[#0f1018] px-6 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)] px-6 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/10 text-rose-400">
         <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6">
           <path
@@ -50,7 +50,7 @@ export default function StatusScreen({ variant, themeColor, strings }) {
           />
         </svg>
       </div>
-      <p className="text-sm text-slate-400">
+      <p className="text-sm text-[var(--w-text-muted)]">
         {strings.error_generic}
       </p>
     </div>

@@ -1,5 +1,22 @@
 @import 'tailwindcss';
 
+/* Bot'a bağlı özel tema henüz bilinmeden (ör. App.jsx'teki bot-key'siz
+   hata ekranı) render edilen her şeyin kırık görünmemesi için varsayılan
+   (koyu) palet — WidgetPanel bot verisi geldiğinde bunları kendi kök
+   elemanında ezer (bkz. utils/theme.js). */
+:root {
+  --w-bg: #14151f;
+  --w-bg2: #0f1018;
+  --w-surface: rgba(255, 255, 255, 0.05);
+  --w-surface-hover: rgba(255, 255, 255, 0.08);
+  --w-border: rgba(255, 255, 255, 0.1);
+  --w-border-strong: rgba(255, 255, 255, 0.22);
+  --w-text: #f1f5f9;
+  --w-text-secondary: #e2e8f0;
+  --w-text-muted: #94a3b8;
+  --w-text-faint: #64748b;
+}
+
 html,
 body,
 #root {

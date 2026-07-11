@@ -13,14 +13,14 @@ export default function ProgressBar({ current, total, themeColor, strings, local
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <p className="text-xs font-medium text-slate-400">
+        <p className="text-xs font-medium text-[var(--w-text-muted)]">
           {formatTemplate(strings.question_progress, { current, total })}
         </p>
         <p className="text-xs font-semibold" style={{ color }}>
           {percentLabel}
         </p>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--w-surface)]">
         <div
           className="h-full rounded-full transition-all duration-300 ease-out"
           style={{

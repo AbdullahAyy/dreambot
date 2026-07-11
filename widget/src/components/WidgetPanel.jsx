@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import EmailInput from './questions/EmailInput'
 import MultiChoice from './questions/MultiChoice'
 import SingleChoice from './questions/SingleChoice'
@@ -6,19 +7,30 @@ import ProgressBar from './ProgressBar'
 import StatusScreen from './StatusScreen'
 import ThanksScreen from './ThanksScreen'
 import { DEFAULT_THEME_COLOR, shade } from '../utils/color'
+import { resolveWidgetVars } from '../utils/theme'
+import { loadGoogleFont, resolveFontFamily } from '../utils/fonts'
 
 /**
  * Açık durum: header (maskot + bot adı + kapat), ilerleme çubuğu ve soru
  * kartı (Görev 3.2). İçerik, durum makinesine (useWidgetSession) göre değişir.
+ * Renk paleti (açık/koyu tema + özel arka plan) ve font, bot ayarlarına göre
+ * CSS custom property'ler üzerinden bu kök elemanda uygulanır — alt
+ * component'lerin hiçbiri kendi rengini bilmez, `var(--w-*)` üzerinden miras alır.
  */
 export default function WidgetPanel({ status, bot, question, progress, onAnswer, onClose, strings, locale }) {
   const color = bot?.theme_color || DEFAULT_THEME_COLOR
   const disabled = status === 'submitting'
+  const widgetVars = resolveWidgetVars(bot)
+  const fontFamily = resolveFontFamily(bot?.widget_font)
+
+  useEffect(() => {
+    loadGoogleFont(bot?.widget_font)
+  }, [bot?.widget_font])
 
   return (
     <div
-      className="widget-animate-in flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[#14151f] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.5)]"
-      style={{ '--accent': color }}
+      className="widget-animate-in flex h-full w-full flex-col overflow-hidden rounded-3xl bg-[var(--w-bg)] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.5)]"
+      style={{ '--accent': color, ...widgetVars, fontFamily }}
     >
       <div
         className="relative flex items-center gap-3 overflow-hidden px-4 py-4"
@@ -67,13 +79,13 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
 
       {status === 'question' || status === 'submitting' ? (
         <div
-          className="widget-scroll flex flex-1 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[#14151f] to-[#0f1018] p-4"
+          className="widget-scroll flex flex-1 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)] p-4"
           style={{ '--accent': color }}
         >
           <ProgressBar current={progress.current} total={progress.total} themeColor={color} strings={strings} locale={locale} />
 
-          <div className="rounded-2xl rounded-tl-sm border border-white/8 bg-white/5 p-3.5">
-            <p className="text-sm font-medium leading-relaxed text-slate-100">
+          <div className="rounded-2xl rounded-tl-sm border border-[var(--w-border)] bg-[var(--w-surface)] p-3.5">
+            <p className="text-sm font-medium leading-relaxed text-[var(--w-text)]">
               {question?.question_text}
             </p>
           </div>
@@ -111,8 +123,8 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
         <StatusScreen variant={status} themeColor={color} strings={strings} />
       )}
 
-      <div className="shrink-0 border-t border-white/8 bg-[#14151f] py-2 text-center text-[10px] tracking-wide text-slate-500">
-        Powered by <span className="font-semibold text-slate-400">NV Agent</span>
+      <div className="shrink-0 border-t border-[var(--w-border)] bg-[var(--w-bg)] py-2 text-center text-[10px] tracking-wide text-[var(--w-text-faint)]">
+        Powered by <span className="font-semibold text-[var(--w-text-muted)]">NV Agent</span>
       </div>
     </div>
   )

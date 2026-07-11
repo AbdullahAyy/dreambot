@@ -27,6 +27,9 @@ class BotController extends Controller
         return response()->json([
             'name' => $bot->name,
             'theme_color' => $bot->theme_color,
+            'widget_theme' => $bot->widget_theme,
+            'widget_bg_color' => $bot->widget_bg_color,
+            'widget_font' => $bot->widget_font,
             'welcome_message' => $bot->welcome_message,
             'mascot_image_url' => $bot->mascot_image_url,
             'position' => $bot->position,

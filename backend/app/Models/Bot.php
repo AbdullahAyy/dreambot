@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 // üzerinden (client->bots()->create()) set edilir, mass-assignment ile değil.
 #[Fillable([
     'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
+    'widget_theme', 'widget_bg_color', 'widget_font',
     'offer_template', 'offer_heading', 'offer_intro', 'offer_closing', 'offer_accent_color', 'offer_cta_label', 'offer_cta_url', 'offer_show_mascot', 'offer_custom_html',
 ])]
 class Bot extends Model
@@ -40,6 +41,22 @@ class Bot extends Model
      * @var list<string>
      */
     public const POSITIONS = ['bottom-right', 'bottom-left'];
+
+    /**
+     * Widget panelinin açık/koyu tema seçenekleri — bkz. widget/src/utils/theme.js
+     * (aynı anahtarlarla senkron tutulmalı).
+     *
+     * @var list<string>
+     */
+    public const WIDGET_THEMES = ['dark', 'light'];
+
+    /**
+     * Widget'ta seçilebilecek hazır fontlar — bkz. widget/src/utils/fonts.js
+     * (aynı anahtarlarla senkron tutulmalı).
+     *
+     * @var list<string>
+     */
+    public const WIDGET_FONTS = ['system', 'inter', 'poppins', 'roboto', 'nunito', 'montserrat', 'plus-jakarta'];
 
     /**
      * Teklif Mektubu ekranında seçilebilecek şablonlar — ilk üçü hazır
