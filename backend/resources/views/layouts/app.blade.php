@@ -273,6 +273,13 @@
             // gösteriliyor — lucide dönüşümünden sonra bile class'lar üzerinde kalıyor.
             function applyCollapsed(collapsed) {
                 sidebar.classList.toggle('sidebar-collapsed', collapsed);
+                // <head>'deki FOUC script'i sadece İLK render'dan önce bu class'ı
+                // ekliyor, hiç kaldırmıyor — genişletme tıklamasında bu class
+                // <html>'de takılı kalırsa CSS'teki `html.sidebar-collapsed-init
+                // #sidebar` seçicisi hâlâ eşleşip sidebar'ı daralmış göstermeye
+                // devam ediyordu (butonun "tutarsız çalışması"nın kök nedeni).
+                // Burada da senkron tutuluyor.
+                document.documentElement.classList.toggle('sidebar-collapsed-init', collapsed);
                 collapseToggle?.querySelector('.sidebar-collapse-icon-close')?.classList.toggle('hidden', collapsed);
                 collapseToggle?.querySelector('.sidebar-collapse-icon-open')?.classList.toggle('hidden', !collapsed);
             }
