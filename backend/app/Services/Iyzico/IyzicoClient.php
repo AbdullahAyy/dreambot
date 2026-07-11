@@ -184,7 +184,7 @@ class IyzicoClient
         $buyer->setId((string) $client->id);
         $buyer->setName($user?->name ?? $client->company_name);
         $buyer->setSurname($client->company_name);
-        $buyer->setEmail($user?->email ?? 'billing@dreambot.app');
+        $buyer->setEmail($user?->email ?? 'billing@nvagent.app');
         $buyer->setGsmNumber('+905000000000');
         $buyer->setIdentityNumber('11111111111');
         $buyer->setRegistrationAddress($client->company_name);
@@ -214,7 +214,7 @@ class IyzicoClient
 
         $item = new BasketItem();
         $item->setId('plan-'.$plan->id);
-        $item->setName("Dreambot Abonelik — {$plan->name} ({$periodLabel})");
+        $item->setName("NV Agent Abonelik — {$plan->name} ({$periodLabel})");
         $item->setCategory1('SaaS');
         $item->setItemType(BasketItemType::VIRTUAL);
         $item->setPrice($this->formatPrice($amount));

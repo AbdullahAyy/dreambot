@@ -110,6 +110,10 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
       ) : (
         <StatusScreen variant={status} themeColor={color} strings={strings} />
       )}
+
+      <div className="shrink-0 border-t border-white/8 bg-[#14151f] py-2 text-center text-[10px] tracking-wide text-slate-500">
+        Powered by <span className="font-semibold text-slate-400">NV Agent</span>
+      </div>
     </div>
   )
 }
