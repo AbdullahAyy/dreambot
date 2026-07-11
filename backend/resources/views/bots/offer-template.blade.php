@@ -117,29 +117,46 @@
                             :class="template === '{{ $value }}' ? 'border-brand-500 bg-brand-500/5' : 'border-[var(--border-subtle)] hover:border-brand-500/40'">
                             <input type="radio" name="offer_template" value="{{ $value }}" x-model="template" class="sr-only" @change="refreshPreview()">
 
-                            @if (isset($templatePreviews[$value]))
-                                {{-- transform iframe'in KENDİSİNE değil, onu saran sabit boyutlu bir
-                                     div'e uygulanıyor — doğrudan <iframe>'e scale() vermek bazı
-                                     tarayıcılarda içeriği hiç render etmeyip ince bir çizgiye
-                                     indirgeyen bilinen bir render hatasına yol açıyor. --}}
-                                <div class="relative h-28 w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-white">
-                                    <div style="width:600px; height:900px; transform:scale(.187); transform-origin:top left;">
-                                        <iframe srcdoc="{{ $templatePreviews[$value] }}" tabindex="-1" sandbox=""
-                                            class="pointer-events-none block border-0"
-                                            style="width:600px; height:900px;"></iframe>
-                                    </div>
-                                </div>
-                            @else
-                                <div class="flex h-28 w-full items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--page)] text-[var(--muted)]">
-                                    <i data-lucide="code-2" class="h-6 w-6"></i>
-                                </div>
-                            @endif
-
-                            <span class="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                            <span class="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
                                 <i data-lucide="{{ $value === 'custom' ? 'code-2' : 'mail' }}" class="h-4 w-4" :class="template === '{{ $value }}' ? 'text-brand-500' : 'text-[var(--muted)]'"></i>
                                 {{ $meta['label'] }}
                             </span>
                             <span class="mt-1 block text-xs text-[var(--muted)]">{{ $meta['desc'] }}</span>
+
+                            @if (isset($templatePreviews[$value]))
+                                {{-- transform iframe'in KENDİSİNE değil, onu saran sabit boyutlu bir
+                                     div'e uygulanıyor — doğrudan <iframe>'e scale() vermek bazı
+                                     tarayıcılarda içeriği hiç render etmeyip ince bir çizgiye
+                                     indirgeyen bilinen bir render hatasına yol açıyor.
+                                     Ölçek de artık sabit değil: iframe yüklendiğinde gerçek
+                                     içerik yüksekliği (`scrollHeight`) okunup kutuyu tam
+                                     dolduracak şekilde hesaplanıyor — sabit bir varsayım
+                                     (900px) şablonlar arasında büyük boşluklara yol açıyordu.
+                                     Bunun için sandbox'a `allow-same-origin` eklendi (script
+                                     yine çalışmıyor, sadece parent'ın DOM'u ölçmesine izin
+                                     veriyor). --}}
+                                <div class="relative mt-3 h-28 w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-white"
+                                    x-data="{ scale: 1 }"
+                                    x-init="$nextTick(() => {
+                                        $refs.frame.addEventListener('load', () => {
+                                            try {
+                                                const h = Math.max($refs.frame.contentDocument.body.scrollHeight, 50);
+                                                scale = $el.clientHeight / h;
+                                                $refs.inner.style.height = h + 'px';
+                                            } catch (e) {}
+                                        });
+                                    })">
+                                    <div x-ref="inner" style="width:600px; transform-origin:top left;" :style="{ transform: `scale(${scale})` }">
+                                        <iframe x-ref="frame" srcdoc="{{ $templatePreviews[$value] }}" tabindex="-1" sandbox="allow-same-origin"
+                                            class="pointer-events-none block border-0"
+                                            style="width:600px;"></iframe>
+                                    </div>
+                                </div>
+                            @else
+                                <div class="mt-3 flex h-28 w-full items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--page)] text-[var(--muted)]">
+                                    <i data-lucide="code-2" class="h-6 w-6"></i>
+                                </div>
+                            @endif
                         </label>
                     @endforeach
                 </div>
