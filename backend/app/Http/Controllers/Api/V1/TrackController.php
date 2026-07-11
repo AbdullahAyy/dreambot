@@ -14,6 +14,14 @@ use Illuminate\Http\Response;
  */
 class TrackController extends Controller
 {
+    /**
+     * embed.js'teki sessionStorage bayrağı (aynı sekme/oturum içindeki
+     * tekrar sayımı engeller) atlanırsa/temizlenirse diye ikinci bir
+     * savunma katmanı: aynı ziyaretçi (visitor_hash) aynı bot için bu
+     * pencere içinde zaten kayıtlıysa yeni bir satır açılmaz.
+     */
+    private const DEDUP_WINDOW_MINUTES = 30;
+
     public function store(Request $request): Response
     {
         /** @var Bot $bot */
@@ -21,12 +29,25 @@ class TrackController extends Controller
 
         $validated = $request->validate([
             'page_url' => ['required', 'string', 'max:2048'],
+            'visitor_hash' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (! empty($validated['visitor_hash'])) {
+            $recentlyTracked = SiteVisit::where('bot_id', $bot->id)
+                ->where('visitor_hash', $validated['visitor_hash'])
+                ->where('visited_at', '>=', now()->subMinutes(self::DEDUP_WINDOW_MINUTES))
+                ->exists();
+
+            if ($recentlyTracked) {
+                return response()->noContent();
+            }
+        }
 
         SiteVisit::create([
             'bot_id' => $bot->id,
             'page_url' => $validated['page_url'],
             'visited_at' => now(),
+            'visitor_hash' => $validated['visitor_hash'] ?? null,
         ]);
 
         return response()->noContent();
