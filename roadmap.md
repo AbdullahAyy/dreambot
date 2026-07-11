@@ -524,7 +524,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [ ] Sidebar'ı daraltabileceğimiz bir buton eklensin (navigasyonun en soluna).
 
 ### Superadmin
-- [ ] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı.
+- [x] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı. — `bots.banned_at` eklendi; superadmin pasife çekince dolduruluyor, kullanıcı bu doluyken botu tekrar aktif edemiyor (422/form hatası), yalnızca superadmin aktif ederken temizleniyor. Kullanıcının kendi pasife aldığı botlarda bu alan hiç dolmuyor.
 - [ ] Superadmin "Kullanıcılar" tablosunda, kullanıcının aktif paketi de bir kolon olarak gösterilsin.
 - [ ] "Planlar" ekranında plan oluştururken, o planın hangi özelliklere/yetkilere erişebildiği toggle'lanabilsin (örn. Başlangıç paketinde "Özel Teklif Mektubu Oluşturma" özelliği kapalı olabilsin gibi bir özellik/yetki matrisi).
 
