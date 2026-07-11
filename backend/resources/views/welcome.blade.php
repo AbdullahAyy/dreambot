@@ -52,14 +52,31 @@
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
     <style>
+        {{-- Landing sayfası eskiden hep sabit koyu temaydı; artık --page/--card
+             vb. değişkenlerin varsayılanı (light) burada, koyu değerler ise
+             sistem/tarayıcı tercihine göre (prefers-color-scheme) otomatik
+             devreye giriyor — panel içindeki manuel tema toggle'ından
+             (localStorage 'theme') kasıtlı olarak bağımsız, bkz. guest.blade.php'deki
+             aynı yaklaşım. --}}
         :root {
-            --page: #0f1018;
-            --card: #14151f;
-            --card2: #1a1b28;
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --border-subtle: rgba(255, 255, 255, 0.07);
-            --accent-strong: #bfadff;
+            --page: #f8fafc;
+            --card: #ffffff;
+            --card2: #f1f5f9;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border-subtle: rgba(15, 23, 42, 0.08);
+            --accent-strong: #5935d1;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0f1018;
+                --card: #14151f;
+                --card2: #1a1b28;
+                --text: #f1f5f9;
+                --muted: #94a3b8;
+                --border-subtle: rgba(255, 255, 255, 0.07);
+                --accent-strong: #bfadff;
+            }
         }
         body { font-family: 'Nunito', sans-serif; }
         h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
@@ -702,6 +719,10 @@
                 <div class="flex items-center gap-4 text-xs text-[var(--muted)]">
                     @if (Route::has('login'))
                         <a href="{{ route('login') }}" class="hover:text-[var(--text)]">Giriş Yap</a>
+                    @endif
+                    @if (Route::has('register'))
+                        <span aria-hidden="true">•</span>
+                        <a href="{{ route('register') }}" class="hover:text-[var(--text)]">Kayıt Ol</a>
                     @endif
                 </div>
             </div>

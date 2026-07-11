@@ -16,6 +16,19 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=nunito:300,400,500,600,700|syne:600,700,800&display=swap" rel="stylesheet" />
 
+        <script>
+            // Login/register ekranları panel içindeki manuel tema tercihinden
+            // (localStorage 'theme') kasıtlı olarak BAĞIMSIZ — burada sadece
+            // ziyaretçinin sistem/tarayıcı tercihine (prefers-color-scheme)
+            // otomatik uyum sağlanır, oturum açmamış bir ziyaretçinin panelde
+            // seçtiği bir tercih zaten yoktur.
+            (function () {
+                if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.classList.add('dark');
+                }
+            })();
+        </script>
+
         <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
         <!-- Scripts -->
