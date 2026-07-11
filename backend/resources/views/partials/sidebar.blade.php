@@ -44,7 +44,7 @@
 <nav class="flex-1 overflow-y-auto px-4 py-6 space-y-6">
     @foreach ($menuGroups as $group)
         <div>
-            <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{{ $group['title'] }}</p>
+            <p class="sidebar-label px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">{{ $group['title'] }}</p>
             <ul class="space-y-1">
                 @foreach ($group['items'] as $item)
                     @php
@@ -52,9 +52,9 @@
                         $url = route($item['route'], $item['params'] ?? []);
                     @endphp
                     <li>
-                        <a href="{{ $url }}" class="nav-link{{ $isActive ? ' active' : '' }} flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium">
-                            <i data-lucide="{{ $item['icon'] }}" class="h-[18px] w-[18px]"></i>
-                            <span>{{ $item['label'] }}</span>
+                        <a href="{{ $url }}" title="{{ $item['label'] }}" class="nav-link{{ $isActive ? ' active' : '' }} flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium">
+                            <i data-lucide="{{ $item['icon'] }}" class="h-[18px] w-[18px] shrink-0"></i>
+                            <span class="sidebar-label">{{ $item['label'] }}</span>
                         </a>
                     </li>
                 @endforeach

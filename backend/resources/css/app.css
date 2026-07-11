@@ -84,3 +84,39 @@ body {
     border-radius: 2px;
     background-color: #7c5cfc;
 }
+
+/* Sidebar daraltma — sadece masaüstünde (lg+) uygulanır, mobilde sidebar
+   zaten tam genişlikte off-canvas açılıp kapandığı için collapse hiç
+   devreye girmiyor. FOUC önlemi app.blade.php'deki <head> script'inde. */
+@media (min-width: 1024px) {
+    #sidebar.sidebar-collapsed,
+    html.sidebar-collapsed-init #sidebar {
+        width: 5rem;
+    }
+    #sidebar.sidebar-collapsed .sidebar-header,
+    html.sidebar-collapsed-init #sidebar .sidebar-header {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+    #sidebar.sidebar-collapsed .sidebar-header #sidebar-collapse-toggle,
+    html.sidebar-collapsed-init #sidebar .sidebar-header #sidebar-collapse-toggle {
+        margin-left: 0;
+    }
+    #sidebar.sidebar-collapsed .sidebar-label,
+    html.sidebar-collapsed-init #sidebar .sidebar-label {
+        display: none;
+    }
+    #sidebar.sidebar-collapsed .nav-link,
+    html.sidebar-collapsed-init #sidebar .nav-link {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+    #sidebar.sidebar-collapsed #sidebar-profile-btn,
+    html.sidebar-collapsed-init #sidebar #sidebar-profile-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
