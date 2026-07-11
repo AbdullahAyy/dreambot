@@ -16,6 +16,8 @@ class BotController extends Controller
 
     private const SUBSCRIPTION_INACTIVE_MESSAGE = 'Bot aktif edilemiyor: aboneliğiniz aktif değil. Botu tekrar aktif edebilmek için önce abonelik durumunuzu düzeltin.';
 
+    private const BANNED_MESSAGE = 'Bu bot yönetici tarafından pasife alındı. Tekrar aktif edilmesi için bizimle iletişime geçin.';
+
     /**
      * Bot ayarları: kullanıcı kendi bot'una, superadmin her bot'a erişebilir
      * — yetki BotPolicy üzerinden kontrol edilir.
@@ -65,6 +67,12 @@ class BotController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
         $activating = $validated['is_active'] && ! $bot->is_active;
+        $deactivating = ! $validated['is_active'] && $bot->is_active;
+        $isSuperadmin = $request->user()->isSuperadmin();
+
+        if ($activating && $bot->isBanned() && ! $isSuperadmin) {
+            return back()->withErrors(['is_active' => self::BANNED_MESSAGE])->withInput();
+        }
 
         if ($activating && ! $bot->isReadyForActivation()) {
             return back()->withErrors(['is_active' => self::NOT_READY_MESSAGE])->withInput();
@@ -72,6 +80,12 @@ class BotController extends Controller
 
         if ($activating && ! $bot->client->subscription?->isActive()) {
             return back()->withErrors(['is_active' => self::SUBSCRIPTION_INACTIVE_MESSAGE])->withInput();
+        }
+
+        if ($activating) {
+            $validated['banned_at'] = null;
+        } elseif ($deactivating && $isSuperadmin) {
+            $validated['banned_at'] = now();
         }
 
         $bot->update($validated);
@@ -83,11 +97,16 @@ class BotController extends Controller
      * Topbar'daki hızlı aktif/pasif toggle'ı — en az bir soru eklenmeden
      * bot aktif edilemez, aksi halde 422 + uyarı mesajı döner.
      */
-    public function toggleActive(Bot $bot): JsonResponse
+    public function toggleActive(Request $request, Bot $bot): JsonResponse
     {
         $this->authorize('update', $bot);
 
         $activating = ! $bot->is_active;
+        $isSuperadmin = $request->user()->isSuperadmin();
+
+        if ($activating && $bot->isBanned() && ! $isSuperadmin) {
+            return response()->json(['message' => self::BANNED_MESSAGE], 422);
+        }
 
         if ($activating && ! $bot->isReadyForActivation()) {
             return response()->json(['message' => self::NOT_READY_MESSAGE], 422);
@@ -97,7 +116,10 @@ class BotController extends Controller
             return response()->json(['message' => self::SUBSCRIPTION_INACTIVE_MESSAGE], 422);
         }
 
-        $bot->update(['is_active' => $activating]);
+        $bot->update([
+            'is_active' => $activating,
+            'banned_at' => $activating ? null : ($isSuperadmin ? now() : $bot->banned_at),
+        ]);
 
         return response()->json(['is_active' => $bot->is_active]);
     }

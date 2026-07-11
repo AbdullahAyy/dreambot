@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 // client_id kasıtlı olarak dışarıda: her zaman ilgili Client ilişkisi
 // üzerinden (client->bots()->create()) set edilir, mass-assignment ile değil.
 #[Fillable([
-    'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
+    'name', 'public_key', 'domain', 'is_active', 'banned_at', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
     'widget_theme', 'widget_bg_color', 'widget_font', 'widget_strings',
     'offer_template', 'offer_heading', 'offer_intro', 'offer_closing', 'offer_accent_color', 'offer_cta_label', 'offer_cta_url', 'offer_show_mascot', 'offer_custom_html',
 ])]
@@ -72,6 +72,7 @@ class Bot extends Model
     {
         return [
             'is_active' => 'boolean',
+            'banned_at' => 'datetime',
             'auto_open_seconds' => 'integer',
             'offer_show_mascot' => 'boolean',
             'widget_strings' => 'array',
@@ -123,6 +124,16 @@ class Bot extends Model
         $questions = $this->activeFlow?->questions();
 
         return (bool) $questions?->exists() && (bool) $questions?->where('type', 'email')->exists();
+    }
+
+    /**
+     * Superadmin tarafından banlanmış mı — bu doluyken bot sahibi kendi
+     * panelinden botu bir daha aktif edemez, yalnızca superadmin
+     * (`BotController`'da aktif ederken bu alanı temizler) geri açabilir.
+     */
+    public function isBanned(): bool
+    {
+        return $this->banned_at !== null;
     }
 
     /**
