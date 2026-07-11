@@ -511,7 +511,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [x] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.). — `questions.type` ENUM'ı genişletildi, gerçek içerik bazlı MIME doğrulama (uzantı spoofing'e karşı test edildi: .pdf uzantılı PHP betiği reddedildi), max 5MB, rastgele isimlendirilmiş dosyalar herkese açık OLMAYAN `local` diskte, panelden kimlik doğrulamalı indirme. Production PHP-FPM upload limiti (2M→8M) düzeltildi. Canlıda uçtan uca doğrulandı.
 
 ### Teklif Mektubu
-- [ ] Şablon seçim ekranında, seçeneklerin altında şablonların görsel bir örneği (küçük önizleme/thumbnail) de gösterilsin.
+- [x] Şablon seçim ekranında, seçeneklerin altında şablonların görsel bir örneği (küçük önizleme/thumbnail) de gösterilsin. — Her hazır şablon bot'un kendi vurgu rengi/maskotuyla önceden render edilip küçültülmüş bir sandboxed iframe'de kartın altında gösteriliyor (ayrı bir görsel üretim adımı yok, gerçek render'ın birebir küçültülmüş hali).
 - [ ] Teklif mektubu için ayrı bir "ayarlar" bölümü olmalı: CC'ye eklenecek kişi, teklif gönderildiğinde bildirim maili gönderilip gönderilmeyeceği (gönderilecekse hangi adrese), AI'ın tonu ve AI'a verilecek ekstra/detaylı bilgiler gibi ayarlar burada olmalı. (İleride birden fazla AI sağlayıcısı eklenirse "hangi AI kullanılsın" seçeneği de buraya eklenebilir — şimdilik sabit Claude kullanılıyor.)
 - [ ] Panel kullanıcısı isterse teklif mektubunu kendi e-posta adresinden gönderebilsin — bunun için bot/client bazında özel SMTP bilgileri girilebilecek bir alan açılmalı.
 
