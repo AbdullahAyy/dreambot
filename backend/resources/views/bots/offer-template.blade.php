@@ -118,10 +118,16 @@
                             <input type="radio" name="offer_template" value="{{ $value }}" x-model="template" class="sr-only" @change="refreshPreview()">
 
                             @if (isset($templatePreviews[$value]))
+                                {{-- transform iframe'in KENDİSİNE değil, onu saran sabit boyutlu bir
+                                     div'e uygulanıyor — doğrudan <iframe>'e scale() vermek bazı
+                                     tarayıcılarda içeriği hiç render etmeyip ince bir çizgiye
+                                     indirgeyen bilinen bir render hatasına yol açıyor. --}}
                                 <div class="relative h-28 w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-white">
-                                    <iframe srcdoc="{{ $templatePreviews[$value] }}" tabindex="-1" sandbox=""
-                                        class="pointer-events-none absolute left-0 top-0 origin-top-left"
-                                        style="width:600px; height:900px; transform:scale(.19);"></iframe>
+                                    <div style="width:600px; height:900px; transform:scale(.187); transform-origin:top left;">
+                                        <iframe srcdoc="{{ $templatePreviews[$value] }}" tabindex="-1" sandbox=""
+                                            class="pointer-events-none block border-0"
+                                            style="width:600px; height:900px;"></iframe>
+                                    </div>
                                 </div>
                             @else
                                 <div class="flex h-28 w-full items-center justify-center rounded-lg border border-dashed border-[var(--border-subtle)] bg-[var(--page)] text-[var(--muted)]">
