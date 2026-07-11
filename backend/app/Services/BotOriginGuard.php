@@ -36,7 +36,13 @@ class BotOriginGuard
 
         abort_if($originHost === null, 403, 'Bu bot bu domain için yapılandırılmamış.');
 
-        if (self::hostsMatch($originHost, $bot->domain)) {
+        // $bot->domain boşsa (production'da bile, yukarıdaki erken dönüş
+        // sadece production DIŞI ortam için) hostsMatch()'i hiç çağırma —
+        // metod string bekliyor, null geçilirse TypeError ile 500 patlıyordu
+        // (canlıda tespit edildi: domain'i boş herhangi bir bot, gerçek bir
+        // ziyaretçi taracıyısından Origin header'ı geldiği anda kırılıyordu).
+        // Bunun yerine doğrudan aşağıdaki widget CDN fallback kontrolüne düş.
+        if (filled($bot->domain) && self::hostsMatch($originHost, $bot->domain)) {
             return;
         }
 
