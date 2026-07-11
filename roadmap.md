@@ -532,9 +532,9 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [ ] Çeviri ekranı sadece chatbot widget'ı için değil, panelin kendisi için de geçerli olmalı (panel arayüzü metinleri de çevrilebilsin).
 
 ### Tema / Landing Page
-- [ ] Login ekranı sabit (light) temada kalsın; ayrıca login ekranı tarayıcının/sistemin renk temasına (dark/light) otomatik adapte olabilsin — landing page için de aynı şekilde.
+- [x] Login ekranı sabit (light) temada kalsın; ayrıca login ekranı tarayıcının/sistemin renk temasına (dark/light) otomatik adapte olabilsin — landing page için de aynı şekilde. — Kullanıcıya soruldu, "sistem temasına otomatik adapte olsun" tercih edildi. `guest.blade.php` ve `welcome.blade.php` artık panelin manuel tema toggle'ından (localStorage) bağımsız, sadece `prefers-color-scheme` ile otomatik dark/light gösteriyor. Landing page eskiden sabit koyu temaydı, artık `:root` light varsayılan + `@media(prefers-color-scheme:dark)` ile 198 `var(--...)` kullanımı otomatik uyum sağlıyor.
 - [ ] Landing page'deki fiyatlandırma paketleri, superadmin panelinden girilen gerçek planlarla senkron/eşit olsun (statik/sabit metin olmaktan çıksın).
-- [ ] Footer'da "Giriş Yap" yanına "Kayıt Ol" da eklensin: "Giriş Yap • Kayıt Ol" şeklinde.
+- [x] Footer'da "Giriş Yap" yanına "Kayıt Ol" da eklensin: "Giriş Yap • Kayıt Ol" şeklinde. — `welcome.blade.php` footer'ına eklendi.
 - [ ] Landing page tasarımı detaylandırılıp bağımsız bir WordPress teması haline getirilmeli.
 
 ### Raporlama / Dışa Aktarma
