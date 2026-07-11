@@ -525,7 +525,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Superadmin
 - [x] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı. — `bots.banned_at` eklendi; superadmin pasife çekince dolduruluyor, kullanıcı bu doluyken botu tekrar aktif edemiyor (422/form hatası), yalnızca superadmin aktif ederken temizleniyor. Kullanıcının kendi pasife aldığı botlarda bu alan hiç dolmuyor.
-- [ ] Superadmin "Kullanıcılar" tablosunda, kullanıcının aktif paketi de bir kolon olarak gösterilsin.
+- [x] Superadmin "Kullanıcılar" tablosunda, kullanıcının aktif paketi de bir kolon olarak gösterilsin. — `UserController::index()` `client.subscription.pricingPlan`'ı eager load ediyor, tabloya durum rengiyle (aktif/deneme/gecikmiş/iptal) bir "Plan" kolonu eklendi.
 - [ ] "Planlar" ekranında plan oluştururken, o planın hangi özelliklere/yetkilere erişebildiği toggle'lanabilsin (örn. Başlangıç paketinde "Özel Teklif Mektubu Oluşturma" özelliği kapalı olabilsin gibi bir özellik/yetki matrisi).
 
 ### Çeviri Sistemi
