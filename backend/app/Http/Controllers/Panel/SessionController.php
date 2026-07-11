@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SessionController extends Controller
@@ -88,13 +88,17 @@ class SessionController extends Controller
     /**
      * Client'ın botuna ait tüm oturumların (sayfalama olmadan) Excel çıktısı.
      */
-    public function exportExcel(Request $request): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function exportExcel(Request $request): StreamedResponse
     {
         $bot = $request->user()->client->bots()->first();
 
         abort_unless($bot, 404);
 
-        return Excel::download(new SessionsExport($bot), 'oturumlar.xlsx');
+        $writer = new Xlsx((new SessionsExport($bot))->toSpreadsheet());
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, 'oturumlar.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     /**

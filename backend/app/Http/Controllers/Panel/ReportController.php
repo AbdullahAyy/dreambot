@@ -10,8 +10,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Kullanıcının kendi bot'unun huni metriklerini, soru bazlı bırakma
@@ -35,13 +35,17 @@ class ReportController extends Controller
         return Pdf::loadView('panel.reports.pdf', $data)->download('rapor.pdf');
     }
 
-    public function exportExcel(Request $request, FunnelReportService $reports): BinaryFileResponse
+    public function exportExcel(Request $request, FunnelReportService $reports): StreamedResponse
     {
         $data = $this->resolveReportData($request, $reports);
 
         abort_unless($data['bot'], 404);
 
-        return Excel::download(new ReportSummaryExport($data['questionFunnel']), 'rapor.xlsx');
+        $writer = new Xlsx((new ReportSummaryExport($data['questionFunnel']))->toSpreadsheet());
+
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, 'rapor.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     /**
