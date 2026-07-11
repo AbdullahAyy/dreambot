@@ -533,7 +533,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Tema / Landing Page
 - [x] Login ekranı sabit (light) temada kalsın; ayrıca login ekranı tarayıcının/sistemin renk temasına (dark/light) otomatik adapte olabilsin — landing page için de aynı şekilde. — Kullanıcıya soruldu, "sistem temasına otomatik adapte olsun" tercih edildi. `guest.blade.php` ve `welcome.blade.php` artık panelin manuel tema toggle'ından (localStorage) bağımsız, sadece `prefers-color-scheme` ile otomatik dark/light gösteriyor. Landing page eskiden sabit koyu temaydı, artık `:root` light varsayılan + `@media(prefers-color-scheme:dark)` ile 198 `var(--...)` kullanımı otomatik uyum sağlıyor.
-- [ ] Landing page'deki fiyatlandırma paketleri, superadmin panelinden girilen gerçek planlarla senkron/eşit olsun (statik/sabit metin olmaktan çıksın).
+- [x] Landing page'deki fiyatlandırma paketleri, superadmin panelinden girilen gerçek planlarla senkron/eşit olsun (statik/sabit metin olmaktan çıksın). — `/` rotası artık `Plan::where('is_active', true)` kayıtlarını view'e geçiriyor, fiyatlandırma kartları @foreach ile gerçek ad/fiyat/features listesini render ediyor (ortadaki plan vurgulanıyor). Mevcut 3 planın features'ı tek seferlik bir migration'la dolduruldu, bundan sonrası superadmin "Planlar" ekranından yönetiliyor.
 - [x] Footer'da "Giriş Yap" yanına "Kayıt Ol" da eklensin: "Giriş Yap • Kayıt Ol" şeklinde. — `welcome.blade.php` footer'ına eklendi.
 - [ ] Landing page tasarımı detaylandırılıp bağımsız bir WordPress teması haline getirilmeli.
 
