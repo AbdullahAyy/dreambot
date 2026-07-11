@@ -24,6 +24,14 @@ class BotController extends Controller
         // superadmin "Çeviriler" ekranı).
         $locale = $request->query('locale') === 'en' ? 'en' : 'tr';
 
+        // Platform geneli (superadmin) metinlerin üzerine, bu bot'a özel
+        // doldurulmuş anahtarlar (bkz. WidgetTextController) yazılır — boş
+        // bırakılan anahtarlar platform varsayılanında kalır.
+        $strings = Translation::map($locale);
+        if (! empty($bot->widget_strings)) {
+            $strings = array_replace($strings, array_filter($bot->widget_strings, fn ($value) => filled($value)));
+        }
+
         return response()->json([
             'name' => $bot->name,
             'theme_color' => $bot->theme_color,
@@ -35,7 +43,7 @@ class BotController extends Controller
             'position' => $bot->position,
             'auto_open_seconds' => $bot->auto_open_seconds,
             'locale' => $locale,
-            'strings' => Translation::map($locale),
+            'strings' => $strings,
         ]);
     }
 }

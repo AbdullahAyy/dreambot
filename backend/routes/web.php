@@ -20,6 +20,7 @@ use App\Http\Controllers\Superadmin\PlanController as SuperadminPlanController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
+use App\Http\Controllers\WidgetTextController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -111,6 +112,9 @@ Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function (
     Route::put('bots/{bot}/offer-template', [OfferTemplateController::class, 'update'])->name('bots.offer-template.update');
     Route::post('bots/{bot}/offer-template/preview', [OfferTemplateController::class, 'preview'])->name('bots.offer-template.preview');
     Route::post('bots/{bot}/offer-template/generate', [OfferTemplateController::class, 'generateHtml'])->name('bots.offer-template.generate');
+
+    Route::get('bots/{bot}/widget-texts', [WidgetTextController::class, 'edit'])->name('bots.widget-texts.edit');
+    Route::put('bots/{bot}/widget-texts', [WidgetTextController::class, 'update'])->name('bots.widget-texts.update');
 
     Route::post('flows/{flow}/questions', [QuestionController::class, 'store'])->name('flows.questions.store');
     Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');

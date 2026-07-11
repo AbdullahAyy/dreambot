@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 // üzerinden (client->bots()->create()) set edilir, mass-assignment ile değil.
 #[Fillable([
     'name', 'public_key', 'domain', 'is_active', 'mascot_image', 'theme_color', 'welcome_message', 'position', 'auto_open_seconds', 'email_signature', 'email_reply_to',
-    'widget_theme', 'widget_bg_color', 'widget_font',
+    'widget_theme', 'widget_bg_color', 'widget_font', 'widget_strings',
     'offer_template', 'offer_heading', 'offer_intro', 'offer_closing', 'offer_accent_color', 'offer_cta_label', 'offer_cta_url', 'offer_show_mascot', 'offer_custom_html',
 ])]
 class Bot extends Model
@@ -74,6 +74,7 @@ class Bot extends Model
             'is_active' => 'boolean',
             'auto_open_seconds' => 'integer',
             'offer_show_mascot' => 'boolean',
+            'widget_strings' => 'array',
         ];
     }
 

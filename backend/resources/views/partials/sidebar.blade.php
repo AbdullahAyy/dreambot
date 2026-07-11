@@ -30,6 +30,7 @@
                     $ownBot ? ['label' => 'Bot Ayarları', 'route' => 'bots.edit', 'params' => [$ownBot], 'icon' => 'bot'] : null,
                     $ownBot ? ['label' => 'Soru Akışı', 'route' => 'bots.flow.edit', 'params' => [$ownBot], 'icon' => 'workflow'] : null,
                     $ownBot ? ['label' => 'Teklif Mektubu', 'route' => 'bots.offer-template.edit', 'params' => [$ownBot], 'icon' => 'mail'] : null,
+                    $ownBot ? ['label' => 'Chat Metinleri', 'route' => 'bots.widget-texts.edit', 'params' => [$ownBot], 'icon' => 'message-square-text'] : null,
                     Route::has('panel.packages.index') ? ['label' => 'Paketler', 'route' => 'panel.packages.index', 'icon' => 'package'] : null,
                     ['label' => 'İşletme Profili', 'route' => 'panel.profile.edit', 'icon' => 'building-2'],
                     Route::has('panel.subscription.show') ? ['label' => 'Abonelik', 'route' => 'panel.subscription.show', 'icon' => 'credit-card'] : null,
