@@ -507,7 +507,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 - [~] ~~Hazır maskotlar listesinin en sonuna, tıklanabilir dotted-border'lı bir daire eklensin...~~ **VAZGEÇİLDİ** (2026-07-11) — bu, bir görsel üretim AI'ı (ör. OpenAI/DALL-E, Gemini Imagen, Stability AI) entegrasyonu gerektiriyordu; şu an kullanılan Claude/Anthropic API'si görsel üretmiyor. Kullanıcı yeni bir sağlayıcı/API key eklemek yerine bu özellikten vazgeçmeyi tercih etti.
 
 ### Soru Akışı
-- [ ] Soru Akışı ekranında bir uyarı gösterilsin: "Soru akışınızda e-posta tipi bir soru olması gereklidir." Kullanıcı e-posta sorusu olmadan akışı kaydetmeye/yayınlamaya çalışırsa kaydetmesin, sadece uyarı versin.
+- [x] Soru Akışı ekranında bir uyarı gösterilsin: "Soru akışınızda e-posta tipi bir soru olması gereklidir." Kullanıcı e-posta sorusu olmadan akışı kaydetmeye/yayınlamaya çalışırsa kaydetmesin, sadece uyarı versin. — E-posta sorusu yoksa kalıcı bir uyarı banner'ı gösteriliyor, "Yeni Versiyon Yayınla" butonu disabled oluyor; backend'de de `QuestionFlowController::publish()` aynı kontrolü zorunlu kılıyor (buton bypass edilse bile). Canlıda test edildi.
 - [ ] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.).
 
 ### Teklif Mektubu
