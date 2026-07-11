@@ -502,7 +502,7 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 
 ### Widget / Chat Bubble Özelleştirme
 - [x] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font). — Bot Ayarları'na "Panel Teması" (koyu/açık), "Panel Arka Plan Rengi" (opsiyonel özel renk) ve "Yazı Tipi" (7 hazır Google Font) eklendi. Widget'taki tüm hardcoded koyu tema class'ları CSS custom property'lere taşındı (`widget/src/utils/theme.js`). Bu sırada canlıda kritik bir bug bulundu ve düzeltildi: domain'i boş bir bot, gerçek ziyaretçi isteğinde (Origin header'lı) `BotOriginGuard`'da TypeError ile 500 veriyordu — artık düzgün fallback'e düşüyor.
-- [ ] Chat bubble içeriği (metinleri) kelimesi kelimesine özelleştirilebilsin.
+- [x] Chat bubble içeriği (metinleri) kelimesi kelimesine özelleştirilebilsin. — Yeni "Chat Metinleri" ekranı: platform genelindeki (superadmin "Çeviriler") 14 metnin her biri bot bazında ezilebiliyor (`bots.widget_strings` json), boş bırakılan alan platform varsayılanında kalıyor. `Api\V1\BotController` merge mantığı canlıda test edildi.
 - [ ] Chat bubble'a özel CSS yazılabilsin (belki — kesin değil, değerlendirilecek).
 - [ ] Hazır maskotlar listesinin en sonuna, tıklanabilir dotted-border'lı bir daire eklensin. Tıklanınca bir modal açılsın; kullanıcı istediği maskotu tarif etsin, "Tamam" deyince AI otomatik bir maskot görseli üretsin, kullanıcıya göstersin; kullanıcı onaylarsa "Kullan" deyip o görseli maskot olarak seçebilsin.
 
