@@ -23,6 +23,9 @@ class SubscriptionController extends Controller
 
         return view('panel.subscription.show', [
             'subscription' => $subscription,
+            'payments' => $subscription
+                ? $subscription->payments()->latest('paid_at')->latest('id')->get()
+                : collect(),
         ]);
     }
 
