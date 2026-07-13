@@ -43,6 +43,15 @@ class QuestionFlowController extends Controller
             return back();
         }
 
+        // E-posta tipi soru olmadan yayınlanan bir akış, teklif e-postasının
+        // hiçbir zaman gönderilememesi anlamına gelir (bkz.
+        // SendOfferEmailJob::resolveRecipientEmail, Bot::isReadyForActivation).
+        // Bu yüzden yayınlamadan önce burada da engellenir — sadece bot
+        // aktivasyonuna kadar beklenmez.
+        if (! $currentFlow->questions()->where('type', 'email')->exists()) {
+            return back()->with('error', 'Yayınlanamadı: soru akışında e-posta tipinde bir soru olması gerekiyor (teklif buradan gönderilir).');
+        }
+
         DB::transaction(function () use ($bot, $currentFlow) {
             $currentFlow->update(['is_active' => false]);
 

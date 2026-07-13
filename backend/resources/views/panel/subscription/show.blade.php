@@ -5,6 +5,18 @@
     </x-slot>
 
     <div class="space-y-6 max-w-2xl">
+        @if (session('status'))
+            <div class="rounded-xl border border-brand-500/30 bg-brand-500/10 p-4 text-sm text-[var(--accent-strong)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
+                {{ session('error') }}
+            </div>
+        @endif
+
         @if (! $subscription)
             <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
                 <div class="flex items-start gap-4">
@@ -89,6 +101,39 @@
                 <p class="mt-2 text-xs text-[var(--muted)]">
                     Ödemeleriniz iyzico üzerinden güvenle işlenir. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
                 </p>
+            </section>
+
+            {{-- Ödeme geçmişi --}}
+            <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Ödeme Geçmişi</h2>
+
+                @if ($payments->isEmpty())
+                    <p class="mt-4 text-sm text-[var(--muted)]">Henüz bir ödeme kaydı yok.</p>
+                @else
+                    <div class="mt-4 space-y-2">
+                        @foreach ($payments as $payment)
+                            <div class="flex items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--page)] px-4 py-3.5">
+                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $payment->status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500' }}">
+                                    <i data-lucide="{{ $payment->status === 'succeeded' ? 'check' : 'x' }}" class="h-5 w-5"></i>
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-medium text-[var(--text)]">
+                                        {{ number_format((float) $payment->amount, 0, ',', '.') }}{{ $payment->currency === 'TRY' ? '₺' : ' '.$payment->currency }}
+                                    </p>
+                                    <p class="text-xs text-[var(--muted)]">
+                                        {{ ($payment->paid_at ?? $payment->created_at)?->format('d.m.Y H:i') }}
+                                        @if ($payment->status === 'failed' && $payment->failure_reason)
+                                            — {{ $payment->failure_reason }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $payment->status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500' }}">
+                                    {{ $payment->status === 'succeeded' ? 'Başarılı' : 'Başarısız' }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </section>
 
             {{-- Plan değişikliği --}}

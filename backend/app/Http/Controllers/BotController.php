@@ -12,7 +12,11 @@ use Illuminate\View\View;
 
 class BotController extends Controller
 {
-    private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: en az bir soru eklemeden yayına alınamaz.';
+    private const NOT_READY_MESSAGE = 'Bot aktif edilemiyor: soru akışında en az bir soru ve bunlardan biri e-posta tipinde olmalı.';
+
+    private const SUBSCRIPTION_INACTIVE_MESSAGE = 'Bot aktif edilemiyor: aboneliğiniz aktif değil. Botu tekrar aktif edebilmek için önce abonelik durumunuzu düzeltin.';
+
+    private const BANNED_MESSAGE = 'Bu bot yönetici tarafından pasife alındı. Tekrar aktif edilmesi için bizimle iletişime geçin.';
 
     /**
      * Bot ayarları: kullanıcı kendi bot'una, superadmin her bot'a erişebilir
@@ -33,6 +37,9 @@ class BotController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'domain' => ['nullable', 'string', 'max:255'],
             'theme_color' => ['nullable', 'string', 'max:7'],
+            'widget_theme' => ['nullable', 'string', Rule::in(Bot::WIDGET_THEMES)],
+            'widget_bg_color' => ['nullable', 'string', 'max:7'],
+            'widget_font' => ['nullable', 'string', Rule::in(Bot::WIDGET_FONTS)],
             'welcome_message' => ['nullable', 'string'],
             'is_active' => ['sometimes', 'boolean'],
             'mascot_image' => ['nullable', 'image', 'max:2048'],
@@ -51,6 +58,7 @@ class BotController extends Controller
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = null;
         } elseif ($request->hasFile('mascot_image')) {
+            abort_unless($bot->client->hasFeature('custom_mascot_upload'), 403, 'Özel maskot yükleme mevcut planınızda yer almıyor.');
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = $request->file('mascot_image')->store('mascots', 'public');
         } elseif ($request->filled('mascot_choice')) {
@@ -58,11 +66,39 @@ class BotController extends Controller
             $validated['mascot_image'] = 'preset:'.$request->string('mascot_choice');
         }
 
+        // Plan bu özelliği içermiyorsa formda gönderilen değerler ne olursa
+        // olsun sessizce varsayılana döner — sert bir 403 yerine, aksi halde
+        // plan düşürüldüğünde (daha önce özelleştirilmiş bir bot'ta) formun
+        // BAŞKA hiçbir alanı bile kaydedilemezdi (bkz. widget_theme/font
+        // her zaman bir değerle gönderiliyor, "dokunulmadı" ile "sıfırlandı"
+        // formdan ayırt edilemiyor).
+        if (! $bot->client->hasFeature('widget_theme_customize')) {
+            $validated['widget_theme'] = 'dark';
+            $validated['widget_bg_color'] = null;
+            $validated['widget_font'] = 'system';
+        }
+
         $validated['is_active'] = $request->boolean('is_active');
         $activating = $validated['is_active'] && ! $bot->is_active;
+        $deactivating = ! $validated['is_active'] && $bot->is_active;
+        $isSuperadmin = $request->user()->isSuperadmin();
+
+        if ($activating && $bot->isBanned() && ! $isSuperadmin) {
+            return back()->withErrors(['is_active' => self::BANNED_MESSAGE])->withInput();
+        }
 
         if ($activating && ! $bot->isReadyForActivation()) {
             return back()->withErrors(['is_active' => self::NOT_READY_MESSAGE])->withInput();
+        }
+
+        if ($activating && ! $bot->client->subscription?->isActive()) {
+            return back()->withErrors(['is_active' => self::SUBSCRIPTION_INACTIVE_MESSAGE])->withInput();
+        }
+
+        if ($activating) {
+            $validated['banned_at'] = null;
+        } elseif ($deactivating && $isSuperadmin) {
+            $validated['banned_at'] = now();
         }
 
         $bot->update($validated);
@@ -74,17 +110,29 @@ class BotController extends Controller
      * Topbar'daki hızlı aktif/pasif toggle'ı — en az bir soru eklenmeden
      * bot aktif edilemez, aksi halde 422 + uyarı mesajı döner.
      */
-    public function toggleActive(Bot $bot): JsonResponse
+    public function toggleActive(Request $request, Bot $bot): JsonResponse
     {
         $this->authorize('update', $bot);
 
         $activating = ! $bot->is_active;
+        $isSuperadmin = $request->user()->isSuperadmin();
+
+        if ($activating && $bot->isBanned() && ! $isSuperadmin) {
+            return response()->json(['message' => self::BANNED_MESSAGE], 422);
+        }
 
         if ($activating && ! $bot->isReadyForActivation()) {
             return response()->json(['message' => self::NOT_READY_MESSAGE], 422);
         }
 
-        $bot->update(['is_active' => $activating]);
+        if ($activating && ! $bot->client->subscription?->isActive()) {
+            return response()->json(['message' => self::SUBSCRIPTION_INACTIVE_MESSAGE], 422);
+        }
+
+        $bot->update([
+            'is_active' => $activating,
+            'banned_at' => $activating ? null : ($isSuperadmin ? now() : $bot->banned_at),
+        ]);
 
         return response()->json(['is_active' => $bot->is_active]);
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BotController;
+use App\Http\Controllers\OfferTemplateController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\PackageController;
 use App\Http\Controllers\Panel\ProfileController as PanelProfileController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
@@ -19,11 +21,14 @@ use App\Http\Controllers\Superadmin\PlanController as SuperadminPlanController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
+use App\Http\Controllers\WidgetTextController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('welcome', [
+        'plans' => \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get(),
+    ]);
 });
 
 Route::get('/dashboard', function () {
@@ -42,9 +47,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::post('/profile/two-factor', [TwoFactorAuthenticationController::class, 'enable'])->name('two-factor.enable');
+    Route::get('/profile/two-factor/setup', [TwoFactorAuthenticationController::class, 'setup'])->name('two-factor.setup');
+    Route::post('/profile/two-factor/confirm', [TwoFactorAuthenticationController::class, 'confirm'])->name('two-factor.confirm');
+    Route::get('/profile/two-factor/recovery-codes', [TwoFactorAuthenticationController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+    Route::post('/profile/two-factor/recovery-codes', [TwoFactorAuthenticationController::class, 'regenerateRecoveryCodes'])->name('two-factor.recovery-codes.regenerate');
+
+    Route::middleware('password.confirm')->delete('/profile/two-factor', [TwoFactorAuthenticationController::class, 'disable'])->name('two-factor.disable');
 });
 
-Route::middleware(['auth', 'verified', 'role:user'])
+Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
     ->prefix('panel')
     ->name('panel.')
     ->group(function () {
@@ -54,9 +67,14 @@ Route::middleware(['auth', 'verified', 'role:user'])
         Route::patch('profile', [PanelProfileController::class, 'update'])->name('profile.update');
 
         Route::get('reports', [PanelReportController::class, 'index'])->name('reports.index');
+        Route::get('reports/export/pdf', [PanelReportController::class, 'exportPdf'])->name('reports.export.pdf');
+        Route::get('reports/export/excel', [PanelReportController::class, 'exportExcel'])->name('reports.export.excel');
 
         Route::get('sessions', [PanelSessionController::class, 'index'])->name('sessions.index');
+        Route::get('sessions/export/excel', [PanelSessionController::class, 'exportExcel'])->name('sessions.export.excel');
         Route::get('sessions/{session}', [PanelSessionController::class, 'show'])->name('sessions.show');
+        Route::get('sessions/{session}/export/pdf', [PanelSessionController::class, 'exportPdf'])->name('sessions.export.pdf');
+        Route::get('sessions/{session}/answers/{answer}/download', [PanelSessionController::class, 'downloadAnswer'])->name('sessions.answers.download');
 
         Route::get('subscription', [PanelSubscriptionController::class, 'show'])->name('subscription.show');
         Route::get('subscription/checkout', [PanelSubscriptionController::class, 'checkout'])->name('subscription.checkout');
@@ -98,13 +116,21 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 // erişebilir, gerçek yetkilendirme route middleware'i yerine BotPolicy
 // üzerinden yapılır (bir kullanıcı sadece kendi bot'una, superadmin her
 // bot'a erişebilir — bkz. Faz 1.3 / R1 revizyonu).
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function () {
     Route::get('bots/{bot}/edit', [BotController::class, 'edit'])->name('bots.edit');
     Route::patch('bots/{bot}', [BotController::class, 'update'])->name('bots.update');
     Route::patch('bots/{bot}/toggle-active', [BotController::class, 'toggleActive'])->name('bots.toggle-active');
 
     Route::get('bots/{bot}/flow', [QuestionFlowController::class, 'edit'])->name('bots.flow.edit');
     Route::post('bots/{bot}/flow/publish', [QuestionFlowController::class, 'publish'])->name('bots.flow.publish');
+
+    Route::get('bots/{bot}/offer-template', [OfferTemplateController::class, 'edit'])->name('bots.offer-template.edit');
+    Route::put('bots/{bot}/offer-template', [OfferTemplateController::class, 'update'])->name('bots.offer-template.update');
+    Route::post('bots/{bot}/offer-template/preview', [OfferTemplateController::class, 'preview'])->name('bots.offer-template.preview');
+    Route::post('bots/{bot}/offer-template/generate', [OfferTemplateController::class, 'generateHtml'])->name('bots.offer-template.generate');
+
+    Route::get('bots/{bot}/widget-texts', [WidgetTextController::class, 'edit'])->name('bots.widget-texts.edit');
+    Route::put('bots/{bot}/widget-texts', [WidgetTextController::class, 'update'])->name('bots.widget-texts.update');
 
     Route::post('flows/{flow}/questions', [QuestionController::class, 'store'])->name('flows.questions.store');
     Route::patch('questions/{question}', [QuestionController::class, 'update'])->name('questions.update');

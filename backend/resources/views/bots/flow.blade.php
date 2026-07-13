@@ -1,3 +1,6 @@
+@php
+    $hasEmailQuestion = $flow->questions->contains('type', 'email');
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <div class="flex items-center justify-between">
@@ -8,7 +11,9 @@
             <form action="{{ route('bots.flow.publish', $bot) }}" method="POST"
                 onsubmit="return confirm('Yeni versiyon yayınlanacak. Devam eden/tamamlanmış oturumlar mevcut versiyonda kalacak, yeni ziyaretçiler yeni versiyonu görecek. Devam edilsin mi?');">
                 @csrf
-                <button class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--text)] transition hover:bg-[var(--overlay-soft)]">
+                <button type="submit" @disabled(! $hasEmailQuestion)
+                    title="{{ $hasEmailQuestion ? '' : 'Yayınlamadan önce e-posta tipinde bir soru eklemelisiniz' }}"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[var(--text)] transition hover:bg-[var(--overlay-soft)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[var(--card2)]">
                     <i data-lucide="rocket" class="h-3.5 w-3.5"></i> Yeni Versiyon Yayınla
                 </button>
             </form>
@@ -21,6 +26,19 @@
                 {{ session('status') }}
             </div>
         @endif
+
+        @if (session('error'))
+            <div class="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-400">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @unless ($hasEmailQuestion)
+            <div class="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-400">
+                <i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0"></i>
+                <p>Soru akışınızda e-posta tipinde bir soru bulunmuyor. Teklif e-postası ancak ziyaretçi e-posta adresini paylaşırsa gönderilebilir — eklemeden bu akışı yayınlayamaz veya botu aktif edemezsiniz.</p>
+            </div>
+        @endunless
 
         @if ($flow->questions->isNotEmpty())
             <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
@@ -37,7 +55,7 @@
                                 <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-500/15 text-xs font-bold text-[var(--accent-strong)]">{{ $question->order }}</span>
                                 <p class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--text)]">{{ $question->question_text }}</p>
                                 <span class="shrink-0 rounded-full bg-[var(--card2)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                                    {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta'][$question->type] }}
+                                    {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta', 'file' => 'Dosya Yükleme'][$question->type] }}
                                 </span>
                             </div>
 
@@ -95,7 +113,7 @@
                                 <i data-lucide="grip-vertical" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--text)]"></i>
                                 <div>
                                     <span class="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-                                        {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta'][$question->type] }}
+                                        {{ ['single_choice' => 'Tekli Seçim', 'multi_choice' => 'Çoklu Seçim', 'text' => 'Serbest Metin', 'email' => 'E-posta', 'file' => 'Dosya Yükleme'][$question->type] }}
                                     </span>
                                     <p class="text-sm text-[var(--text)]">{{ $question->question_text }}</p>
                                     @if ($question->options)

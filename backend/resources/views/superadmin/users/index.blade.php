@@ -54,6 +54,7 @@
                             <th class="px-4 py-3 font-semibold">Kullanıcı</th>
                             <th class="px-4 py-3 font-semibold">Hesap</th>
                             <th class="px-4 py-3 font-semibold">Rol</th>
+                            <th class="px-4 py-3 font-semibold">Plan</th>
                             <th class="px-4 py-3 font-semibold">Doğrulama</th>
                             <th class="px-4 py-3 font-semibold">Bot / Oturum</th>
                             <th class="px-4 py-3 font-semibold">Kayıt Tarihi</th>
@@ -77,6 +78,16 @@
                                     <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium {{ $user->role === 'superadmin' ? 'bg-brand-500/15 text-[var(--accent-strong)]' : 'bg-[var(--card2)] text-[var(--text)]' }}">
                                         {{ $user->role === 'superadmin' ? 'Süperadmin' : 'Kullanıcı' }}
                                     </span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    @php $subscription = $user->client?->subscription @endphp
+                                    @if (! $subscription)
+                                        <span class="text-xs text-[var(--muted)]">—</span>
+                                    @else
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium {{ $subscription->status_class }}">
+                                            {{ $subscription->pricingPlan?->name ?? $subscription->plan_label }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3">
                                     @if ($user->email_verified_at)
@@ -109,7 +120,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="py-12 text-center text-sm text-[var(--muted)]">Sonuç bulunamadı.</td>
+                                <td colspan="8" class="py-12 text-center text-sm text-[var(--muted)]">Sonuç bulunamadı.</td>
                             </tr>
                         @endforelse
                     </tbody>

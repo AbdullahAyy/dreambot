@@ -68,14 +68,18 @@
             <option value="multi_choice">Çoklu Seçim</option>
             <option value="text">Serbest Metin</option>
             <option value="email">E-posta</option>
+            <option value="file">Dosya Yükleme</option>
         </select>
         <p class="mt-1 text-xs text-[var(--muted)]">
             Teklifin gönderileceği adres, flow'daki "E-posta" tipindeki sorudan alınır —
             her flow'da tam olarak bir e-posta sorusu olmalı.
         </p>
+        <p class="mt-1 text-xs text-[var(--muted)]" x-show="type === 'file'" x-cloak>
+            Ziyaretçi yalnızca PDF, DOCX, CSV veya XLSX (maks. 5 MB) yükleyebilir.
+        </p>
     </div>
 
-    <template x-if="type !== 'text' && type !== 'email'">
+    <template x-if="type !== 'text' && type !== 'email' && type !== 'file'">
         <div>
             <x-input-label value="Seçenekler ve Dallanma (bu seçilirse → şu soruya git)" />
             <div class="space-y-2">

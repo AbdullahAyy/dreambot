@@ -18,7 +18,7 @@ export default function TextInput({ themeColor, disabled, onAnswer, strings }) {
         disabled={disabled}
         onChange={(e) => setValue(e.target.value)}
         placeholder={strings.answer_placeholder}
-        className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-slate-100 shadow-sm transition-colors placeholder:text-slate-500 focus:bg-white/8 focus:outline-none focus:ring-2"
+        className="w-full resize-none rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] px-3.5 py-2.5 text-sm text-[var(--w-text)] shadow-sm transition-colors placeholder:text-[var(--w-text-faint)] focus:bg-[var(--w-surface-hover)] focus:outline-none focus:ring-2"
         style={{ '--tw-ring-color': color }}
       />
       <button

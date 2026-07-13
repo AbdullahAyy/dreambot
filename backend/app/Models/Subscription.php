@@ -67,6 +67,36 @@ class Subscription extends Model
     }
 
     /**
+     * Abonelik durumu botların aktif kalabilmesi için yeterli mi —
+     * `trialing` deneme süresinde olduğu için de aktif sayılır, yalnızca
+     * `past_due`/`canceled` pasif kabul edilir. bkz. booted() (status bu
+     * ikisine düşünce client'ın tüm botları otomatik pasife çekilir) ve
+     * BotController (bu false iken bot tekrar elle aktif edilemez).
+     */
+    public function isActive(): bool
+    {
+        return in_array($this->status, ['active', 'trialing'], true);
+    }
+
+    /**
+     * Abonelik pasif bir duruma (past_due/canceled) düştüğünde client'ın
+     * TÜM botları otomatik pasife çekilir — hem ChargeDueSubscriptions'ın
+     * tahsilat başarısızlığında hem de ileride eklenecek başka status
+     * değişim yollarında (ör. manuel iptal finalize eden bir komut) tek
+     * bir yerden garanti altına alınsın diye model event'i kullanılıyor.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (self $subscription): void {
+            if (! $subscription->wasChanged('status') || $subscription->isActive()) {
+                return;
+            }
+
+            $subscription->client->bots()->where('is_active', true)->update(['is_active' => false]);
+        });
+    }
+
+    /**
      * `plan` kolonu (eski string enum) zaten raw attribute olarak var —
      * Eloquent'te attribute'lar relation'lardan önce çözüldüğü için ilişki
      * `plan()` adıyla tanımlanırsa `$subscription->plan` hiçbir zaman bu

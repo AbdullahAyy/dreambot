@@ -96,6 +96,27 @@ export function submitAnswer(sessionId, sessionToken, questionId, answerValue) {
 }
 
 /**
+ * "file" tipi bir soruya verilen cevabı gönderir — `submitAnswer`'dan
+ * farklı olarak `multipart/form-data` kullanır (dosya ikili veri, JSON'a
+ * gömülemez). `request()` bu isteği de aynı şekilde işler; tek fark
+ * `Content-Type` header'ının elle SET EDİLMEMESİ — tarayıcı, FormData
+ * body'si için gereken `boundary` değerini kendi ekler, biz elle
+ * `multipart/form-data` yazarsak boundary eksik kalır ve backend isteği
+ * parse edemez.
+ */
+export function submitFileAnswer(sessionId, sessionToken, questionId, file) {
+  const formData = new FormData()
+  formData.append('session_token', sessionToken)
+  formData.append('question_id', questionId)
+  formData.append('file', file)
+
+  return request(`/api/v1/sessions/${sessionId}/answers`, {
+    method: 'POST',
+    body: formData,
+  })
+}
+
+/**
  * Tüm sorular cevaplandığında çağrılır; backend'de ProcessOfferJob'ı tetikler (Faz 5).
  * POST /api/v1/sessions/{id}/complete — { session_token } → { status: 'processing' }
  */

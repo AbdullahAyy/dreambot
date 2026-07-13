@@ -5,6 +5,7 @@ namespace App\Services\Iyzico;
 use App\Models\Client;
 use App\Models\Plan;
 use App\Models\Subscription;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Iyzipay\Model\Address;
 use Iyzipay\Model\BasketItem;
@@ -58,10 +59,11 @@ class IyzicoClient
     public function initializeCheckoutForm(Subscription $subscription, Plan $plan, string $billingPeriod, string $callbackUrl): CheckoutFormInitialize
     {
         $amount = $plan->priceFor($billingPeriod);
+        $conversationId = $this->conversationIdFor($subscription, $plan, $billingPeriod);
 
         $request = new CreateCheckoutFormInitializeRequest();
         $request->setLocale(Locale::TR);
-        $request->setConversationId($this->conversationIdFor($subscription, $plan, $billingPeriod));
+        $request->setConversationId($conversationId);
         $request->setPrice($this->formatPrice($amount));
         $request->setPaidPrice($this->formatPrice($amount));
         $request->setCurrency(Currency::TL);
@@ -74,12 +76,28 @@ class IyzicoClient
         $request->setBillingAddress($this->addressFor($subscription->client));
         $request->setBasketItems([$this->basketItemFor($plan, $billingPeriod, $amount)]);
 
-        return CheckoutFormInitialize::create($request, $this->options());
+        $result = CheckoutFormInitialize::create($request, $this->options());
+
+        // iyzico'nun retrieve (checkoutform/auth/ecom/detail) uç noktası,
+        // yanıttaki conversationId alanına BİZİM retrieve isteğine
+        // koyduğumuz değeri yansıtır — initialize sırasında gömdüğümüz
+        // orijinal conversationId'yi DEĞİL (canlıda görüldü: retrieve
+        // sonucu rastgele bir UUID döndü, "sub-..." formatı hiç
+        // çıkmadı). Bu yüzden token→conversationId eşlemesini burada,
+        // ikisini de bildiğimiz anda, kendimiz saklıyoruz.
+        if ($result->getToken()) {
+            Cache::put(self::checkoutCacheKey($result->getToken()), $conversationId, now()->addHours(2));
+        }
+
+        return $result;
     }
 
     /**
      * Callback'te iyzico'nun döndürdüğü `token` ile sonucu çeker —
      * başarılıysa `getCardUserKey()`/`getCardToken()` burada gelir.
+     * Retrieve isteğinin KENDİ conversationId'si yalnızca bu API
+     * çağrısını iyzico tarafında iz sürmek için var; orijinal checkout'un
+     * conversationId'siyle bir ilgisi yok (bkz. initializeCheckoutForm).
      */
     public function retrieveCheckoutForm(string $token): CheckoutForm
     {
@@ -89,6 +107,26 @@ class IyzicoClient
         $request->setToken($token);
 
         return CheckoutForm::retrieve($request, $this->options());
+    }
+
+    /**
+     * `initializeCheckoutForm`'da saklanan orijinal conversationId'yi
+     * `token` ile geri getirir. Bilerek `pull` değil `get` kullanılır —
+     * iyzico veya tarayıcı aynı callback'i tekrar tetiklerse (ör. çift
+     * POST), ikinci istek de conversationId'yi bulabilmeli ki
+     * PaymentCallbackController'daki `subscription_payments` replay
+     * koruması normal şekilde çalışsın; `pull` ile ilk istek cache'i
+     * silseydi ikinci istek "abonelik bulunamadı" hatasına düşerdi.
+     * TTL (2 saat) doğal olarak temizler.
+     */
+    public function originalConversationIdFor(string $token): ?string
+    {
+        return Cache::get(self::checkoutCacheKey($token));
+    }
+
+    protected static function checkoutCacheKey(string $token): string
+    {
+        return 'iyzico:checkout-conversation:'.$token;
     }
 
     /**
@@ -146,7 +184,7 @@ class IyzicoClient
         $buyer->setId((string) $client->id);
         $buyer->setName($user?->name ?? $client->company_name);
         $buyer->setSurname($client->company_name);
-        $buyer->setEmail($user?->email ?? 'billing@dreambot.app');
+        $buyer->setEmail($user?->email ?? 'billing@nvagent.app');
         $buyer->setGsmNumber('+905000000000');
         $buyer->setIdentityNumber('11111111111');
         $buyer->setRegistrationAddress($client->company_name);
@@ -176,7 +214,7 @@ class IyzicoClient
 
         $item = new BasketItem();
         $item->setId('plan-'.$plan->id);
-        $item->setName("Dreambot Abonelik — {$plan->name} ({$periodLabel})");
+        $item->setName("NV Agent Abonelik — {$plan->name} ({$periodLabel})");
         $item->setCategory1('SaaS');
         $item->setItemType(BasketItemType::VIRTUAL);
         $item->setPrice($this->formatPrice($amount));

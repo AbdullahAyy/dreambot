@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Storage;
 // client'a bağlanma hiçbir mass-assignment yoluyla mümkün olmasın diye,
 // bu iki alan her zaman doğrudan atama ile set edilir (bkz. RegisteredUserController).
 #[Fillable(['name', 'email', 'password', 'avatar'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -47,7 +47,20 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'password_set_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * `two_factor_secret` üretilmiş olması yeterli değil — kullanıcı ilk
+     * doğrulama kodunu doğru girene kadar 2FA login akışında devreye
+     * girmez (bkz. TwoFactorAuthenticationController::confirm()).
+     */
+    public function hasTwoFactorEnabled(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
     }
 
     public function client(): BelongsTo

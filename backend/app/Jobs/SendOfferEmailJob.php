@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Mail\OfferMail;
+use App\Models\Bot;
 use App\Models\Offer;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,7 +32,7 @@ class SendOfferEmailJob implements ShouldQueue
 
     public function handle(): void
     {
-        $offer = Offer::with('chatSession.answers.question')->findOrFail($this->offerId);
+        $offer = Offer::with('chatSession.answers.question', 'chatSession.bot')->findOrFail($this->offerId);
 
         // Retry güvenliği: Mail::send() başarılı olduktan SONRA aşağıdaki
         // email_status güncellemesi bir sebeple (DB blip, timeout) başarısız
@@ -41,7 +42,7 @@ class SendOfferEmailJob implements ShouldQueue
             return;
         }
 
-        $recipient = $this->resolveRecipientEmail($offer);
+        $recipient = $offer->recipientEmail();
 
         if ($recipient === null) {
             // Flow'da e-posta sorusu yok ya da ziyaretçi geçersiz bir değer
@@ -54,22 +55,83 @@ class SendOfferEmailJob implements ShouldQueue
             return;
         }
 
-        Mail::to($recipient)->send(new OfferMail($offer));
+        $bot = $offer->chatSession->bot;
 
-        $offer->update(['email_status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
-    }
+        $mailer = Mail::mailer($this->resolveMailerName($bot));
 
-    protected function resolveRecipientEmail(Offer $offer): ?string
-    {
-        $answer = $offer->chatSession->answers->first(
-            fn ($answer) => $answer->question->type === 'email',
-        );
+        $mailable = new OfferMail($offer);
 
-        if (! $answer || ! filter_var($answer->answer_value, FILTER_VALIDATE_EMAIL)) {
-            return null;
+        // `from` bilinçli olarak Mailable üzerinde set ediliyor, global
+        // `config(['mail.from' => ...])` DEĞİL — worker process'i tek bir
+        // job için değil ardışık birçok job için yaşadığından, global
+        // config'i mutasyona uğratmak bu bot'un "from" adresinin aynı
+        // worker'daki SONRAKİ (farklı bir bot'a ait) mail gönderimine de
+        // sızmasına yol açardı.
+        if ($bot->smtp_enabled && filled($bot->smtp_from_address)) {
+            $mailable->from($bot->smtp_from_address, $bot->smtp_from_name ?: $bot->name);
         }
 
-        return $answer->answer_value;
+        $pendingMail = $mailer->to($recipient);
+
+        if (filled($bot->offer_cc_email)) {
+            $pendingMail->cc($bot->offer_cc_email);
+        }
+
+        $pendingMail->send($mailable);
+
+        $offer->update(['email_status' => 'sent', 'sent_at' => now(), 'error_message' => null]);
+
+        $this->notifyOwnerIfEnabled($bot, $recipient);
+    }
+
+    /**
+     * Bot'un kendi SMTP bilgileri girilmişse (Faz 10: "kendi e-posta
+     * adresinden gönderebilsin") teklif o mailer üzerinden gider — aksi
+     * halde platformun genel SMTP'si (bkz. DynamicSettingsServiceProvider)
+     * kullanılmaya devam eder. Runtime'da `config()`'e yeni bir mailer
+     * girişi enjekte edilip Mail::mailer() ile o isim çağrılıyor; bot
+     * başına ayrı bir mailer adı kullanılması aynı worker sürecinde
+     * ardışık işlenen farklı botların ayarlarının birbirini ezmesini önler.
+     */
+    private function resolveMailerName(Bot $bot): string
+    {
+        if (! $bot->smtp_enabled || blank($bot->smtp_host) || blank($bot->smtp_username) || blank($bot->smtp_password)) {
+            return config('mail.default');
+        }
+
+        $mailerName = 'bot_smtp_'.$bot->id;
+
+        config(["mail.mailers.{$mailerName}" => [
+            'transport' => 'smtp',
+            'host' => $bot->smtp_host,
+            'port' => $bot->smtp_port ?: 587,
+            'encryption' => $bot->smtp_encryption ?: null,
+            'username' => $bot->smtp_username,
+            'password' => $bot->smtp_password,
+        ]]);
+
+        return $mailerName;
+    }
+
+    /**
+     * Teklif gönderildiğinde bot sahibine bilgilendirme maili — istenirse
+     * (Faz 10 "Ayarlar" bölümü) ayrı bir adrese gönderilir. Bu maildeki
+     * olası bir hata asıl teklif gönderimini (yukarıdaki `email_status`)
+     * etkilememeli, bu yüzden sessizce loglanıp yutuluyor.
+     */
+    private function notifyOwnerIfEnabled(Bot $bot, string $recipient): void
+    {
+        if (! $bot->offer_notify_on_send || blank($bot->offer_notify_email)) {
+            return;
+        }
+
+        try {
+            Mail::raw("{$bot->name} botu üzerinden {$recipient} adresine bir teklif gönderildi.", function ($message) use ($bot) {
+                $message->to($bot->offer_notify_email)->subject("Teklif gönderildi — {$bot->name}");
+            });
+        } catch (Throwable $e) {
+            Log::warning('Teklif bildirim e-postası gönderilemedi', ['bot_id' => $bot->id, 'error' => $e->getMessage()]);
+        }
     }
 
     public function failed(Throwable $exception): void

@@ -35,8 +35,8 @@ export default function MultiChoice({ options, themeColor, disabled, onAnswer, s
           return (
             <label
               key={option}
-              className="flex cursor-pointer items-center gap-3 rounded-xl border bg-white/5 px-4 py-2.5 text-sm text-slate-200 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
-              style={{ borderColor: checked ? color : 'rgba(255,255,255,0.1)' }}
+              className="flex cursor-pointer items-center gap-3 rounded-xl border bg-[var(--w-surface)] px-4 py-2.5 text-sm text-[var(--w-text-secondary)] shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md"
+              style={{ borderColor: checked ? color : 'var(--w-border)' }}
             >
               <input
                 type="checkbox"
@@ -48,7 +48,7 @@ export default function MultiChoice({ options, themeColor, disabled, onAnswer, s
               <span
                 className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border-2 transition-colors"
                 style={{
-                  borderColor: checked ? color : 'rgba(255,255,255,0.25)',
+                  borderColor: checked ? color : 'var(--w-border-strong)',
                   backgroundColor: checked ? color : 'transparent',
                 }}
               >
@@ -78,7 +78,7 @@ export default function MultiChoice({ options, themeColor, disabled, onAnswer, s
           disabled={disabled}
           onChange={(e) => setOtherText(e.target.value)}
           placeholder={strings.answer_placeholder}
-          className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm text-slate-100 shadow-sm transition-colors placeholder:text-slate-500 focus:bg-white/8 focus:outline-none focus:ring-2"
+          className="w-full resize-none rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] px-3.5 py-2.5 text-sm text-[var(--w-text)] shadow-sm transition-colors placeholder:text-[var(--w-text-faint)] focus:bg-[var(--w-surface-hover)] focus:outline-none focus:ring-2"
           style={{ '--tw-ring-color': color }}
         />
       )}

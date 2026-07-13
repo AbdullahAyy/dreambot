@@ -23,15 +23,71 @@
   var OPEN_SIZE = { width: '380px', height: 'min(640px, 90vh)', borderRadius: '24px', background: '#14151f' }
   var CLOSED_SIZE = { width: '76px', height: '76px', borderRadius: '9999px', background: 'transparent' }
 
+  // Müşteri script'i sitenin HER sayfasına koyduğunda (yaygın kurulum),
+  // her sayfa geçişi embed.js'i sıfırdan çalıştırır — de-duplikasyon
+  // olmadan bu, tek bir ziyaretçinin 3 sayfa gezmesini "3 site ziyareti"
+  // olarak sayıp raporlardaki açılma oranını (widget_opened / site_visits)
+  // yapay olarak düşürüyordu (paydası şişiyordu). sessionStorage bayrağı
+  // aynı tarayıcı sekmesi/oturumu içindeki tekrar sayımı engelliyor —
+  // sekme/tarayıcı kapanınca sıfırlanır, yeni bir ziyaret olarak sayılır.
+  function hasTrackedThisSession(botKey) {
+    try {
+      return window.sessionStorage.getItem('chatbot_visit_tracked_' + botKey) === '1'
+    } catch {
+      return false
+    }
+  }
+
+  function markTrackedThisSession(botKey) {
+    try {
+      window.sessionStorage.setItem('chatbot_visit_tracked_' + botKey, '1')
+    } catch {
+      // sessionStorage kullanılamıyorsa (gizli sekme kısıtlaması vb.)
+      // sessizce geç — en kötü ihtimalle dedup atlanır, backend'deki
+      // zaman penceresi bazlı ikinci savunma katmanı devreye girer.
+    }
+  }
+
+  function getOrCreatePersistentVisitorId() {
+    var STORAGE_KEY = 'chatbot_visitor_id'
+    try {
+      var id = window.localStorage.getItem(STORAGE_KEY)
+      if (!id) {
+        id =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                var r = (Math.random() * 16) | 0
+                var v = c === 'x' ? r : (r & 0x3) | 0x8
+                return v.toString(16)
+              })
+        window.localStorage.setItem(STORAGE_KEY, id)
+      }
+      return id
+    } catch {
+      return null
+    }
+  }
+
   function trackVisit(botKey) {
+    if (hasTrackedThisSession(botKey)) {
+      return
+    }
+
     fetch(API_BASE_URL + '/api/v1/track', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ bot_public_key: botKey, page_url: window.location.href }),
+      body: JSON.stringify({
+        bot_public_key: botKey,
+        page_url: window.location.href,
+        visitor_hash: getOrCreatePersistentVisitorId(),
+      }),
       keepalive: true,
     }).catch(function () {
       // Tracking hatası widget'ın açılmasını engellememeli.
     })
+
+    markTrackedThisSession(botKey)
   }
 
   // Widget iframe'i sayfaya eklenmeden önce bot bilgisini alır: hem konumu

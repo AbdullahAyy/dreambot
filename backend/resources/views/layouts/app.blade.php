@@ -26,6 +26,16 @@
                     document.documentElement.classList.add('dark');
                 }
             })();
+
+            // Sidebar daraltma tercihini de aynı şekilde render'dan önce
+            // uygula — aksi halde sayfa açılışta önce geniş sidebar görünüp
+            // sonra dar hale zıplar (bkz. yukarıdaki tema FOUC önlemiyle
+            // aynı desen).
+            (function () {
+                if (localStorage.getItem('sidebar-collapsed') === 'true') {
+                    document.documentElement.classList.add('sidebar-collapsed-init');
+                }
+            })();
         </script>
 
         <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
@@ -43,7 +53,7 @@
             <aside id="sidebar"
                 class="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full transform bg-[var(--card)] border-r border-[var(--border-subtle)] transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 flex flex-col">
 
-                <div class="flex items-center gap-3 px-6 h-16 border-b border-[var(--border-subtle)] shrink-0">
+                <div class="sidebar-header flex items-center gap-3 px-6 h-16 border-b border-[var(--border-subtle)] shrink-0">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-3 min-w-0">
                         @if ($siteSettings->logo_url)
                             <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? config('app.name') }}" class="h-9 w-auto max-w-[7rem] shrink-0 object-contain">
@@ -52,7 +62,7 @@
                                 <i data-lucide="message-circle" class="h-5 w-5"></i>
                             </div>
                         @endif
-                        <div class="leading-tight min-w-0">
+                        <div class="sidebar-label leading-tight min-w-0">
                             <p class="truncate text-sm font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? config('app.name') }}</p>
                             <p class="text-xs text-[var(--muted)]">{{ Auth::user()->isSuperadmin() ? 'Süperadmin Paneli' : 'Kullanıcı Paneli' }}</p>
                         </div>
@@ -66,14 +76,14 @@
 
                 <!-- Sidebar profile dropdown -->
                 <div class="relative border-t border-[var(--border-subtle)] p-4 shrink-0">
-                    <button id="sidebar-profile-btn" type="button"
+                    <button id="sidebar-profile-btn" type="button" title="{{ Auth::user()->name }}"
                         class="flex w-full items-center gap-3 rounded-xl bg-[var(--page)] p-3 text-left hover:bg-[var(--card2)] transition">
                         <x-avatar :user="Auth::user()" size="md" class="ring-2 ring-[var(--page)]" />
-                        <div class="min-w-0 flex-1 leading-tight">
+                        <div class="sidebar-label min-w-0 flex-1 leading-tight">
                             <p class="truncate text-sm font-semibold text-[var(--text)]">{{ Auth::user()->name }}</p>
                             <p class="truncate text-xs text-[var(--muted)]">{{ Auth::user()->email }}</p>
                         </div>
-                        <i data-lucide="chevron-up" class="sidebar-profile-arrow h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200"></i>
+                        <i data-lucide="chevron-up" class="sidebar-label sidebar-profile-arrow h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200"></i>
                     </button>
 
                     <div id="sidebar-profile-menu"
@@ -105,9 +115,14 @@
                         <i data-lucide="menu" class="h-5 w-5"></i>
                     </button>
 
+                    <button id="sidebar-collapse-toggle" title="Sidebar'ı daralt/genişlet" class="hidden rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)] lg:inline-flex">
+                        <i data-lucide="panel-left-close" class="sidebar-collapse-icon-close h-5 w-5"></i>
+                        <i data-lucide="panel-left-open" class="sidebar-collapse-icon-open hidden h-5 w-5"></i>
+                    </button>
+
                     @if ($ownBot)
                         <div
-                            class="ml-auto flex items-center gap-2.5"
+                            class="ml-auto flex items-center gap-2.5 rounded-xl bg-[var(--page)] px-3 py-1.5"
                             x-data="{
                                 active: {{ $ownBot->is_active ? 'true' : 'false' }},
                                 loading: false,
@@ -158,7 +173,7 @@
                             document.documentElement.classList.toggle('dark', dark);
                             localStorage.setItem('theme', dark ? 'dark' : 'light');
                         "
-                        class="{{ $ownBot ? '' : 'ml-auto' }} rounded-xl p-2.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)]"
+                        class="{{ $ownBot ? 'ml-2.5' : 'ml-auto' }} rounded-xl p-2.5 text-[var(--muted)] hover:bg-[var(--card2)] hover:text-[var(--text)]"
                         title="Tema değiştir"
                     >
                         <i data-lucide="moon" class="h-5 w-5" x-show="!dark" x-cloak></i>
@@ -216,8 +231,9 @@
                     </div>
                     <h2 class="mt-4 text-lg font-semibold text-[var(--text)]">Bot henüz yayına hazır değil</h2>
                     <p class="mt-2 text-sm text-[var(--muted)]">
-                        Botu aktif etmeden önce soru akışına en az bir soru eklemelisiniz.
-                        Bu eksiklik tamamlanmadan bot aktif edilemez.
+                        Botu aktif etmeden önce soru akışına en az bir soru eklemeli ve
+                        bunlardan birini e-posta tipinde yapmalısınız — aksi halde
+                        ziyaretçiye hazırlanan teklif hiçbir zaman gönderilemez.
                     </p>
                     <div class="mt-6 flex flex-col-reverse justify-center gap-2.5 sm:flex-row">
                         <x-secondary-button x-on:click="$dispatch('close')">Anladım</x-secondary-button>
@@ -242,6 +258,37 @@
             openBtn?.addEventListener('click', openSidebar);
             closeBtn?.addEventListener('click', closeSidebar);
             overlay?.addEventListener('click', closeSidebar);
+
+            // Sidebar daraltma (yalnızca masaüstü) — tercih localStorage'da
+            // tutulur, <head>'deki FOUC script'i sonraki sayfa yüklemelerinde
+            // zıplama olmadan aynı hali önceden uygular.
+            const collapseToggle = document.getElementById('sidebar-collapse-toggle');
+            // lucide.createIcons() yukarıda çağrıldığı an <i data-lucide> etiketlerini
+            // <svg>'ye çeviriyor (orijinal <i> DOM'dan siliniyor) — bu yüzden
+            // ikonu tek bir <i>'nin data-lucide özniteliğini değiştirip yeniden
+            // createIcons() çağırarak "değiştirmeye" çalışmak işe yaramıyordu
+            // (querySelector('i') zaten hep null dönüyordu, sidebar genişliği
+            // değişiyordu ama ikon hiç değişmediği için buton "çalışmıyor" gibi
+            // görünüyordu). Bunun yerine iki ayrı ikon konup class ile gizlenip
+            // gösteriliyor — lucide dönüşümünden sonra bile class'lar üzerinde kalıyor.
+            function applyCollapsed(collapsed) {
+                sidebar.classList.toggle('sidebar-collapsed', collapsed);
+                // <head>'deki FOUC script'i sadece İLK render'dan önce bu class'ı
+                // ekliyor, hiç kaldırmıyor — genişletme tıklamasında bu class
+                // <html>'de takılı kalırsa CSS'teki `html.sidebar-collapsed-init
+                // #sidebar` seçicisi hâlâ eşleşip sidebar'ı daralmış göstermeye
+                // devam ediyordu (butonun "tutarsız çalışması"nın kök nedeni).
+                // Burada da senkron tutuluyor.
+                document.documentElement.classList.toggle('sidebar-collapsed-init', collapsed);
+                collapseToggle?.querySelector('.sidebar-collapse-icon-close')?.classList.toggle('hidden', collapsed);
+                collapseToggle?.querySelector('.sidebar-collapse-icon-open')?.classList.toggle('hidden', !collapsed);
+            }
+            applyCollapsed(localStorage.getItem('sidebar-collapsed') === 'true');
+            collapseToggle?.addEventListener('click', () => {
+                const collapsed = !sidebar.classList.contains('sidebar-collapsed');
+                localStorage.setItem('sidebar-collapsed', collapsed ? 'true' : 'false');
+                applyCollapsed(collapsed);
+            });
 
             // Sidebar profile dropdown
             const sidebarProfileBtn = document.getElementById('sidebar-profile-btn');

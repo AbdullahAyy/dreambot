@@ -133,7 +133,7 @@ class QuestionController extends Controller
     {
         $rules = [
             'question_text' => ['required', 'string'],
-            'type' => ['required', 'in:single_choice,multi_choice,text,email'],
+            'type' => ['required', 'in:single_choice,multi_choice,text,email,file'],
             'options' => ['nullable', 'array'],
             // 'nullable' şart: ConvertEmptyStringsToNull middleware'i boş bir
             // seçenek satırını null'a çeviriyor; bu olmadan validasyon sessizce
@@ -144,6 +144,10 @@ class QuestionController extends Controller
         ];
 
         $validated = $request->validate($rules);
+
+        if ($validated['type'] === 'file') {
+            abort_unless($flow->bot->client->hasFeature('file_question_type'), 403, 'Dosya yükleme soru tipi mevcut planınızda yer almıyor.');
+        }
 
         if (in_array($validated['type'], ['single_choice', 'multi_choice'], true)) {
             $validated['options'] = array_values(array_filter($validated['options'] ?? []));
@@ -160,6 +164,14 @@ class QuestionController extends Controller
                 ->map(fn ($value) => $value !== '' && $value !== null ? (int) $value : null)
                 ->filter(fn (?int $value) => $value !== null && $flowQuestionIds->contains($value))
                 ->toArray() ?: null;
+
+            // Plan dallanmayı içermiyorsa next_logic sessizce boşaltılır —
+            // sert bir 403 yerine, aksi halde plan düşürüldüğünde daha önce
+            // dallandırılmış bir akışın soruları hiç düzenlenemezdi. Doğrusal
+            // (next_logic boş) bir akış her zaman düşük pakette de çalışır.
+            if ($validated['next_logic'] && ! $flow->bot->client->hasFeature('branching_flows')) {
+                $validated['next_logic'] = null;
+            }
         } else {
             $validated['options'] = null;
             $validated['next_logic'] = null;

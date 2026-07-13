@@ -7,7 +7,7 @@ export default function ThanksScreen({ themeColor, strings }) {
   const color = themeColor || DEFAULT_THEME_COLOR
 
   return (
-    <div className="widget-animate-in flex flex-1 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[#14151f] to-[#0f1018] px-6 text-center">
+    <div className="widget-animate-in flex flex-1 flex-col items-center justify-center gap-4 bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)] px-6 text-center">
       <div
         className="flex h-16 w-16 items-center justify-center rounded-full text-white"
         style={{
@@ -26,8 +26,8 @@ export default function ThanksScreen({ themeColor, strings }) {
         </svg>
       </div>
       <div>
-        <p className="text-base font-semibold text-slate-100">{strings.thanks_title}</p>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+        <p className="text-base font-semibold text-[var(--w-text)]">{strings.thanks_title}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--w-text-muted)]">
           {strings.thanks_body}
         </p>
       </div>

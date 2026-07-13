@@ -26,6 +26,23 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        $user = Auth::user();
+
+        // `LoginRequest::authenticate()` `Auth::attempt()` üzerinden zaten
+        // TAM login yapıyor — 2FA açıksa bunu geri alıp kullanıcıyı 2FA
+        // doğrulanana kadar "yarı kimlik doğrulanmış" bir ara duruma
+        // (session'a konan user id) düşürüyoruz. Bu noktaya kadar hiçbir
+        // yanıt tarayıcıya gönderilmediği için (redirect henüz dönmedi),
+        // tarayıcı session cookie'sini hiç "login olmuş" hâliyle görmüyor.
+        if ($user->hasTwoFactorEnabled()) {
+            Auth::logout();
+
+            $request->session()->put('two_factor.user_id', $user->id);
+            $request->session()->put('two_factor.remember', $request->boolean('remember'));
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));

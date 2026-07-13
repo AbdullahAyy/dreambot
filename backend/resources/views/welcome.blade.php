@@ -6,8 +6,8 @@
 
     @php
         $siteSettings = \App\Models\SiteSetting::current();
-        $pageTitle = $siteSettings->meta_title ?: ($siteSettings->site_name ? $siteSettings->site_name.' · Web Sitenize AI Destekli Otomatik Teklif Sistemi' : 'Dreambot · Web Sitenize AI Destekli Otomatik Teklif Sistemi');
-        $pageDescription = $siteSettings->meta_description ?: 'Dreambot; müşteri sitenize gömülen sohbet widget\'ı ile ziyaretçilerden bilgi toplayan, Claude AI ile otomatik teklif üreten ve e-posta ile gönderen ajans platformudur.';
+        $pageTitle = $siteSettings->meta_title ?: ($siteSettings->site_name ? $siteSettings->site_name.' · Web Sitenize AI Destekli Otomatik Teklif Sistemi' : 'NV Agent · Web Sitenize AI Destekli Otomatik Teklif Sistemi');
+        $pageDescription = $siteSettings->meta_description ?: 'NV Agent; müşteri sitenize gömülen sohbet widget\'ı ile ziyaretçilerden bilgi toplayan, Claude AI ile otomatik teklif üreten ve e-posta ile gönderen ajans platformudur.';
     @endphp
 
     <title>{{ $pageTitle }}</title>
@@ -52,14 +52,31 @@
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
     <style>
+        {{-- Landing sayfası eskiden hep sabit koyu temaydı; artık --page/--card
+             vb. değişkenlerin varsayılanı (light) burada, koyu değerler ise
+             sistem/tarayıcı tercihine göre (prefers-color-scheme) otomatik
+             devreye giriyor — panel içindeki manuel tema toggle'ından
+             (localStorage 'theme') kasıtlı olarak bağımsız, bkz. guest.blade.php'deki
+             aynı yaklaşım. --}}
         :root {
-            --page: #0f1018;
-            --card: #14151f;
-            --card2: #1a1b28;
-            --text: #f1f5f9;
-            --muted: #94a3b8;
-            --border-subtle: rgba(255, 255, 255, 0.07);
-            --accent-strong: #bfadff;
+            --page: #f8fafc;
+            --card: #ffffff;
+            --card2: #f1f5f9;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border-subtle: rgba(15, 23, 42, 0.08);
+            --accent-strong: #5935d1;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #0f1018;
+                --card: #14151f;
+                --card2: #1a1b28;
+                --text: #f1f5f9;
+                --muted: #94a3b8;
+                --border-subtle: rgba(255, 255, 255, 0.07);
+                --accent-strong: #bfadff;
+            }
         }
         body { font-family: 'Nunito', sans-serif; }
         h1, h2, h3, h4 { font-family: 'Syne', sans-serif; }
@@ -84,13 +101,13 @@
         <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
             <a href="#top" class="flex items-center gap-2.5">
                 @if ($siteSettings->logo_url)
-                    <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'Dreambot' }}" class="h-9 w-auto max-w-[8rem] object-contain">
+                    <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'NV Agent' }}" class="h-9 w-auto max-w-[8rem] object-contain">
                 @else
                     <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
                         <i data-lucide="message-circle" class="h-5 w-5"></i>
                     </div>
                 @endif
-                <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'Dreambot' }}</span>
+                <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'NV Agent' }}</span>
             </a>
 
             <nav class="ml-6 hidden items-center gap-1 lg:flex">
@@ -158,7 +175,7 @@
                     </h1>
 
                     <p class="mt-5 max-w-xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
-                        Dreambot, müşteri sitenize gömülen akıllı bir sohbet widget'ı ile ziyaretçilerden bilgi toplar,
+                        NV Agent, müşteri sitenize gömülen akıllı bir sohbet widget'ı ile ziyaretçilerden bilgi toplar,
                         Claude AI ile saniyeler içinde kişiselleştirilmiş bir teklif oluşturur ve otomatik e-posta ile gönderir.
                         Siz uyurken bile hiçbir fırsatı kaçırmayın.
                     </p>
@@ -190,7 +207,7 @@
                             <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/70"></span>
                             <span class="ml-2 flex h-6 flex-1 max-w-[220px] items-center rounded-md bg-[var(--card2)] px-3 text-[11px] text-[var(--muted)]">musteri-sitesi.com</span>
                         </div>
-                        <img src="https://placehold.co/960x640/1a1b28/7c5cfc?text=Widget+Demo+Gorseli&font=raleway" alt="Dreambot chatbot widget önizlemesi" class="w-full rounded-lg" />
+                        <img src="https://placehold.co/960x640/1a1b28/7c5cfc?text=Widget+Demo+Gorseli&font=raleway" alt="NV Agent chatbot widget önizlemesi" class="w-full rounded-lg" />
                     </div>
 
                     <!-- Floating badge: offer sent -->
@@ -214,7 +231,7 @@
         <!-- Social proof strip -->
         <section class="border-y border-[var(--border-subtle)] bg-[var(--card)]/40 py-8">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                <p class="text-center text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Ajanslar ve işletmeler teklif sürecini Dreambot ile otomatikleştiriyor</p>
+                <p class="text-center text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Ajanslar ve işletmeler teklif sürecini NV Agent ile otomatikleştiriyor</p>
                 <div class="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4 opacity-70">
                     <img src="https://placehold.co/140x40/14151f/64748b?text=Ajans+A" alt="Referans logo" class="h-8 w-auto rounded-md" />
                     <img src="https://placehold.co/140x40/14151f/64748b?text=Ajans+B" alt="Referans logo" class="h-8 w-auto rounded-md" />
@@ -463,7 +480,7 @@
         <section id="yorumlar" class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
                 <span class="inline-flex items-center gap-2 rounded-full bg-brand-500/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-strong)]">Yorumlar</span>
-                <h2 class="mt-4 text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">Ajanslar Dreambot hakkında ne diyor?</h2>
+                <h2 class="mt-4 text-3xl font-bold tracking-tight text-[var(--text)] sm:text-4xl">Ajanslar NV Agent hakkında ne diyor?</h2>
             </div>
 
             <div class="mt-12 grid gap-5 lg:grid-cols-3">
@@ -471,7 +488,7 @@
                     <div class="flex gap-0.5 text-amber-400">
                         <i data-lucide="star" class="h-4 w-4 fill-current"></i><i data-lucide="star" class="h-4 w-4 fill-current"></i><i data-lucide="star" class="h-4 w-4 fill-current"></i><i data-lucide="star" class="h-4 w-4 fill-current"></i><i data-lucide="star" class="h-4 w-4 fill-current"></i>
                     </div>
-                    <blockquote class="mt-4 flex-1 text-sm leading-relaxed text-[var(--muted)]">"Dreambot sayesinde müşteri sitelerimizden gelen ilk temas artık dakikalar içinde teklife dönüşüyor. Satış ekibimiz sadece sıcak fırsatlarla ilgileniyor."</blockquote>
+                    <blockquote class="mt-4 flex-1 text-sm leading-relaxed text-[var(--muted)]">"NV Agent sayesinde müşteri sitelerimizden gelen ilk temas artık dakikalar içinde teklife dönüşüyor. Satış ekibimiz sadece sıcak fırsatlarla ilgileniyor."</blockquote>
                     <figcaption class="mt-5 flex items-center gap-3">
                         <img src="https://placehold.co/64x64/1a1b28/bfadff?text=EA" alt="" class="h-10 w-10 rounded-full object-cover" />
                         <div class="leading-tight">
@@ -521,49 +538,38 @@
                 </div>
 
                 <div class="mx-auto mt-12 grid max-w-5xl gap-6 lg:grid-cols-3">
-                    <!-- Starter -->
-                    <div class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)] p-7">
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--muted)]">Başlangıç</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">Ücretsiz</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Tek site denemesi için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> 1 aktif bot</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Ayda 50 teklife kadar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Temel soru akışı</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> E-posta desteği</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--card2)]/70">Ücretsiz Başla</a>
-                    </div>
-
-                    <!-- Agency (highlighted) -->
-                    <div class="relative flex flex-col rounded-2xl border-2 border-brand-500 bg-[var(--card)] p-7 shadow-xl shadow-brand-900/40">
-                        <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand-500 px-3.5 py-1 text-xs font-semibold text-white shadow-sm shadow-brand-500/30">En Popüler</span>
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--accent-strong)]">Ajans</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">₺990</span><span class="text-sm font-medium text-[var(--muted)]">/ay</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Büyüyen ajanslar için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> 5 aktif bota kadar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Sınırsız teklif</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Özel soru akışı editörü</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Gelişmiş huni raporları</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Öncelikli destek</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-500/30 transition hover:bg-brand-600">Demo Talep Edin</a>
-                    </div>
-
-                    <!-- Enterprise -->
-                    <div class="flex flex-col rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)] p-7">
-                        <h3 class="text-sm font-semibold uppercase tracking-wider text-[var(--muted)]">Kurumsal</h3>
-                        <p class="mt-3 flex items-baseline gap-1"><span class="text-4xl font-extrabold text-[var(--text)]">Bize Ulaşın</span></p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Büyük ajans ve markalar için</p>
-                        <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Ajans planındaki her şey</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Sınırsız bot</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> Özel entegrasyonlar</li>
-                            <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> SLA garantisi &amp; özel hesap yöneticisi</li>
-                        </ul>
-                        <a href="#iletisim" class="mt-8 flex items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--card2)]/70">Bize Ulaşın</a>
-                    </div>
+                    @php
+                        $middleIndex = (int) floor((count($plans) - 1) / 2);
+                    @endphp
+                    @foreach ($plans as $index => $plan)
+                        @php
+                            $isHighlighted = count($plans) > 1 && $index === $middleIndex;
+                            $isFree = (float) $plan->monthly_price <= 0;
+                        @endphp
+                        <div class="relative flex flex-col rounded-2xl {{ $isHighlighted ? 'border-2 border-brand-500 shadow-xl shadow-brand-900/40' : 'border border-[var(--border-subtle)]' }} bg-[var(--card)] p-7">
+                            @if ($isHighlighted)
+                                <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-brand-500 px-3.5 py-1 text-xs font-semibold text-white shadow-sm shadow-brand-500/30">En Popüler</span>
+                            @endif
+                            <h3 class="text-sm font-semibold uppercase tracking-wider {{ $isHighlighted ? 'text-[var(--accent-strong)]' : 'text-[var(--muted)]' }}">{{ $plan->name }}</h3>
+                            <p class="mt-3 flex items-baseline gap-1">
+                                @if ($isFree)
+                                    <span class="text-4xl font-extrabold text-[var(--text)]">Ücretsiz</span>
+                                @else
+                                    <span class="text-4xl font-extrabold text-[var(--text)]">₺{{ number_format((float) $plan->monthly_price, 0, ',', '.') }}</span>
+                                    <span class="text-sm font-medium text-[var(--muted)]">/ay</span>
+                                @endif
+                            </p>
+                            <ul class="mt-6 space-y-3 text-sm text-[var(--muted)]">
+                                @foreach ($plan->features ?? [] as $feature)
+                                    <li class="flex items-start gap-2.5"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-brand-400"></i> {{ $feature }}</li>
+                                @endforeach
+                            </ul>
+                            <a href="{{ Route::has('register') ? route('register') : '#iletisim' }}"
+                                class="mt-8 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition {{ $isHighlighted ? 'bg-brand-500 text-white shadow-sm shadow-brand-500/30 hover:bg-brand-600' : 'border border-[var(--border-subtle)] bg-[var(--card2)] text-[var(--text)] hover:bg-[var(--card2)]/70' }}">
+                                {{ $isFree ? 'Ücretsiz Başla' : 'Şimdi Başla' }}
+                            </a>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         </section>
@@ -578,7 +584,7 @@
             <div id="faq-list" class="mt-10 divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--card)]">
                 <div class="faq-item p-2" data-open="true">
                     <button type="button" class="faq-trigger flex w-full items-center justify-between gap-4 rounded-xl px-4 py-4 text-left hover:bg-[var(--card2)]">
-                        <span class="text-sm font-semibold text-[var(--text)]">Dreambot herhangi bir web sitesine eklenebilir mi?</span>
+                        <span class="text-sm font-semibold text-[var(--text)]">NV Agent herhangi bir web sitesine eklenebilir mi?</span>
                         <i data-lucide="chevron-down" class="faq-chevron h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200"></i>
                     </button>
                     <div class="faq-answer">
@@ -609,7 +615,7 @@
                         <i data-lucide="chevron-down" class="faq-chevron h-4 w-4 shrink-0 text-[var(--muted)] transition-transform duration-200"></i>
                     </button>
                     <div class="faq-answer">
-                        <div><p class="px-4 pb-4 text-sm leading-relaxed text-[var(--muted)]">Evet, Dreambot çok kiracılı (multi-tenant) yapıdadır. Ajansanız için onlarca müşteri botunu tek panelden, birbirinden bağımsız olarak yönetebilirsiniz.</p></div>
+                        <div><p class="px-4 pb-4 text-sm leading-relaxed text-[var(--muted)]">Evet, NV Agent çok kiracılı (multi-tenant) yapıdadır. Ajansanız için onlarca müşteri botunu tek panelden, birbirinden bağımsız olarak yönetebilirsiniz.</p></div>
                     </div>
                 </div>
                 <div class="faq-item p-2" data-open="false">
@@ -630,7 +636,7 @@
                 <div class="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10"></div>
                 <div class="pointer-events-none absolute -bottom-24 -left-10 h-72 w-72 rounded-full bg-white/10"></div>
                 <h2 class="relative text-3xl font-bold text-white sm:text-4xl">Teklif sürecinizi bugün otomatikleştirin</h2>
-                <p class="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-brand-100 sm:text-base">Bize ulaşın, ajansınıza veya işletmenize özel bir demo hazırlayalım ve Dreambot'un iş akışınıza nasıl entegre olduğunu birlikte görelim.</p>
+                <p class="relative mx-auto mt-3 max-w-xl text-sm leading-relaxed text-brand-100 sm:text-base">Bize ulaşın, ajansınıza veya işletmenize özel bir demo hazırlayalım ve NV Agent'un iş akışınıza nasıl entegre olduğunu birlikte görelim.</p>
                 <div class="relative mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                     <a href="mailto:merhaba@dreambot.app" class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-brand-700 shadow-md transition hover:bg-brand-50">
                         <i data-lucide="mail" class="h-4 w-4"></i> merhaba@dreambot.app
@@ -652,13 +658,13 @@
                 <div>
                     <a href="#top" class="flex items-center gap-2.5">
                         @if ($siteSettings->logo_url)
-                            <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'Dreambot' }}" class="h-9 w-auto max-w-[8rem] object-contain">
+                            <img src="{{ $siteSettings->logo_url }}" alt="{{ $siteSettings->site_name ?? 'NV Agent' }}" class="h-9 w-auto max-w-[8rem] object-contain">
                         @else
                             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white shadow-sm shadow-brand-500/30">
                                 <i data-lucide="message-circle" class="h-5 w-5"></i>
                             </div>
                         @endif
-                        <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'Dreambot' }}</span>
+                        <span class="text-base font-bold text-[var(--text)]">{{ $siteSettings->site_name ?? 'NV Agent' }}</span>
                     </a>
                     <p class="mt-4 max-w-xs text-sm leading-relaxed text-[var(--muted)]">Ajanslar için müşteri sitelerine gömülen, Claude AI ile otomatik teklif üreten çok kiracılı chatbot platformu.</p>
                     <div class="mt-5 flex items-center gap-2.5">
@@ -698,10 +704,14 @@
             </div>
 
             <div class="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-6 sm:flex-row">
-                <p class="text-xs text-[var(--muted)]">© {{ date('Y') }} {{ $siteSettings->site_name ?? 'Dreambot' }}. Tüm hakları saklıdır.</p>
+                <p class="text-xs text-[var(--muted)]">© {{ date('Y') }} {{ $siteSettings->site_name ?? 'NV Agent' }}. Tüm hakları saklıdır.</p>
                 <div class="flex items-center gap-4 text-xs text-[var(--muted)]">
                     @if (Route::has('login'))
                         <a href="{{ route('login') }}" class="hover:text-[var(--text)]">Giriş Yap</a>
+                    @endif
+                    @if (Route::has('register'))
+                        <span aria-hidden="true">•</span>
+                        <a href="{{ route('register') }}" class="hover:text-[var(--text)]">Kayıt Ol</a>
                     @endif
                 </div>
             </div>
@@ -759,7 +769,7 @@
         });
     </script>
 
-    {{-- Dreambot kendi widget'ını kendi landing page'inde test/demo amaçlı gösteriyor. --}}
+    {{-- NV Agent kendi widget'ını kendi landing page'inde test/demo amaçlı gösteriyor. --}}
     <script src="{{ rtrim(config('services.widget.url'), '/') }}/embed.js" data-bot-key="GLppXMTs8ZSqtyVJyZDX8cv9mIKaH4Nc"></script>
 </body>
 </html>

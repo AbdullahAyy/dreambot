@@ -47,6 +47,21 @@
         <x-input-error :messages="$errors->get('features')" class="mt-1.5" />
     </div>
 
+    <div>
+        <x-input-label value="Erişim Yetkileri" />
+        <p class="mt-0.5 text-xs text-[var(--muted)]">Bu planı kullanan müşteriler hangi özelliklere erişebilsin.</p>
+        <div class="mt-2 space-y-2">
+            @foreach (\App\Models\Plan::TOGGLEABLE_FEATURES as $key => $label)
+                <label class="flex items-center gap-2 text-sm text-[var(--text)]">
+                    <input type="checkbox" name="feature_flags[{{ $key }}]" value="1" class="rounded border-[var(--border-subtle)]"
+                        @checked(old("feature_flags.{$key}", $plan->feature_flags[$key] ?? true))>
+                    {{ $label }}
+                </label>
+            @endforeach
+        </div>
+        <x-input-error :messages="$errors->get('feature_flags')" class="mt-1.5" />
+    </div>
+
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
             <x-input-label for="sort_order" value="Sıralama" />

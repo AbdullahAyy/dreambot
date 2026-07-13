@@ -486,3 +486,62 @@ sistemi çıkarılıp Faz 0-2'de oluşturulan tüm panel view'larına uygulandı
 2. Faz 3 (widget) ve Faz 4 (API) paralel geliştirilebilir, birbirine bağımlı olduklarından API sözleşmesini (endpoint isimleri, request/response şekli) önce sabitleyip her ikisine de aynı sözleşmeyi vermek işi hızlandırır.
 3. Faz 5-6 (AI + email) — bu faz gerçek API key gerektirdiği için ayrı bir oturumda, test verisiyle ele alınmalı.
 4. Faz 7 (raporlama) en sona bırakılmamalı — session_events yapısı Faz 1'de doğru kurulmazsa burada geriye dönüp veri modelini değiştirmek gerekir. Bu yüzden Faz 1.1'deki `session_events` tablosunu tasarlarken Faz 7'deki rapor ihtiyaçlarını göz önünde bulundur.
+
+---
+
+## FAZ 10 — Backlog (2026-07-11'de eklendi, henüz başlanmadı)
+
+> Kullanıcının tek seferde verdiği geniş bir yapılacaklar listesi. Bu fazdaki
+> hiçbir madde henüz uygulanmadı — sırayla, tek tek ele alınacak. Her madde
+> bittiğinde `- [ ]` → `- [x]` yapılıp kısa bir not eklenmeli (diğer fazlardaki
+> desenle aynı).
+
+### Marka / Ürün Adı
+- [x] Chat bubble'da "Powered by NV Agent" yazsın. — `WidgetPanel.jsx`'e tüm durumlarda (soru/gönderiliyor/teşekkür/hata) görünen sabit bir footer eklendi, canlıda widget CDN'ine deploy edildi.
+- [x] Ürün adı "NV Agent" olarak güncellensin (panel, site ayarları, vb. her yerde). — `APP_NAME` (.env + .env.example), `welcome.blade.php`, `IyzicoClient.php` içindeki sabit "Dreambot" referansları güncellendi; `SiteSetting.site_name` boş olduğu için `config('app.name')` fallback'i devrede — panelde `<title>NV Agent` olarak doğrulandı.
+
+### Widget / Chat Bubble Özelleştirme
+- [x] Chat bubble tasarımı daha da özelleştirilebilsin (renk ayarları, font). — Bot Ayarları'na "Panel Teması" (koyu/açık), "Panel Arka Plan Rengi" (opsiyonel özel renk) ve "Yazı Tipi" (7 hazır Google Font) eklendi. Widget'taki tüm hardcoded koyu tema class'ları CSS custom property'lere taşındı (`widget/src/utils/theme.js`). Bu sırada canlıda kritik bir bug bulundu ve düzeltildi: domain'i boş bir bot, gerçek ziyaretçi isteğinde (Origin header'lı) `BotOriginGuard`'da TypeError ile 500 veriyordu — artık düzgün fallback'e düşüyor.
+- [x] Chat bubble içeriği (metinleri) kelimesi kelimesine özelleştirilebilsin. — Yeni "Chat Metinleri" ekranı: platform genelindeki (superadmin "Çeviriler") 14 metnin her biri bot bazında ezilebiliyor (`bots.widget_strings` json), boş bırakılan alan platform varsayılanında kalıyor. `Api\V1\BotController` merge mantığı canlıda test edildi.
+- [ ] Chat bubble'a özel CSS yazılabilsin (belki — kesin değil, değerlendirilecek).
+- [~] ~~Hazır maskotlar listesinin en sonuna, tıklanabilir dotted-border'lı bir daire eklensin...~~ **VAZGEÇİLDİ** (2026-07-11) — bu, bir görsel üretim AI'ı (ör. OpenAI/DALL-E, Gemini Imagen, Stability AI) entegrasyonu gerektiriyordu; şu an kullanılan Claude/Anthropic API'si görsel üretmiyor. Kullanıcı yeni bir sağlayıcı/API key eklemek yerine bu özellikten vazgeçmeyi tercih etti.
+
+### Soru Akışı
+- [x] Soru Akışı ekranında bir uyarı gösterilsin: "Soru akışınızda e-posta tipi bir soru olması gereklidir." Kullanıcı e-posta sorusu olmadan akışı kaydetmeye/yayınlamaya çalışırsa kaydetmesin, sadece uyarı versin. — E-posta sorusu yoksa kalıcı bir uyarı banner'ı gösteriliyor, "Yeni Versiyon Yayınla" butonu disabled oluyor; backend'de de `QuestionFlowController::publish()` aynı kontrolü zorunlu kılıyor (buton bypass edilse bile). Canlıda test edildi.
+- [x] Soru tipine "dosya" eklensin. Yalnızca PDF, DOCX, CSV, XLSX formatlarına izin verilsin; sıkı güvenlik önlemleri olsun (dosya boyutu sınırı, dosya içeriği doğrulama/MIME kontrolü, vb.). — `questions.type` ENUM'ı genişletildi, gerçek içerik bazlı MIME doğrulama (uzantı spoofing'e karşı test edildi: .pdf uzantılı PHP betiği reddedildi), max 5MB, rastgele isimlendirilmiş dosyalar herkese açık OLMAYAN `local` diskte, panelden kimlik doğrulamalı indirme. Production PHP-FPM upload limiti (2M→8M) düzeltildi. Canlıda uçtan uca doğrulandı.
+
+### Teklif Mektubu
+- [x] Şablon seçim ekranında, seçeneklerin altında şablonların görsel bir örneği (küçük önizleme/thumbnail) de gösterilsin. — Her hazır şablon bot'un kendi vurgu rengi/maskotuyla önceden render edilip küçültülmüş bir sandboxed iframe'de kartın altında gösteriliyor (ayrı bir görsel üretim adımı yok, gerçek render'ın birebir küçültülmüş hali).
+- [x] Teklif mektubu için ayrı bir "ayarlar" bölümü olmalı: CC'ye eklenecek kişi, teklif gönderildiğinde bildirim maili gönderilip gönderilmeyeceği (gönderilecekse hangi adrese), AI'ın tonu ve AI'a verilecek ekstra/detaylı bilgiler gibi ayarlar burada olmalı. (İleride birden fazla AI sağlayıcısı eklenirse "hangi AI kullanılsın" seçeneği de buraya eklenebilir — şimdilik sabit Claude kullanılıyor.) — Teklif Mektubu ekranına yeni bir "Ayarlar" bölümü eklendi (CC e-postası, bildirim toggle'ı + adresi, AI tonu, AI'a ekstra bilgi). `ai_tone`/yeni `ai_extra_info` client seviyesinde, `OfferPromptBuilder` prompt'a gömüyor.
+- [x] Panel kullanıcısı isterse teklif mektubunu kendi e-posta adresinden gönderebilsin — bunun için bot/client bazında özel SMTP bilgileri girilebilecek bir alan açılmalı. — Bot bazlı özel SMTP (host/port/kullanıcı/şifre-encrypted/şifreleme/gönderen adres-adı) eklendi; açıksa `SendOfferEmailJob` teklifi o SMTP üzerinden gönderiyor, kapalıysa platformun genel SMTP'si kullanılmaya devam ediyor.
+
+### Abonelik
+- [x] Abonelik ekranında geçmiş ödemeler (subscription_payments) listelensin. — `SubscriptionController::show()` artık ödeme kayıtlarını (en yeniden eskiye) view'e geçiriyor; Abonelik ekranına "Ödeme Yöntemi" ile "Plan Değişikliği" arasında tutar/tarih/durum (başarılı-başarısız + başarısızlık nedeni) gösteren bir liste eklendi.
+- [x] Aboneliğin durumu pasifse (aktif değilse) botun kendisi de pasif olmalı ve plan durumu tekrar aktif olana kadar bot aktif edilemesin. — `Subscription::isActive()` eklendi (yalnızca active/trialing aktif sayılır); model event'i status past_due/canceled'a düştüğünde client'ın tüm botlarını otomatik pasife çekiyor; `BotController::update()`/`toggleActive()` artık aktivasyon anında aboneliğin aktif olduğunu da kontrol ediyor.
+
+### UI/UX
+- [x] Dark mod'da bot durumu (aktif/pasif göstergesi) ile yan yana duran başka bir öğe var, ikisi karışabiliyor — bu alanda bir görsel iyileştirme yapılmalı. — Bot durumu göstergesi kendi pill (bg-[var(--page)]) kapsayıcısına alındı, tema değiştirme butonuyla arasına boşluk eklendi; dark modda birbirine benzeyen iki küçük kontrol artık görsel olarak ayrışıyor.
+- [x] Sidebar'ı daraltabileceğimiz bir buton eklensin (navigasyonun en soluna). — Sidebar logo satırına (yalnızca masaüstü/lg+) bir daralt/genişlet butonu eklendi; tercih localStorage'da tutuluyor, tema toggle'ıyla aynı FOUC-önleme deseniyle sayfa açılışında zıplama olmadan uygulanıyor.
+
+### Superadmin
+- [x] Superadmin bir kullanıcının botunu pasif yaptığında, o kullanıcı kendi botunu bir daha hiçbir şekilde (panelden) aktif edemesin — sadece bizden (superadmin'den) talep etmesi gerekiyor. Bu bir "ban" mekanizması, kullanıcı kendi kendine geri açamamalı. — `bots.banned_at` eklendi; superadmin pasife çekince dolduruluyor, kullanıcı bu doluyken botu tekrar aktif edemiyor (422/form hatası), yalnızca superadmin aktif ederken temizleniyor. Kullanıcının kendi pasife aldığı botlarda bu alan hiç dolmuyor.
+- [x] Superadmin "Kullanıcılar" tablosunda, kullanıcının aktif paketi de bir kolon olarak gösterilsin. — `UserController::index()` `client.subscription.pricingPlan`'ı eager load ediyor, tabloya durum rengiyle (aktif/deneme/gecikmiş/iptal) bir "Plan" kolonu eklendi.
+- [x] "Planlar" ekranında plan oluştururken, o planın hangi özelliklere/yetkilere erişebildiği toggle'lanabilsin (örn. Başlangıç paketinde "Özel Teklif Mektubu Oluşturma" özelliği kapalı olabilsin gibi bir özellik/yetki matrisi). — `plans.feature_flags` (json) + `Plan::TOGGLEABLE_FEATURES` sabit listesi eklendi, plan formunda checkbox grubu olarak düzenlenebiliyor. `Client::hasFeature()` zinciriyle enforce ediliyor. **2026-07-11 güncellemesi**: liste 2'den 13'e çıkarıldı — widget tema/renk/font özelleştirme, Chat Metinleri özelleştirme, teklif mektubu özel HTML şablonu, özel SMTP, CC/bildirim ayarları, PDF/Excel dışa aktarma, Raporlar erişimi, özel paket tanımlama, soru akışında dallanma, özel maskot yükleme de artık plan bazlı kısıtlanabiliyor; UI'da da ilgili bölümler kilit notuyla gizleniyor.
+
+### Çeviri Sistemi
+- [ ] Çeviri ekranı sadece chatbot widget'ı için değil, panelin kendisi için de geçerli olmalı (panel arayüzü metinleri de çevrilebilsin).
+
+### Tema / Landing Page
+- [x] Login ekranı sabit (light) temada kalsın; ayrıca login ekranı tarayıcının/sistemin renk temasına (dark/light) otomatik adapte olabilsin — landing page için de aynı şekilde. — Kullanıcıya soruldu, "sistem temasına otomatik adapte olsun" tercih edildi. `guest.blade.php` ve `welcome.blade.php` artık panelin manuel tema toggle'ından (localStorage) bağımsız, sadece `prefers-color-scheme` ile otomatik dark/light gösteriyor. Landing page eskiden sabit koyu temaydı, artık `:root` light varsayılan + `@media(prefers-color-scheme:dark)` ile 198 `var(--...)` kullanımı otomatik uyum sağlıyor.
+- [x] Landing page'deki fiyatlandırma paketleri, superadmin panelinden girilen gerçek planlarla senkron/eşit olsun (statik/sabit metin olmaktan çıksın). — `/` rotası artık `Plan::where('is_active', true)` kayıtlarını view'e geçiriyor, fiyatlandırma kartları @foreach ile gerçek ad/fiyat/features listesini render ediyor (ortadaki plan vurgulanıyor). Mevcut 3 planın features'ı tek seferlik bir migration'la dolduruldu, bundan sonrası superadmin "Planlar" ekranından yönetiliyor.
+- [x] Footer'da "Giriş Yap" yanına "Kayıt Ol" da eklensin: "Giriş Yap • Kayıt Ol" şeklinde. — `welcome.blade.php` footer'ına eklendi.
+- [ ] Landing page tasarımı detaylandırılıp bağımsız bir WordPress teması haline getirilmeli.
+
+### Raporlama / Dışa Aktarma
+- [x] Kullanıcı, bir oturum detayını PDF olarak indirebilmeli. — `SessionController::exportPdf()` + `panel/sessions/pdf.blade.php` (barryvdh/laravel-dompdf).
+- [x] Kullanıcı, tüm oturum detaylarını (liste) Excel olarak indirebilmeli. — `SessionController::exportExcel()` + `App\Exports\SessionsExport`.
+- [x] Raporlar ekranı da aynı şekilde PDF ve Excel olarak indirilebilmeli. — `ReportController::exportPdf()`/`exportExcel()`, seçili tarih aralığı filtresi export'a da taşınıyor. Not: `maatwebsite/excel` production'ın PHP 8.5'iyle uyumsuz çıktı (phpoffice/phpspreadsheet ^1.30'a kilitli, o da PHP <8.5 istiyor) — paket kaldırılıp phpoffice/phpspreadsheet ^5.8 doğrudan kullanıldı, production'da uçtan uca doğrulandı.
+
+### Güvenlik
+- [x] Sitenin tamamında kapsamlı bir güvenlik denetimi yapılıp bulunan bug'lar düzeltilmeli. — Yetkilendirme (authorize/policy, IDOR), dosya yükleme/indirme, XSS/HTML sanitization, SQL injection, hassas veri sızıntısı (encrypted/Hidden tutarlılığı), CSRF/rate limiting, widget public API, şifre/oturum yönetimi, superadmin yetkilendirmesi denetlendi. 2 gerçek bulgu düzeltildi: (1) [Kritik] `GoogleAuthController::callback()`'te Google ile girişte session fixation — `Auth::login()` öncesi `session()->regenerate()` eksikti, eklendi. (2) [Orta] 2FA kurulum onayında (`TwoFactorAuthenticationController::confirm()`) rate limit yoktu, giriş challenge'ıyla aynı 5/dk sınır eklendi. Geri kalan alanlar (mass assignment, sanitization, SQLi, superadmin route'ları) sağlam bulundu.
+- [x] 2FA (iki faktörlü kimlik doğrulama) eklenmeli. — pragmarx/google2fa + bacon/bacon-qr-code ile TOTP tabanlı 2FA: Profilim ekranından etkinleştirme (QR + kod onayı + kurtarma kodları), giriş akışında (hem normal hem Google ile girişte) 2FA açık hesaplarda gerçek login yalnızca doğru kod/kurtarma koduyla gerçekleşiyor. Production'da (PHP 8.5) uçtan uca doğrulandı.

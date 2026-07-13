@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +32,7 @@ class GoogleAuthController extends Controller
      * için (bkz. RegisteredUserController) burada da doğrudan alan ataması
      * kullanılıyor, hiçbir zaman mass-assignment değil.
      */
-    public function callback(): RedirectResponse
+    public function callback(Request $request): RedirectResponse
     {
         try {
             $googleUser = Socialite::driver('google')->user();
@@ -90,6 +91,17 @@ class GoogleAuthController extends Controller
                 }
             }
 
+            // 2FA açık olan bir hesap Google ile giriş yaparken de aynı
+            // doğrulama adımından geçmeli — bkz. AuthenticatedSessionController::store()'daki
+            // aynı desen (Auth::login henüz çağrılmadı, session'a sadece
+            // user id konup 2FA challenge'a yönlendiriliyor).
+            if ($user->hasTwoFactorEnabled()) {
+                session(['two_factor.user_id' => $user->id, 'two_factor.remember' => false]);
+
+                return redirect()->route('two-factor.challenge');
+            }
+
+            $request->session()->regenerate();
             Auth::login($user);
 
             return redirect()->intended(route('dashboard', absolute: false));
@@ -111,10 +123,14 @@ class GoogleAuthController extends Controller
             $user->email_verified_at = now();
             $user->save();
 
+            // is_active=false: yeni bot'un henüz hiç sorusu yok, e-posta
+            // tipi bir soru eklenip akış yayınlanmadan (bkz.
+            // Bot::isReadyForActivation) widget'ta hiçbir şey sormayan
+            // "aktif" görünen bir bot bırakmayalım.
             $client->bots()->create([
                 'name' => $client->company_name.' Bot',
                 'public_key' => Str::random(32),
-                'is_active' => true,
+                'is_active' => false,
                 'welcome_message' => 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
             ]);
 
@@ -130,6 +146,7 @@ class GoogleAuthController extends Controller
 
         event(new Registered($user));
 
+        $request->session()->regenerate();
         Auth::login($user);
 
         return redirect(route('dashboard', absolute: false));

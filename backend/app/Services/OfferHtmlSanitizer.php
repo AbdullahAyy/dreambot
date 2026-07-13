@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use HTMLPurifier;
+use HTMLPurifier_AttrDef_CSS_Length;
+use HTMLPurifier_AttrDef_CSS_Multiple;
 use HTMLPurifier_Config;
 
 /**
@@ -21,6 +23,49 @@ class OfferHtmlSanitizer
         $config->set('HTML.Allowed', 'p,br,strong,b,em,i,ul,ol,li,a[href]');
         $config->set('HTML.TargetBlank', true);
         $config->set('Cache.DefinitionImpl', null);
+
+        $purified = (new HTMLPurifier($config))->purify($html);
+
+        return $this->addNoopenerToBlankLinks($purified);
+    }
+
+    /**
+     * Teklif Mektubu ekranında client'ın (panel kullanıcısının) kendi
+     * yazdığı özel HTML şablonu için — `sanitize()`'dan farklı olarak
+     * bunu üreten taraf AI değil, hesabın sahibi olduğu için biraz daha
+     * geniş bir izin listesi kullanılıyor (e-posta düzeni için tablo/img/
+     * satır içi stil gerekiyor). Yine de script/iframe/form gibi
+     * tehlikeli etiketler ve on* event handler'lar HTMLPurifier
+     * tarafından koşulsuz süzülür — bu HTML hem e-postaya gömülüyor hem
+     * de panelde `{!! !!}` ile (escape'siz) önizleniyor, dolayısıyla
+     * "sahibi yazdı, güvenlidir" varsayımıyla sanitize'siz geçilmiyor.
+     */
+    public function sanitizeCustomTemplate(string $html): string
+    {
+        $config = HTMLPurifier_Config::createDefault();
+        $config->set('HTML.Allowed',
+            'p[style],br,strong[style],b[style],em[style],i[style],u[style],ul[style],ol[style],li[style],a[href|target|style],'.
+            'h1[style],h2[style],h3[style],h4[style],span[style],div[style],'.
+            'table[style|width|cellpadding|cellspacing],thead,tbody,tr[style],td[style|align|valign|width|colspan],th[style|align|valign|width|colspan],'.
+            'img[src|alt|width|height|style],hr[style]'
+        );
+        $config->set('CSS.AllowedProperties', [
+            'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'font-family',
+            'text-align', 'text-decoration', 'vertical-align', 'line-height', 'letter-spacing',
+            'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+            'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+            'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
+            'border-color', 'border-style', 'border-width', 'border-radius',
+            'width', 'height', 'max-width',
+        ]);
+        $config->set('HTML.TargetBlank', true);
+        $config->set('Cache.DefinitionImpl', null);
+
+        // border-radius CSS3 özelliği HTMLPurifier'ın çekirdek CSS
+        // tanımında yok — CSS.AllowedProperties'e eklemek tek başına
+        // yeterli olmuyor (sessizce süzülüyor), tanımı elle ekliyoruz.
+        $cssDefinition = $config->getCSSDefinition();
+        $cssDefinition->info['border-radius'] = new HTMLPurifier_AttrDef_CSS_Multiple(new HTMLPurifier_AttrDef_CSS_Length());
 
         $purified = (new HTMLPurifier($config))->purify($html);
 
