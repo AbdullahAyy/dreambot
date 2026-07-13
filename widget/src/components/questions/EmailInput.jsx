@@ -13,6 +13,7 @@ export default function EmailInput({ themeColor, disabled, onAnswer, strings }) 
   const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
   function submit() {
+    if (disabled) return
     if (!isValid) {
       setTouched(true)
       return

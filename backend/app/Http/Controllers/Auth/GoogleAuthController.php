@@ -47,6 +47,19 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        // Hesap ele geçirme koruması: Google'ın e-postayı "doğrulanmış"
+        // işaretlemediği durumlarda (bazı Workspace/organizasyon hesapları)
+        // bu e-postayla eşleşen mevcut bir yerel (şifreli) hesaba, o
+        // hesabın şifresi hiç sorulmadan sırf e-posta eşleşmesiyle
+        // otomatik giriş yapılmasına izin verilmemeli — aksi halde bir
+        // saldırgan, kurbanın e-postasını kendi kontrolündeki doğrulanmamış
+        // bir Google hesabına ekleyip kurbanın Dreambot hesabını devralabilir.
+        if (! $this->googleEmailIsVerified($googleUser)) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Google hesabınızın e-postası doğrulanmamış görünüyor, bu yüzden giriş yapılamıyor. Lütfen normal kayıt/giriş formunu kullanın.',
+            ]);
+        }
+
         $user = User::where('google_id', $googleUser->getId())->first()
             ?? User::where('email', $googleUser->getEmail())->first();
 
@@ -151,5 +164,19 @@ class GoogleAuthController extends Controller
         Storage::disk('public')->put($path, $response->body());
 
         return $path;
+    }
+
+    /**
+     * Google'ın userinfo yanıtındaki `email_verified` iddiasını okur.
+     * Alan hiç gelmezse (bazı Socialite sürücü/skope kombinasyonlarında
+     * eksik olabilir) geriye dönük uyumluluk için doğrulanmış kabul edilir
+     * — yalnızca AÇIKÇA false/"false" olduğunda reddedilir.
+     */
+    private function googleEmailIsVerified(mixed $googleUser): bool
+    {
+        $raw = is_array($googleUser->user ?? null) ? $googleUser->user : [];
+        $claim = $raw['email_verified'] ?? $raw['verified_email'] ?? true;
+
+        return filter_var($claim, FILTER_VALIDATE_BOOLEAN);
     }
 }
