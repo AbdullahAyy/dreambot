@@ -21,6 +21,7 @@ export function useWidgetSession(botPublicKey) {
   const sessionIdRef = useRef(null)
   const sessionTokenRef = useRef(null)
   const completedRef = useRef(false)
+  const submittingRef = useRef(false)
   const statusRef = useRef(status)
   const autoOpenedRef = useRef(false)
 
@@ -120,7 +121,13 @@ export function useWidgetSession(botPublicKey) {
 
   const answer = useCallback(
     async (value) => {
-      if (!question || !sessionIdRef.current) return
+      // submittingRef, React state güncellemesinin commit edilmesini
+      // beklemeden senkron olarak set edilir — ekran klavyesinde tekrarlanan
+      // Enter tuşu ya da hızlı çift tıklama gibi, `disabled` prop'unun henüz
+      // yansımadığı bir anda gelen ikinci çağrının aynı soruyu iki kez
+      // sunucuya göndermesini engeller.
+      if (!question || !sessionIdRef.current || submittingRef.current) return
+      submittingRef.current = true
       setStatus('submitting')
 
       try {
@@ -134,12 +141,21 @@ export function useWidgetSession(botPublicKey) {
           setProgress(data.progress)
           setStatus('question')
         } else {
-          completedRef.current = true
+          // completedRef, completeSession() BAŞARILI olduktan SONRA true
+          // yapılır (öncesinde değil): completeSession ağ hatasıyla
+          // başarısız olursa sunucu oturumu hiç tamamlanmış olarak
+          // görmüyor — completedRef erken true yapılırsa, aşağıdaki
+          // visibilitychange/pagehide fallback'i "zaten tamamlandı"
+          // sanıp abandon beacon'ını hiç göndermez ve lead sunucuda
+          // sonsuza kadar "açık" kalır.
           await completeSession(sessionIdRef.current, sessionTokenRef.current)
+          completedRef.current = true
           setStatus('thanks')
         }
       } catch {
         setStatus('error')
+      } finally {
+        submittingRef.current = false
       }
     },
     [question]

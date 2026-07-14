@@ -34,6 +34,14 @@ class SendOfferEmailJob implements ShouldQueue
     {
         $offer = Offer::with('chatSession.answers.question', 'chatSession.bot')->findOrFail($this->offerId);
 
+        // Retry güvenliği: Mail::send() başarılı olduktan SONRA aşağıdaki
+        // email_status güncellemesi bir sebeple (DB blip, timeout) başarısız
+        // olup job retry edilirse, bu kontrol olmasaydı ziyaretçiye ikinci
+        // bir teklif e-postası daha giderdi.
+        if ($offer->email_status === 'sent') {
+            return;
+        }
+
         $recipient = $offer->recipientEmail();
 
         if ($recipient === null) {

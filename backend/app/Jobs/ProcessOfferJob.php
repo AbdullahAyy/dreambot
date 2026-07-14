@@ -33,7 +33,18 @@ class ProcessOfferJob implements ShouldQueue
 
     public function handle(ClaudeService $claude, OfferPromptBuilder $promptBuilder, OfferHtmlSanitizer $sanitizer): void
     {
-        $session = ChatSession::with(['bot.client', 'answers.question'])->findOrFail($this->chatSessionId);
+        $session = ChatSession::with(['bot.client', 'answers.question', 'offer'])->findOrFail($this->chatSessionId);
+
+        // Retry/eşzamanlılık güvenliği: bu oturum için Claude çağrısı daha
+        // önce (bu job'ın önceki bir denemesinde ya da complete() endpoint'i
+        // bir eşzamanlılık penceresinde iki kez tetiklendiyse) zaten başarıyla
+        // tamamlanmışsa, Claude'u tekrar ücretlendirmemek için sadece
+        // e-posta job'ını yeniden kuyruğa alıp çık.
+        if ($session->offer && $session->offer->ai_raw_response) {
+            SendOfferEmailJob::dispatch($session->offer->id);
+
+            return;
+        }
 
         $result = $claude->generateStructuredJson(
             $promptBuilder->buildSystemPrompt($session),

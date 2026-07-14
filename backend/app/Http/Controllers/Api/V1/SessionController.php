@@ -103,8 +103,19 @@ class SessionController extends Controller
     {
         $session = $request->attributes->get('chatSession');
 
-        if ($session->status === 'open') {
-            $session->update(['status' => 'completed', 'completed_at' => now()]);
+        // Atomik `UPDATE ... WHERE status = 'open'`: iki eşzamanlı complete()
+        // isteği (çift tıklama, istemci timeout sonrası retry) aynı satırı
+        // hedeflediğinde MySQL bu satırı sıraya sokar, ikinci UPDATE'in
+        // WHERE'i artık eşleşmez (affected=0) — böylece ProcessOfferJob en
+        // fazla bir kez dispatch edilir. Önceki "önce oku, sonra ayrı
+        // update" deseni bunu garanti etmiyordu: iki istek de status='open'
+        // okuyup ikisi de job dispatch edebiliyordu (çift Claude çağrısı,
+        // çift teklif e-postası).
+        $completed = (bool) ChatSession::whereKey($session->id)
+            ->where('status', 'open')
+            ->update(['status' => 'completed', 'completed_at' => now()]);
+
+        if ($completed) {
             $session->events()->create(['event_type' => 'completed']);
 
             $withinDailyLimit = RateLimiter::attempt(

@@ -6,7 +6,6 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\Iyzico\IyzicoClient;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -25,8 +24,13 @@ class ChargeDueSubscriptions extends Command
 
     public function handle(IyzicoClient $iyzico): int
     {
+        // 'past_due' de dahil: recordFailure() bir aboneliği past_due'a
+        // düşürüyor ve kendi log mesajında "bir sonraki günlük çalıştırmada
+        // tekrar denenecek" diyordu, ama sorgu yalnızca 'active' seçtiği
+        // için bu hiç gerçekleşmiyordu — kartı bir kere reddedilen/geçici
+        // hata alan abonelik sonsuza kadar tahsil edilmeden kalıyordu.
         $dueSubscriptions = Subscription::query()
-            ->where('status', 'active')
+            ->whereIn('status', ['active', 'past_due'])
             ->where('cancel_at_period_end', false)
             ->whereNotNull('card_token')
             ->whereNotNull('current_period_ends_at')
@@ -57,37 +61,28 @@ class ChargeDueSubscriptions extends Command
             if ($payment->getStatus() === 'success') {
                 $months = $subscription->renewalIntervalMonths();
 
+                // Ödeme kaydı, dönem güncellemesinden AYRI ve ÖNCE yazılır
+                // (artık ortak bir DB::transaction içinde değiller — bu
+                // kasıtlı). Eskiden ikisi tek transaction'da olduğu için,
+                // dönem update()'i herhangi bir sebeple hata verirse INSERT
+                // de geri alınıyor, $alreadyPaid koruması bir sonraki
+                // çalıştırmada hiçbir iz bulamayıp aynı kartı BİR DAHA
+                // tahsil ediyordu (gerçek çift tahsilat). Şimdi ödeme kaydı
+                // önce kalıcı hale geliyor; dönem güncellemesi sonradan
+                // başarısız olsa bile $alreadyPaid bunu görüp aboneliği bir
+                // daha tahsil etmeyecek.
                 try {
-                    DB::transaction(function () use ($subscription, $amount, $months, $payment, $conversationId): void {
-                        $subscription->update([
-                            'current_period_starts_at' => $subscription->current_period_ends_at,
-                            'current_period_ends_at' => $subscription->current_period_ends_at->copy()->addMonthsNoOverflow($months),
-                            'price' => $amount,
-                            'status' => 'active',
-                        ]);
-
-                        SubscriptionPayment::create([
-                            'subscription_id' => $subscription->id,
-                            'client_id' => $subscription->client_id,
-                            'amount' => $amount,
-                            'status' => 'succeeded',
-                            'iyzico_payment_id' => $payment->getPaymentId(),
-                            'conversation_id' => $conversationId,
-                            'paid_at' => now(),
-                        ]);
-                    });
-
-                    $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
+                    SubscriptionPayment::create([
+                        'subscription_id' => $subscription->id,
+                        'client_id' => $subscription->client_id,
+                        'amount' => $amount,
+                        'status' => 'succeeded',
+                        'iyzico_payment_id' => $payment->getPaymentId(),
+                        'conversation_id' => $conversationId,
+                        'paid_at' => now(),
+                    ]);
                 } catch (Throwable $e) {
-                    // iyzico'da tahsilat GERÇEKTEN başarılı oldu ama yerel
-                    // kayıt başarısız oldu — abone sessizce past_due'a
-                    // düşürülüp ertesi gün tekrar tahsil edilmemeli (çift
-                    // tahsilat riski). Kritik seviyede loglayıp elle
-                    // mutabakat için iyzico_payment_id'yi kaydediyoruz;
-                    // dönem/durum burada DEĞİŞTİRİLMEZ (aynı kalır) ki komut
-                    // bu aboneliği tekrar denemeye çalışmasın — manuel
-                    // müdahale gerekir.
-                    Log::critical('İyzico tahsilatı başarılı oldu ama abonelik güncellenemedi — manuel mutabakat gerekiyor.', [
+                    Log::critical('İyzico tahsilatı başarılı oldu ama ödeme kaydı DB\'ye yazılamadı — manuel mutabakat gerekiyor (çift tahsilat riski).', [
                         'subscription_id' => $subscription->id,
                         'iyzico_payment_id' => $payment->getPaymentId(),
                         'conversation_id' => $conversationId,
@@ -95,7 +90,34 @@ class ChargeDueSubscriptions extends Command
                         'exception' => $e->getMessage(),
                     ]);
 
-                    $this->error("Abonelik #{$subscription->id}: tahsilat alındı ama kayıt başarısız — manuel kontrol gerekiyor (iyzico_payment_id: {$payment->getPaymentId()}).");
+                    $this->error("Abonelik #{$subscription->id}: tahsilat alındı ama ödeme kaydı yazılamadı — manuel kontrol gerekiyor (iyzico_payment_id: {$payment->getPaymentId()}).");
+
+                    continue;
+                }
+
+                try {
+                    $subscription->update([
+                        'current_period_starts_at' => $subscription->current_period_ends_at,
+                        'current_period_ends_at' => $subscription->current_period_ends_at->copy()->addMonthsNoOverflow($months),
+                        'price' => $amount,
+                        'status' => 'active',
+                    ]);
+
+                    $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
+                } catch (Throwable $e) {
+                    // Ödeme kaydı yukarıda zaten kalıcı oldu, bu yüzden
+                    // $alreadyPaid komutun aboneliği bir daha tahsil etmesini
+                    // engelleyecek — sadece dönem/durum güncellenemedi,
+                    // manuel mutabakat gerekiyor.
+                    Log::critical('İyzico tahsilatı ve ödeme kaydı başarılı oldu ama abonelik dönemi güncellenemedi — manuel mutabakat gerekiyor.', [
+                        'subscription_id' => $subscription->id,
+                        'iyzico_payment_id' => $payment->getPaymentId(),
+                        'conversation_id' => $conversationId,
+                        'amount' => $amount,
+                        'exception' => $e->getMessage(),
+                    ]);
+
+                    $this->error("Abonelik #{$subscription->id}: tahsilat ve ödeme kaydı başarılı ama dönem güncellenemedi — manuel kontrol gerekiyor.");
                 }
             } else {
                 $this->recordFailure($subscription, $amount, $conversationId, $payment->getErrorMessage());
