@@ -50,20 +50,26 @@ class OfferHtmlSanitizer
             'img[src|alt|width|height|style],hr[style]'
         );
         $config->set('CSS.AllowedProperties', [
-            'color', 'background-color', 'font-size', 'font-weight', 'font-style', 'font-family',
-            'text-align', 'text-decoration', 'vertical-align', 'line-height', 'letter-spacing',
+            'color', 'background', 'background-color', 'font-size', 'font-weight', 'font-style', 'font-family',
+            'text-align', 'text-decoration', 'text-transform', 'vertical-align', 'line-height', 'letter-spacing',
             'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
             'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
             'border', 'border-top', 'border-right', 'border-bottom', 'border-left',
-            'border-color', 'border-style', 'border-width', 'border-radius',
+            'border-color', 'border-style', 'border-width', 'border-collapse',
             'width', 'height', 'max-width',
+            // border-radius KASITLI OLARAK burada listelenmiyor: kurulu
+            // HTMLPurifier sürümünde bu özellik yalnızca CSS.Proprietary
+            // açıkken tanımlanıyor (biz açmıyoruz). Listede yer alırsa,
+            // HTMLPurifier'ın filtresi onu tanımda bulamayıp her çağrıda
+            // "not supported" E_USER_WARNING fırlatıyor — Laravel bu
+            // warning'i ErrorException'a çevirip isteği 500'e düşürüyor
+            // (özel HTML önizlemesi her defasında patlıyordu). Aşağıda
+            // manuel olarak (filtre çalıştıktan SONRA) info'ya ekleniyor,
+            // böylece hem warning yok hem de border-radius çalışıyor.
         ]);
         $config->set('HTML.TargetBlank', true);
         $config->set('Cache.DefinitionImpl', null);
 
-        // border-radius CSS3 özelliği HTMLPurifier'ın çekirdek CSS
-        // tanımında yok — CSS.AllowedProperties'e eklemek tek başına
-        // yeterli olmuyor (sessizce süzülüyor), tanımı elle ekliyoruz.
         $cssDefinition = $config->getCSSDefinition();
         $cssDefinition->info['border-radius'] = new HTMLPurifier_AttrDef_CSS_Multiple(new HTMLPurifier_AttrDef_CSS_Length());
 

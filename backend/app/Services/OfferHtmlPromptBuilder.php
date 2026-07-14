@@ -29,6 +29,15 @@ class OfferHtmlPromptBuilder
         - <script>, <iframe>, <form>, harici font/JS KULLANMA.
         - İzin verilen etiketler: p, br, strong, b, em, i, u, ul, ol, li, a,
           h1-h4, span, table, thead, tbody, tr, td, th, img, hr.
+        - İzin verilen inline CSS property'leri (başkaları sessizce
+          silinir, ör. box-shadow, position, gradient KULLANMA): color,
+          background, background-color, font-size, font-weight,
+          font-style, font-family, text-align, text-decoration,
+          text-transform, vertical-align, line-height, letter-spacing,
+          padding(-top/right/bottom/left), margin(-top/right/bottom/left),
+          border(-top/right/bottom/left/color/style/width/radius/collapse),
+          width, height, max-width. (display KULLANMA, güvenlik nedeniyle
+          desteklenmiyor.)
 
         Aşağıdaki merge-tag'lerden anlamlı olanları uygun yerlere yerleştir
         (hepsini kullanmak ZORUNLU değil, ama {{ teklif_icerik }} MUTLAKA
