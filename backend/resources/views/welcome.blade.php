@@ -28,26 +28,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=nunito:400,500,600,700,800|syne:600,700,800&display=swap" rel="stylesheet" />
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Nunito', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                        heading: ['Syne', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f4f2ff', 100: '#ebe6ff', 200: '#d9d0ff', 300: '#bfadff',
-                            400: '#9b7dff', 500: '#7c5cfc', 600: '#6a45f5', 700: '#5935d1',
-                            800: '#4729a8', 900: '#362080',
-                        },
-                    },
-                },
-            },
-        };
-    </script>
+    @vite(['resources/css/app.css'])
 
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
