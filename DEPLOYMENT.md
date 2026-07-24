@@ -356,3 +356,20 @@ oturumda sunucuya bağlanmadan önce bunları bilmek gerekir:
   sırasında hangi PHP sürümü kullanıldıysa (örn. `ondrej/php` PPA'sının o anki en güncel
   sürümü) nginx `fastcgi_pass` ve systemd servis adı ona göre değişir. Gerçek sürümü/soket
   yolunu varsaymak yerine `ls /run/php/` ve `systemctl list-units | grep fpm` ile doğrula.
+- **CSP header `script-src` içinde `'unsafe-eval'` ATLANAMAZ (2026-07-24'te canlıda düzeltildi):**
+  Panel Alpine.js kullanıyor (`x-data`/`x-on`/`x-show` — bkz. `layouts/app.blade.php`), Alpine
+  ifadeleri dahili olarak `new Function()` ile değerlendiriyor, bu da CSP'de `unsafe-eval`
+  gerektiriyor. Sunucudaki nginx config'ine (repo'da değil, elle eklenmiş) bu direktif olmadan
+  `Content-Security-Policy: script-src 'self' 'unsafe-inline' https://unpkg.com;` yazılmışsa,
+  tarayıcı TÜM Alpine etkileşimlerini (tema dark/light butonu, bot aktif/pasif toggle'ı, profil
+  dropdown'u, sidebar daraltma vb.) sessizce engeller — konsolda CSP violation hatası çıkar ama
+  sayfa görünüşte "tepkisiz" kalır. Doğru değer: `script-src 'self' 'unsafe-inline' 'unsafe-eval'
+  https://unpkg.com;`.
+- **`/etc/nginx/sites-available/` ile `/etc/nginx/sites-enabled/` bu sunucuda symlink değil,
+  BİRBİRİNDEN BAĞIMSIZ iki ayrı dosya** (normalde `sites-enabled/x` → `sites-available/x`
+  symlink'i olması beklenir, burada değil). nginx sadece `sites-enabled/dreambot-backend`'i
+  okur — `sites-available` dosyasını düzenleyip `nginx -t && systemctl reload nginx` çalıştırmak
+  **hiçbir şeyi değiştirmez**, çünkü orası kullanılmıyor. Her nginx config değişikliğinde
+  doğrudan `sites-enabled/dreambot-backend`'i düzenle (veya önce `diff` ile iki dosyayı
+  karşılaştırıp hangisinin güncel olduğunu doğrula — `sites-enabled`'da ayrıca certbot'un
+  eklediği bir `Strict-Transport-Security` header'ı da var, `sites-available`'da yok).
