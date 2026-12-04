@@ -77,7 +77,8 @@ export function devApiMockPlugin() {
         res.setHeader('Content-Type', 'application/json')
 
         if (req.method === 'GET' && /^\/api\/v1\/bots\//.test(req.url)) {
-          const locale = new URL(req.url, 'http://localhost').searchParams.get('locale') === 'en' ? 'en' : 'tr'
+          const locale =
+            new URL(req.url, 'http://localhost').searchParams.get('locale') === 'en' ? 'en' : 'tr'
           return res.end(
             JSON.stringify({
               name: 'Demo Bot',

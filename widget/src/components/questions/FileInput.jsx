@@ -48,7 +48,11 @@ export default function FileInput({ themeColor, disabled, onAnswer, strings }) {
   return (
     <div className="space-y-3">
       <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[var(--w-border-strong)] bg-[var(--w-surface)] px-4 py-6 text-center transition hover:bg-[var(--w-surface-hover)]">
-        <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6 shrink-0 text-[var(--w-text-muted)]">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          className="h-6 w-6 shrink-0 text-[var(--w-text-muted)]"
+        >
           <path
             d="M12 16V4m0 0L7 9m5-5l5 5M5 20h14"
             stroke="currentColor"

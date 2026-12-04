@@ -20,8 +20,18 @@
   // göstermeli). iframe'i açıkken de transparent bırakmak, tarayıcının
   // border-radius kırpma sırasında kenarda çizdiği beyaz anti-aliasing
   // "fringe"i (özellikle koyu temada belirgin) ortaya çıkarıyordu.
-  var OPEN_SIZE = { width: '380px', height: 'min(640px, 90vh)', borderRadius: '24px', background: '#14151f' }
-  var CLOSED_SIZE = { width: '76px', height: '76px', borderRadius: '9999px', background: 'transparent' }
+  var OPEN_SIZE = {
+    width: '380px',
+    height: 'min(640px, 90vh)',
+    borderRadius: '24px',
+    background: '#14151f',
+  }
+  var CLOSED_SIZE = {
+    width: '76px',
+    height: '76px',
+    borderRadius: '9999px',
+    background: 'transparent',
+  }
 
   // Müşteri script'i sitenin HER sayfasına koyduğunda (yaygın kurulum),
   // her sayfa geçişi embed.js'i sıfırdan çalıştırır — de-duplikasyon

@@ -36,9 +36,7 @@ export default function EmailInput({ themeColor, disabled, onAnswer, strings }) 
         className="w-full rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] px-3.5 py-2.5 text-sm text-[var(--w-text)] shadow-sm transition-colors placeholder:text-[var(--w-text-faint)] focus:bg-[var(--w-surface-hover)] focus:outline-none focus:ring-2"
         style={{ '--tw-ring-color': color }}
       />
-      {touched && !isValid && (
-        <p className="text-xs text-rose-400">{strings.email_invalid}</p>
-      )}
+      {touched && !isValid && <p className="text-xs text-rose-400">{strings.email_invalid}</p>}
       <button
         type="button"
         disabled={disabled || !isValid}

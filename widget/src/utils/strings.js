@@ -19,7 +19,7 @@ export const DEFAULT_STRINGS = {
   error_generic: 'Bir şeyler ters gitti, lütfen daha sonra tekrar deneyin.',
   file_dropzone: 'Dosya seçmek için tıklayın (PDF, DOCX, CSV, XLSX — maks. 5 MB)',
   file_type_invalid: 'Sadece PDF, DOCX, CSV veya XLSX dosyaları yükleyebilirsiniz.',
-  file_too_large: 'Dosya boyutu 5 MB\'ı geçemez.',
+  file_too_large: "Dosya boyutu 5 MB'ı geçemez.",
 }
 
 export function resolveStrings(bot) {
@@ -30,6 +30,6 @@ export function resolveStrings(bot) {
 export function formatTemplate(template, values) {
   return Object.entries(values).reduce(
     (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
-    template,
+    template
   )
 }

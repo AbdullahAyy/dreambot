@@ -6,13 +6,41 @@
  * yapmaz.
  */
 export const FONT_OPTIONS = {
-  system: { label: 'Sistem Fontu', family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', googleFont: null },
-  inter: { label: 'Inter', family: "'Inter', sans-serif", googleFont: 'Inter:wght@400;500;600;700' },
-  poppins: { label: 'Poppins', family: "'Poppins', sans-serif", googleFont: 'Poppins:wght@400;500;600;700' },
-  roboto: { label: 'Roboto', family: "'Roboto', sans-serif", googleFont: 'Roboto:wght@400;500;700' },
-  nunito: { label: 'Nunito', family: "'Nunito', sans-serif", googleFont: 'Nunito:wght@400;600;700' },
-  montserrat: { label: 'Montserrat', family: "'Montserrat', sans-serif", googleFont: 'Montserrat:wght@400;500;600;700' },
-  'plus-jakarta': { label: 'Plus Jakarta Sans', family: "'Plus Jakarta Sans', sans-serif", googleFont: 'Plus+Jakarta+Sans:wght@400;500;600;700' },
+  system: {
+    label: 'Sistem Fontu',
+    family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    googleFont: null,
+  },
+  inter: {
+    label: 'Inter',
+    family: "'Inter', sans-serif",
+    googleFont: 'Inter:wght@400;500;600;700',
+  },
+  poppins: {
+    label: 'Poppins',
+    family: "'Poppins', sans-serif",
+    googleFont: 'Poppins:wght@400;500;600;700',
+  },
+  roboto: {
+    label: 'Roboto',
+    family: "'Roboto', sans-serif",
+    googleFont: 'Roboto:wght@400;500;700',
+  },
+  nunito: {
+    label: 'Nunito',
+    family: "'Nunito', sans-serif",
+    googleFont: 'Nunito:wght@400;600;700',
+  },
+  montserrat: {
+    label: 'Montserrat',
+    family: "'Montserrat', sans-serif",
+    googleFont: 'Montserrat:wght@400;500;600;700',
+  },
+  'plus-jakarta': {
+    label: 'Plus Jakarta Sans',
+    family: "'Plus Jakarta Sans', sans-serif",
+    googleFont: 'Plus+Jakarta+Sans:wght@400;500;600;700',
+  },
 }
 
 const DEFAULT_FONT_KEY = 'system'
