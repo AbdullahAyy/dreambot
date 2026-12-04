@@ -1,0 +1,583 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:priceFor\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Console/Commands/ChargeDueSubscriptions.php
+
+		-
+			message: '#^Cannot call method copy\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Console/Commands/ChargeDueSubscriptions.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$answers_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/SessionsExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/SessionsExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$offer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/SessionsExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Exports/SessionsExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$questions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/AnswerController.php
+
+		-
+			message: '#^Offset ''original_name'' on array\{path\: string, original_name\: string, size\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/V1/AnswerController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/V1/AnswerController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Bot\:\:\$mascot_image_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/BotController.php
+
+		-
+			message: '#^Parameter \#1 \$array of function array_filter expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/V1/BotController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Bot\:\:\$active_flow\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/V1/SessionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Auth\\GoogleAuthController\:\:redirect\(\) should return Illuminate\\Http\\RedirectResponse but returns Symfony\\Component\\HttpFoundation\\RedirectResponse\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Auth/GoogleAuthController.php
+
+		-
+			message: '#^Parameter \#1 \$user of class Illuminate\\Auth\\Events\\Verified constructor expects Illuminate\\Contracts\\Auth\\MustVerifyEmail, App\\Models\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Auth/VerifyEmailController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subscription\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/BotController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasFeature\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/BotController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasFeature\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: app/Http/Controllers/OfferTemplateController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:bots\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/DashboardController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasFeature\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Http/Controllers/Panel/PackageController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:packages\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/Panel/PackageController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasActiveSubscription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/ProfileController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isFullyOnboarded\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/ProfileController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:bots\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/ReportController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasFeature\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Http/Controllers/Panel/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ai_raw_response\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$answer_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$question\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$questions\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:bots\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>questions" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Panel/SessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subscription\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Panel/SubscriptionController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isFullyOnboarded\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SubscriptionController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:subscription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Panel/SubscriptionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/QuestionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/QuestionController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Http/Controllers/QuestionController.php
+
+		-
+			message: '#^Parameter \#2 \$flow of method App\\Http\\Controllers\\QuestionController\:\:validateQuestion\(\) expects App\\Models\\QuestionFlow, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/QuestionController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Bot\:\:\$active_flow\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/QuestionFlowController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:questions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/QuestionFlowController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, string\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/TwoFactorAuthenticationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasFeature\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/WidgetTextController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasActiveSubscription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Middleware/EnsureOnboardingComplete.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasCompletedBillingProfile\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Middleware/EnsureOnboardingComplete.php
+
+		-
+			message: '#^Parameter \#1 \$bot of static method App\\Services\\BotOriginGuard\:\:assertOriginAllowed\(\) expects App\\Models\\Bot, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/ResolveBotFromSession.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ai_raw_response\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ProcessOfferJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/ProcessOfferJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/SendOfferEmailJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bot\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Mail/OfferMail.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Bot\:\:\$activeFlow\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Bot.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type mixed\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/Bot.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pricingPlan\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Client.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Client.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasLapsedAfterCancel\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Client.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$answers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Offer.php
+
+		-
+			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Plan.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:bots\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Subscription.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/Subscription.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Services/FunnelReportService.php
+
+		-
+			message: '#^Method App\\Services\\FunnelReportService\:\:answerDistribution\(\) should return Illuminate\\Support\\Collection\<string, int\> but returns Illuminate\\Support\\Collection\<\(int\|string\), int\<1, max\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/FunnelReportService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{question_id\: int\<0, max\>, question_text\: string, order\: int\<0, max\>, reached\: int\<0, max\>, answered\: int\<0, max\>, dropped\: int\<0, max\>, drop_rate\: float\<0\.0, max\>\|null\}, Closure\(App\\Models\\Question\)\: array\{question_id\: int\<0, max\>, question_text\: string, order\: int\<0, max\>, reached\: int\<0, max\>, answered\: int\<0, max\>, dropped\: int\<0, max\>, drop_rate\: float\<0\.0, max\>\|null\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/FunnelReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$billing_city\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$billing_phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$billing_postal_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$billing_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$legal_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$tax_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:users\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Parameter \#1 \$client of method App\\Services\\Iyzico\\IyzicoClient\:\:addressFor\(\) expects App\\Models\\Client, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 4
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Parameter \#1 \$client of static method App\\Services\\Iyzico\\IyzicoClient\:\:fullAddress\(\) expects App\\Models\\Client, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Parameter \#1 \$plan of method App\\Services\\Iyzico\\IyzicoClient\:\:basketItemFor\(\) expects App\\Models\\Plan, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Http\\Request\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Iyzico/IyzicoClient.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$answer_value\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OfferPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OfferPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$question\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OfferPromptBuilder.php
+
+		-
+			message: '#^Offset ''fixed''\|''monthly''\|''starting_from'' on array\{fixed\: '''', starting_from\: ''\\''den itibaren'', monthly\: ''/ay''\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/OfferPromptBuilder.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/OfferPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$website_url\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Offset ''body_html'' on array\{subject\: string, body_html\: string, price_range\: string, recommended_package\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Offset ''price_range'' on array\{subject\: string, body_html\: string, price_range\: string, recommended_package\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Offset ''recommended_package'' on array\{subject\: string, body_html\: string, price_range\: string, recommended_package\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Offset ''subject'' on array\{subject\: string, body_html\: string, price_range\: string, recommended_package\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>company_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/OfferTemplateRenderer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/QuestionSuggestionPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$options\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/QuestionSuggestionPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$question_text\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/QuestionSuggestionPromptBuilder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/QuestionSuggestionPromptBuilder.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/factories/UserFactory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: database/seeders/DemoSeeder.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:packages\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: database/seeders/DemoSeeder.php
+
+		-
+			message: '#^Parameter \#3 \$at of method Database\\Seeders\\DemoSeeder\:\:event\(\) expects Illuminate\\Support\\Carbon, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: database/seeders/DemoSeeder.php

@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Storage;
 // role/client_id kasıtlı olarak dışarıda: ayrıcalık yükseltme veya başka bir
 // client'a bağlanma hiçbir mass-assignment yoluyla mümkün olmasın diye,
 // bu iki alan her zaman doğrudan atama ile set edilir (bkz. RegisteredUserController).
+/**
+ * Enum değerleri ham SQL ile değiştirildiği için (2026_07_07_130000_remove_agency_layer)
+ * statik analiz migration'lardan okuyamıyor; gerçek değerler burada.
+ *
+ * @property 'superadmin'|'user' $role
+ */
 #[Fillable(['name', 'email', 'password', 'avatar'])]
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable

@@ -76,6 +76,16 @@ jobs:
       - name: Pint (kod stili)
         run: ./vendor/bin/pint --test
 
+      # Seviye 5 + baseline (phpstan-baseline.neon). Yeni kod baseline'a
+      # eklenmeden temiz olmalı.
+      - name: Larastan (statik analiz)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      # Bilinen güvenlik açığı olan bir PHP bağımlılığı varsa kırmızı.
+      # Terk edilmiş paketler yalnızca raporlanır.
+      - name: composer audit
+        run: composer audit --abandoned=report
+
       - name: Migrate
         run: php artisan migrate --force
 
@@ -97,6 +107,15 @@ jobs:
 
       - name: Bağımlılıkları kur
         run: npm ci
+
+      # Kök lock dosyası (widget workspace'i) ve backend'in Vite lock dosyası.
+      # high ve üzeri açıkta kırmızı; moderate/low raporlanır.
+      - name: npm audit (widget)
+        run: npm audit --audit-level=high
+
+      - name: npm audit (backend)
+        working-directory: backend
+        run: npm audit --audit-level=high
 
       - name: Lint
         run: npm run lint --workspace=widget

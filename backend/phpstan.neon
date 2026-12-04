@@ -1,0 +1,16 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    paths:
+        - app
+        - config
+        - database
+        - routes
+
+    # Faz 2.6: seviye 5 ile başlandı. Mevcut hatalar phpstan-baseline.neon'da;
+    # yeni kod baseline'a eklenmeden temiz olmalı. Seviye kademeli artırılacak.
+    level: 5
+
+    tmpDir: storage/framework/cache/phpstan
