@@ -14,7 +14,7 @@ class BotManagementTest extends TestCase
 
     public function test_user_can_update_their_own_bot_settings(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -33,7 +33,7 @@ class BotManagementTest extends TestCase
 
     public function test_user_can_customize_widget_position_and_auto_open_delay(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -53,7 +53,7 @@ class BotManagementTest extends TestCase
 
     public function test_user_can_set_email_signature_and_reply_to(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -74,7 +74,7 @@ class BotManagementTest extends TestCase
 
     public function test_invalid_email_reply_to_is_rejected(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -92,7 +92,7 @@ class BotManagementTest extends TestCase
 
     public function test_invalid_widget_position_is_rejected(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -109,8 +109,8 @@ class BotManagementTest extends TestCase
 
     public function test_user_cannot_update_another_users_bot(): void
     {
-        $clientA = Client::factory()->create();
-        $clientB = Client::factory()->create();
+        $clientA = Client::factory()->onboarded()->create();
+        $clientB = Client::factory()->onboarded()->create();
         $botB = Bot::factory()->for($clientB)->create();
         $userA = User::factory()->forClient($clientA)->create();
 
@@ -123,7 +123,7 @@ class BotManagementTest extends TestCase
 
     public function test_superadmin_can_update_any_bot(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $superadmin = User::factory()->superadmin()->create();
 
@@ -141,10 +141,12 @@ class BotManagementTest extends TestCase
 
     public function test_toggle_active_turns_bot_on_when_it_has_a_question(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create(['is_active' => false]);
         $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $flow->questions()->create(['order' => 1, 'question_text' => 'Soru 1', 'type' => 'text']);
+        // Aktivasyon için akışta e-posta sorusu zorunlu (bkz. Bot::isReadyForActivation).
+        $flow->questions()->create(['order' => 2, 'question_text' => 'E-posta?', 'type' => 'email']);
         $user = User::factory()->forClient($client)->create();
 
         $response = $this->actingAs($user)->patchJson(route('bots.toggle-active', $bot));
@@ -155,7 +157,7 @@ class BotManagementTest extends TestCase
 
     public function test_toggle_active_is_blocked_when_bot_has_no_questions(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create(['is_active' => false]);
         $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $user = User::factory()->forClient($client)->create();
@@ -168,7 +170,7 @@ class BotManagementTest extends TestCase
 
     public function test_toggle_active_can_always_turn_a_bot_off(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create(['is_active' => true]);
         $user = User::factory()->forClient($client)->create();
 
@@ -185,7 +187,7 @@ class BotManagementTest extends TestCase
      */
     public function test_superadmin_can_turn_off_another_clients_bot(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create(['is_active' => true]);
         $superadmin = User::factory()->superadmin()->create();
 
@@ -197,7 +199,7 @@ class BotManagementTest extends TestCase
 
     public function test_activating_via_the_settings_form_is_blocked_without_questions(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create(['is_active' => false]);
         $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $user = User::factory()->forClient($client)->create();

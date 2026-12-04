@@ -68,6 +68,16 @@ class WidgetApiTest extends TestCase
         ]);
     }
 
+    public function test_bot_info_endpoint_returns_configured_product_name(): void
+    {
+        config(['product.name' => 'Deneme Ürün']);
+        $bot = $this->makeBotWithFlow();
+
+        $this->getJson("/api/v1/bots/{$bot->public_key}")
+            ->assertOk()
+            ->assertJson(['product_name' => 'Deneme Ürün']);
+    }
+
     public function test_bot_info_endpoint_404s_for_unknown_public_key(): void
     {
         $this->getJson('/api/v1/bots/does-not-exist')->assertNotFound();

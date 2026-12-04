@@ -44,12 +44,13 @@ docker run --rm -v "$(pwd):/var/www/html" -w /var/www/html laravelsail/php83-com
 
 | Servis | Adres |
 |---|---|
-| Uygulama | http://localhost (`APP_PORT` ile değiştirilebilir) |
+| Uygulama | http://localhost:8080 (`APP_PORT`) |
 | Mailpit | http://localhost:8025 |
-| MySQL | `localhost:3306` (`FORWARD_DB_PORT`) |
+| MySQL | `localhost:3307` (`FORWARD_DB_PORT`) |
+| Redis | `localhost:6379` (`FORWARD_REDIS_PORT`; Faz 2'ye kadar uygulama kullanmıyor) |
 
-Demo hesapları ve şifreleri `DemoSeeder` çalıştığında konsola yazılır. Yalnızca yerel ortam
-içindir.
+Demo hesapları (şifre: `password`): `superadmin@ornek.test`, `musteri1@ornek.test`,
+`musteri2@ornek.test`. `DemoSeeder` production'da çalışmayı reddeder.
 
 Git Bash'te `vendor/bin/sail` "Unsupported operating system" hatası verir. WSL2 kullanın ya da
 `docker compose` komutlarını doğrudan çalıştırın (`MSYS_NO_PATHCONV=1 docker compose up -d`,

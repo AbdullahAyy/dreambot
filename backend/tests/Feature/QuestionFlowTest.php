@@ -14,7 +14,7 @@ class QuestionFlowTest extends TestCase
 
     public function test_editing_flow_creates_a_v1_flow_if_none_exists(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
 
@@ -26,7 +26,7 @@ class QuestionFlowTest extends TestCase
 
     public function test_user_can_add_a_question_to_the_flow(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $user = User::factory()->forClient($client)->create();
@@ -47,7 +47,7 @@ class QuestionFlowTest extends TestCase
 
     public function test_reorder_updates_question_order(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $q1 = $flow->questions()->create(['order' => 1, 'question_text' => 'Soru 1', 'type' => 'text']);
@@ -65,7 +65,7 @@ class QuestionFlowTest extends TestCase
 
     public function test_flow_preview_shows_branches_default_next_and_broken_links(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $q1 = $flow->questions()->create([
@@ -97,10 +97,12 @@ class QuestionFlowTest extends TestCase
 
     public function test_publishing_a_new_version_freezes_the_old_flow_and_duplicates_questions(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $flowV1 = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $flowV1->questions()->create(['order' => 1, 'question_text' => 'Soru 1', 'type' => 'text']);
+        // Yayınlamak için akışta e-posta sorusu zorunlu (bkz. QuestionFlowController::publish).
+        $flowV1->questions()->create(['order' => 2, 'question_text' => 'E-posta?', 'type' => 'email']);
         $user = User::factory()->forClient($client)->create();
 
         $response = $this->actingAs($user)->post(route('bots.flow.publish', $bot));
@@ -111,11 +113,11 @@ class QuestionFlowTest extends TestCase
 
         $flowV2 = $bot->questionFlows()->where('is_active', true)->first();
         $this->assertSame(2, $flowV2->version);
-        $this->assertCount(1, $flowV2->questions);
-        $this->assertSame('Soru 1', $flowV2->questions->first()->question_text);
+        $this->assertCount(2, $flowV2->questions);
+        $this->assertSame('Soru 1', $flowV2->questions->sortBy('order')->first()->question_text);
 
         // v1'in kendi sorusu hâlâ duruyor (silinmedi), böylece ona pinlenmiş
         // eski chat_sessions kayıtları etkilenmez.
-        $this->assertCount(1, $flowV1->fresh()->questions);
+        $this->assertCount(2, $flowV1->fresh()->questions);
     }
 }
