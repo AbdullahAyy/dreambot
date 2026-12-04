@@ -24,3 +24,12 @@ Schedule::command(ChargeDueSubscriptions::class)->dailyAt('03:00')->withoutOverl
 // pasife çeker (yol-haritasi.md B1). Model tarafı da dönemi bitmiş iptali
 // okuma anında pasif sayıyor; bu komut durumu ve botları kalıcı hale getirir.
 Schedule::command(ExpireCanceledSubscriptions::class)->hourly()->withoutOverlapping();
+
+// Faz 2.5: yedekleme (spatie/laravel-backup, hedef disk BACKUP_DISKS).
+// Sıra: önce eski yedekleri temizle, sonra yedek al, sabah sağlık kontrolü
+// (son 24 saatte yedek yoksa BACKUP_NOTIFY_EMAIL'e bildirim).
+if (config('backup.schedule_enabled')) {
+    Schedule::command('backup:clean')->dailyAt('01:30')->withoutOverlapping();
+    Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping();
+    Schedule::command('backup:monitor')->dailyAt('09:00');
+}

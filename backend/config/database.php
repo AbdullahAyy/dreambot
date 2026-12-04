@@ -61,6 +61,12 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            // spatie/laravel-backup için: InnoDB'de kilitlemeden tutarlı dump.
+            'dump' => [
+                'use_single_transaction' => true,
+                'timeout' => 60 * 10,
+                'add_extra_option' => '--routines --triggers --no-tablespaces',
+            ],
         ],
 
         'mariadb' => [

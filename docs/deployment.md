@@ -153,6 +153,90 @@ php artisan files:migrate-to-cloud
 Panelde bir dosya indirip bir avatarı kontrol ettikten sonra yerel kopyalar
 (`storage/app/private/chat-uploads`, `storage/app/public/{avatars,mascots,site}`) elle kaldırılabilir.
 
+## 6c. Yedekleme ve geri yükleme (Faz 2.5)
+
+`spatie/laravel-backup` her gece veritabanını (`mysqldump --single-transaction`) ve yerel
+disklerdeki yüklemeleri (`storage/app/private`, `storage/app/public`) şifreli bir zip olarak
+`BACKUP_DISKS`'teki disk(ler)e yazar. Zamanlama `routes/console.php`'de:
+
+| Saat | Komut | Ne yapar |
+|---|---|---|
+| 01:30 | `backup:clean` | Saklama politikasına göre eski yedekleri siler (7 gün hepsi, 16 gün günlük, 8 hafta haftalık, 4 ay aylık) |
+| 02:00 | `backup:run` | Yeni yedek |
+| 09:00 | `backup:monitor` | Son yedek 1 günden eskiyse ya da toplam boyut sınırı aşıldıysa `BACKUP_NOTIFY_EMAIL`'e bildirim |
+
+Production `.env` gereksinimleri:
+- `BACKUP_SCHEDULE_ENABLED=true`
+- `BACKUP_DISKS=s3-backups` ve `BACKUP_AWS_BUCKET` (R2'de ayrı, özel bucket). Mümkünse yalnızca bu bucket'a
+  yazma yetkili ayrı bir token (`BACKUP_AWS_ACCESS_KEY_ID` / `BACKUP_AWS_SECRET_ACCESS_KEY`).
+- `BACKUP_ARCHIVE_PASSWORD`: uzun, rastgele. Parola yöneticisinde saklanmalı; kaybolursa yedekler açılamaz.
+- `BACKUP_NOTIFY_EMAIL`: hata/sağlık bildirimlerinin gideceği adres.
+- Sunucuda `mysqldump` (mysql-client) ve PHP `zip` eklentisi kurulu olmalı.
+
+> ⚠️ `.env` yedeğe dahil DEĞİL. Özellikle **`APP_KEY`** kaybolursa şifreli alanlar (2FA secret'ları,
+> bot SMTP şifreleri, panelden girilen entegrasyon anahtarları) ve oturumlar çözülemez. `.env`'in güncel bir kopyası parola yöneticisinde
+> ayrıca saklanmalı.
+
+Elle yedek almak / durumu görmek:
+
+```bash
+php artisan backup:run            # DB + dosyalar
+php artisan backup:run --only-db  # yalnızca DB (büyük işlemlerden ve migration'lardan önce önerilir)
+php artisan backup:list           # disklerdeki yedekler ve sağlık durumu
+```
+
+### Geri yükleme prosedürü
+
+> ⛔ Geri yükleme mevcut veritabanının üzerine yazar. Önce o anki durumun yedeğini alın ve uygulamayı bakım
+> moduna alın. Mümkünse önce **ayrı bir veritabanına** yükleyip kontrol edin.
+
+1. **Bakım modu ve worker'ları durdurma**
+   ```bash
+   cd /var/www/dreambot/backend
+   php artisan down
+   php artisan horizon:terminate          # Supervisor yeniden başlatmasın diye: supervisorctl stop dreambot-horizon
+   php artisan backup:run --only-db       # mevcut durumun son yedeği (geri dönüş noktası)
+   ```
+2. **Yedeği indirme ve açma** (R2'den; `backup:list` ile doğru tarihi seçin)
+   ```bash
+   mkdir -p /tmp/restore && cd /tmp/restore
+   # Yedek dosyası R2 panelinden veya rclone/aws-cli ile indirilir:
+   #   <BACKUP_AWS_BUCKET>/dreambot/YYYY-MM-DD-HH-MM-SS.zip
+   7z x YYYY-MM-DD-HH-MM-SS.zip        # BACKUP_ARCHIVE_PASSWORD sorulur (AES-256; `unzip` desteklemeyebilir)
+   ls db-dumps/                          # mysql-<veritabanı>.sql
+   ```
+3. **Önce ayrı bir veritabanında doğrulama** (önerilir)
+   ```bash
+   mysql -u <yetkili-kullanıcı> -p -e "CREATE DATABASE dreambot_restore_check CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   mysql -u <yetkili-kullanıcı> -p dreambot_restore_check < db-dumps/mysql-*.sql
+   mysql -u <yetkili-kullanıcı> -p dreambot_restore_check -e "SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM subscriptions; SELECT MAX(created_at) FROM chat_sessions;"
+   ```
+4. **Asıl veritabanına yükleme**: dump `DROP TABLE IF EXISTS` + `CREATE TABLE` içerir, tablolar yedekteki hâline döner.
+   Bu adımda `migrate:fresh` / `db:wipe` KULLANILMAZ.
+   ```bash
+   mysql -u <yetkili-kullanıcı> -p <production-veritabanı> < db-dumps/mysql-*.sql
+   ```
+5. **Dosyalar** (yalnızca yerel disk kullanılıyorsa; R2'deki dosyalar bu yedekte değildir)
+   ```bash
+   rsync -a /tmp/restore/private/ /var/www/dreambot/backend/storage/app/private/
+   rsync -a /tmp/restore/public/  /var/www/dreambot/backend/storage/app/public/
+   chown -R www-data:www-data /var/www/dreambot/backend/storage/app
+   ```
+6. **Uygulamayı açma**
+   ```bash
+   cd /var/www/dreambot/backend
+   php artisan migrate --force   # yedek eski bir şemadaysa yalnızca eksik migration'ları uygular
+   php artisan optimize:clear && php artisan optimize
+   supervisorctl start dreambot-horizon
+   php artisan up
+   ```
+7. **Doğrulama ve temizlik**: superadmin girişi, bir müşteri paneli, widget'ta yeni oturum, Horizon'da kuyruklar.
+   Sonra `/tmp/restore` silinir (kişisel veri içerir) ve kontrol veritabanı düşürülür:
+   `DROP DATABASE dreambot_restore_check;`
+
+Geri yükleme en az üç ayda bir bu adımlarla ayrı bir veritabanına **denenmelidir**; hiç denenmemiş yedek
+yedek sayılmaz.
+
 ## 7. Kod güncellemesi (redeploy)
 
 ```bash

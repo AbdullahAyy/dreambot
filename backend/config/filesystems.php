@@ -80,6 +80,20 @@ return [
             'report' => false,
         ],
 
+        // Faz 2.5: yedekler için ayrı, özel bucket (BACKUP_DISKS=s3-backups).
+        // Mümkünse ayrı, yalnızca bu bucket'a yazabilen bir API token'ı kullanın.
+        's3-backups' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_AWS_ACCESS_KEY_ID', env('AWS_ACCESS_KEY_ID')),
+            'secret' => env('BACKUP_AWS_SECRET_ACCESS_KEY', env('AWS_SECRET_ACCESS_KEY')),
+            'region' => env('AWS_DEFAULT_REGION', 'auto'),
+            'bucket' => env('BACKUP_AWS_BUCKET'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Herkese açık görseller için ayrı bucket. R2 nesne ACL'lerini
         // desteklemediğinden "public" olma bucket düzeyinde (r2.dev veya
         // custom domain) sağlanır; AWS_PUBLIC_URL o adres olmalı.
