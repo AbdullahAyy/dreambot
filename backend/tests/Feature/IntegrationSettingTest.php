@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Providers\DynamicSettingsServiceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -100,7 +101,7 @@ class IntegrationSettingTest extends TestCase
         // DynamicSettingsServiceProvider'ın boot() içinde uyguladığı override'ı
         // görmek için provider'ı yeniden tetikle (test sırasında app zaten
         // önceki config değerleriyle boot olmuştu).
-        $this->app->register(\App\Providers\DynamicSettingsServiceProvider::class, force: true)->boot();
+        $this->app->register(DynamicSettingsServiceProvider::class, force: true)->boot();
 
         $this->assertSame('stored-client-id', config('services.google.client_id'));
         $this->assertSame('stored-client-secret', config('services.google.client_secret'));

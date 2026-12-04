@@ -71,7 +71,7 @@ class OfferHtmlSanitizer
         $config->set('Cache.DefinitionImpl', null);
 
         $cssDefinition = $config->getCSSDefinition();
-        $cssDefinition->info['border-radius'] = new HTMLPurifier_AttrDef_CSS_Multiple(new HTMLPurifier_AttrDef_CSS_Length());
+        $cssDefinition->info['border-radius'] = new HTMLPurifier_AttrDef_CSS_Multiple(new HTMLPurifier_AttrDef_CSS_Length);
 
         $purified = (new HTMLPurifier($config))->purify($html);
 
@@ -90,7 +90,7 @@ class OfferHtmlSanitizer
             return $html;
         }
 
-        $dom = new \DOMDocument();
+        $dom = new \DOMDocument;
         libxml_use_internal_errors(true);
         $dom->loadHTML('<?xml encoding="utf-8"?><div>'.$html.'</div>', LIBXML_NOERROR | LIBXML_NOWARNING);
         libxml_clear_errors();

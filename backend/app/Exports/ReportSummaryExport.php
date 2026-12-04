@@ -17,9 +17,7 @@ class ReportSummaryExport
 {
     private const HEADINGS = ['Soru', 'Ulaşan', 'Cevaplayan', 'Cevaplama Oranı'];
 
-    public function __construct(private readonly Collection $questionFunnel)
-    {
-    }
+    public function __construct(private readonly Collection $questionFunnel) {}
 
     public function toSpreadsheet(): Spreadsheet
     {

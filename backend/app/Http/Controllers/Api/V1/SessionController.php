@@ -28,6 +28,7 @@ class SessionController extends Controller
      * "maliyet tabanlı DoS" bulgusu).
      */
     private const MAX_DAILY_OFFERS_PER_BOT = 50;
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([

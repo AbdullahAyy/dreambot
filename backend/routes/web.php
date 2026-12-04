@@ -10,7 +10,6 @@ use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
@@ -21,13 +20,15 @@ use App\Http\Controllers\Superadmin\PlanController as SuperadminPlanController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\WidgetTextController;
+use App\Models\Plan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome', [
-        'plans' => \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get(),
+        'plans' => Plan::where('is_active', true)->orderBy('sort_order')->get(),
     ]);
 });
 

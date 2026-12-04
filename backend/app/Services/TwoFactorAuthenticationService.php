@@ -17,9 +17,7 @@ use PragmaRX\Google2FA\Google2FA;
  */
 class TwoFactorAuthenticationService
 {
-    public function __construct(private readonly Google2FA $google2fa)
-    {
-    }
+    public function __construct(private readonly Google2FA $google2fa) {}
 
     public function generateSecretKey(): string
     {

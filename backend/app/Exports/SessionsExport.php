@@ -21,9 +21,7 @@ class SessionsExport
 
     private const OFFER_LABELS = ['queued' => 'Gönderiliyor', 'sent' => 'Gönderildi', 'failed' => 'Gönderilemedi'];
 
-    public function __construct(private readonly Bot $bot)
-    {
-    }
+    public function __construct(private readonly Bot $bot) {}
 
     public function toSpreadsheet(): Spreadsheet
     {

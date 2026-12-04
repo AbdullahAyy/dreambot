@@ -284,7 +284,7 @@ class WidgetApiTest extends TestCase
     public function test_answer_with_another_sessions_token_is_rejected(): void
     {
         $bot = $this->makeBotWithFlow();
-        [$sessionId, ] = $this->openWidgetSession($bot);
+        [$sessionId] = $this->openWidgetSession($bot);
         [, $otherToken] = $this->openWidgetSession($bot);
         $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
 
