@@ -7,6 +7,12 @@
     </header>
 
     <div class="mt-6">
+        @if (session('status') === 'two-factor-required')
+            <p class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-500">
+                Yönetim paneline erişmek için önce iki faktörlü doğrulamayı etkinleştirmeniz gerekiyor.
+            </p>
+        @endif
+
         @if ($user->hasTwoFactorEnabled())
             <div class="flex items-center gap-2 text-sm font-medium text-emerald-500">
                 <i data-lucide="shield-check" class="h-4 w-4"></i> 2FA etkin

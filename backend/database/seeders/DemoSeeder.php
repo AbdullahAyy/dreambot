@@ -38,7 +38,8 @@ class DemoSeeder extends Seeder
 
         $plans = $this->seedPlans();
 
-        User::factory()->superadmin()->create([
+        // 2FA'sız: ilk girişte 2FA kurulumuna yönlendirilir (gerçek akış).
+        User::factory()->superadmin()->withoutTwoFactor()->create([
             'name' => 'Süperadmin',
             'email' => 'superadmin@ornek.test',
         ]);

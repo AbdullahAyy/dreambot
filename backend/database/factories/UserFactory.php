@@ -52,9 +52,23 @@ class UserFactory extends Factory
      */
     public function superadmin(): static
     {
+        // Superadmin'ler 2FA olmadan yönetim ekranlarına giremediği için
+        // (bkz. EnsureSuperadminHasTwoFactor) varsayılan olarak 2FA'sı açık.
         return $this->state(fn (array $attributes) => [
             'client_id' => null,
             'role' => 'superadmin',
+            'two_factor_secret' => 'JBSWY3DPEHPK3PXP',
+            'two_factor_recovery_codes' => ['recovery-code-1', 'recovery-code-2'],
+            'two_factor_confirmed_at' => now(),
+        ]);
+    }
+
+    public function withoutTwoFactor(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_secret' => null,
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
         ]);
     }
 

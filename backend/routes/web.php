@@ -85,7 +85,7 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
         Route::resource('packages', PackageController::class)->except(['show']);
     });
 
-Route::middleware(['auth', 'verified', 'role:superadmin'])
+Route::middleware(['auth', 'verified', 'role:superadmin', 'superadmin.2fa'])
     ->prefix('superadmin')
     ->name('superadmin.')
     ->group(function () {
@@ -117,7 +117,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 // erişebilir, gerçek yetkilendirme route middleware'i yerine BotPolicy
 // üzerinden yapılır (bir kullanıcı sadece kendi bot'una, superadmin her
 // bot'a erişebilir — bkz. Faz 1.3 / R1 revizyonu).
-Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function () {
+Route::middleware(['auth', 'verified', 'onboarding.complete', 'superadmin.2fa'])->group(function () {
     Route::get('bots/{bot}/edit', [BotController::class, 'edit'])->name('bots.edit');
     Route::patch('bots/{bot}', [BotController::class, 'update'])->name('bots.update');
     Route::patch('bots/{bot}/toggle-active', [BotController::class, 'toggleActive'])->name('bots.toggle-active');
