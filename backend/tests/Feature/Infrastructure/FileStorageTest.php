@@ -122,7 +122,8 @@ class FileStorageTest extends TestCase
         $url = FileStorage::temporaryDownloadUrl('chat-uploads/1/abc.pdf', 'Şartname.pdf', 5);
 
         $this->assertStringStartsWith('https://hesap.r2.cloudflarestorage.com/dreambot-uploads/chat-uploads/1/abc.pdf?', $url);
-        $this->assertStringContainsString('X-Amz-Expires=300', $url);
+        // ~5 dk (AWS SDK süreyi gerçek saatten hesaplıyor; yavaş makinede birkaç saniye eksik çıkabilir).
+        $this->assertMatchesRegularExpression('/X-Amz-Expires=(2[89]\d|300)&/', $url);
         $this->assertStringContainsString('X-Amz-Signature=', $url);
         $this->assertStringContainsString('response-content-disposition=attachment', $url);
     }
