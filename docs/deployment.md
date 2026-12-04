@@ -185,7 +185,7 @@ disklerdeki yüklemeleri (`storage/app/private`, `storage/app/public`) şifreli 
 
 | Saat | Komut | Ne yapar |
 |---|---|---|
-| 01:30 | `backup:clean` | Saklama politikasına göre eski yedekleri siler (7 gün hepsi, 16 gün günlük, 8 hafta haftalık, 4 ay aylık) |
+| 01:30 | `backup:clean` | Saklama politikasına göre eski yedekleri siler (7 gün hepsi, 30 gün günlük, 8 hafta haftalık, 4 ay aylık) |
 | 02:00 | `backup:run` | Yeni yedek |
 | 09:00 | `backup:monitor` | Son yedek 1 günden eskiyse ya da toplam boyut sınırı aşıldıysa `BACKUP_NOTIFY_EMAIL`'e bildirim |
 
