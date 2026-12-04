@@ -280,7 +280,7 @@
                             <span class="text-sm font-medium text-white">{{ $bot->name }}</span>
                         </div>
                         <div class="p-3 text-sm" :style="{ color: previewText }" x-text="welcomeMessage || 'Karşılama mesajı burada görünecek.'"></div>
-                        <p class="border-t px-3 py-1.5 text-center text-[9px]" :style="{ color: previewMuted, borderColor: hasCustomBg ? 'transparent' : (widgetTheme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)') }">Powered by NV Agent</p>
+                        <p class="border-t px-3 py-1.5 text-center text-[9px]" :style="{ color: previewMuted, borderColor: hasCustomBg ? 'transparent' : (widgetTheme === 'light' ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)') }">Powered by {{ config('product.name') }}</p>
                     </div>
                 </div>
             </section>

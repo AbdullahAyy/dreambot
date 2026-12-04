@@ -85,6 +85,7 @@ export function devApiMockPlugin() {
               welcome_message:
                 'Merhaba! Size özel bir teklif hazırlamak için birkaç soru soracağım.',
               mascot_image_url: null,
+              product_name: 'NV Agent',
               position: 'bottom-right',
               auto_open_seconds: 0,
               locale,

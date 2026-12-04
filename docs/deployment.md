@@ -63,7 +63,7 @@ GRANT ALL PRIVILEGES ON dreambot.* TO 'dreambot'@'localhost';
 git clone <repo-url> /var/www/dreambot
 cd /var/www/dreambot/backend
 composer install --no-dev --optimize-autoloader
-cp .env.example .env     # APP_*, DB_*, MAIL_*, ANTHROPIC_API_KEY, WIDGET_URL doldurulur
+cp .env.example .env     # APP_*, DB_*, MAIL_*, ANTHROPIC_API_KEY, WIDGET_URL, PRODUCT_* doldurulur
 php artisan key:generate --force
 php artisan migrate --force
 php artisan storage:link

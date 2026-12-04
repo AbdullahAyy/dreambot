@@ -35,7 +35,7 @@ function postJson(path, body) {
  * `locale` ziyaretçinin tarayıcı diline göre gönderilir; backend `strings`
  * alanında o dile göre çözülmüş arayüz metinlerini döner.
  * GET /api/v1/bots/{public_key}?locale=tr|en →
- * { name, theme_color, welcome_message, mascot_image_url, locale, strings }
+ * { name, theme_color, welcome_message, mascot_image_url, locale, strings, product_name }
  */
 export function getBotInfo(botPublicKey) {
   return request(`/api/v1/bots/${encodeURIComponent(botPublicKey)}?locale=${detectLocale()}`)

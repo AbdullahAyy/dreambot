@@ -143,7 +143,7 @@
                             </template>
 
                             <div class="shrink-0 border-t border-white/8 bg-[#14151f] py-1.5 text-center text-[9px] tracking-wide text-slate-500">
-                                Powered by <span class="font-semibold text-slate-400">NV Agent</span>
+                                Powered by <span class="font-semibold text-slate-400">{{ config('product.name') }}</span>
                             </div>
                         </div>
                     </div>

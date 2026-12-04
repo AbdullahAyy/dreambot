@@ -127,9 +127,11 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
         <StatusScreen variant={status} themeColor={color} strings={strings} />
       )}
 
-      <div className="shrink-0 border-t border-[var(--w-border)] bg-[var(--w-bg)] py-2 text-center text-[10px] tracking-wide text-[var(--w-text-faint)]">
-        Powered by <span className="font-semibold text-[var(--w-text-muted)]">NV Agent</span>
-      </div>
+      {bot?.product_name && (
+        <div className="shrink-0 border-t border-[var(--w-border)] bg-[var(--w-bg)] py-2 text-center text-[10px] tracking-wide text-[var(--w-text-faint)]">
+          Powered by <span className="font-semibold text-[var(--w-text-muted)]">{bot.product_name}</span>
+        </div>
+      )}
     </div>
   )
 }

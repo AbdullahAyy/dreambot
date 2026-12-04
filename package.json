@@ -1,5 +1,5 @@
 {
-  "name": "ai-chatbot-teklif-sistemi",
+  "name": "dreambot",
   "private": true,
   "version": "0.1.0",
   "description": "Monorepo kök paketi — widget ve backend geliştirme script'lerini orkestre eder",

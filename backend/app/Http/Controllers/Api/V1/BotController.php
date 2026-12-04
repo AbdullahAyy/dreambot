@@ -44,6 +44,8 @@ class BotController extends Controller
             'auto_open_seconds' => $bot->auto_open_seconds,
             'locale' => $locale,
             'strings' => $strings,
+            // "Powered by" satırı (bkz. config/product.php).
+            'product_name' => config('product.name'),
         ]);
     }
 }
