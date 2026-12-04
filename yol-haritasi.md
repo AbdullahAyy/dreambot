@@ -52,6 +52,8 @@ Aşağıdaki kararlar sonraki fazların kapsamını belirler. Varsayılan tercih
 | K6 | Deneme süresi | 14 gün, kart istenmeden | 3, 4 |
 | K7 | Site tarama yöntemi | Harici servis (Firecrawl / Jina Reader vb.) ile başla, gerekirse kendi crawler | 5 |
 
+> Not (2026-12-04, Faz 1): Faz 1'de varsayılanlarla ilerlendi. K1 hâlâ açık. Ürün adı kod tarafında tek yere bağlandı (`PRODUCT_NAME`), karar verilince yalnızca config değişecek. Diğer kararlar Faz 1'i etkilemedi.
+
 ---
 
 ## Faz 1 — Temizlik ve Kritik Düzeltmeler
@@ -60,28 +62,40 @@ Aşağıdaki kararlar sonraki fazların kapsamını belirler. Varsayılan tercih
 
 ### 1.1 Repo hijyeni
 - [ ] Repo **private** yapılacak (şu an public).
-- [ ] `HANDOFF.md`, `OTURUM_NOTU_2026-07-11.md` repodan kaldırılacak. İçlerindeki kalıcı bilgiler (deploy gotcha'ları vb.) `docs/` altına, gizli bilgilerden arındırılarak taşınacak.
-- [ ] Dokümantasyon tek yapıya toplanacak:
+  > Not: Ürün sahibi yapacak.
+- [x] `HANDOFF.md`, `OTURUM_NOTU_2026-07-11.md` repodan kaldırılacak. İçlerindeki kalıcı bilgiler (deploy gotcha'ları vb.) `docs/` altına, gizli bilgilerden arındırılarak taşınacak.
+  > Not: Kalıcı bilgiler (prod DB silinme olayının dersi, cache serialize hatası, CSP/OPcache/nginx gotcha'ları, açık konular) `docs/deployment.md`'ye taşındı. IP, SSH kullanıcısı, domain, e-posta ve şifreler taşınmadı.
+- [x] Dokümantasyon tek yapıya toplanacak:
   - `README.md` → proje özeti + yerel kurulum
   - `docs/architecture.md` → mimari, veri modeli, akışlar
   - `docs/deployment.md` → mevcut `DEPLOYMENT.md`'nin sadeleşmiş hali (IP, kullanıcı adı vb. olmadan)
   - `yol-haritasi.md` → bu dosya; eski roadmap'ler `docs/archive/` altına
+  > Not: Koddaki `roadmap.md` / `DEPLOYMENT.md` yorum atıfları yeni yollara güncellendi.
 - [ ] Superadmin ve test hesaplarının şifreleri değiştirilecek, superadmin için 2FA zorunlu hale getirilecek.
+  > Not: 2FA zorunluluğu yapıldı (`EnsureSuperadminHasTwoFactor`): 2FA'sı kapalı superadmin yönetim ekranlarına giremez, profil sayfasındaki 2FA kurulumuna yönlendirilir. Mevcut superadmin'ler bir sonraki girişte 2FA kurmak zorunda. **Şifre değişikliği ürün sahibinde.**
 - [ ] Not: Dosyaları silmek yetmez, içerik git geçmişinde kalır. Ürün henüz yayında olmadığı ve gerçek müşteri verisi bulunmadığı için repo'yu private yapmak + ifşa olan tüm şifre/anahtarları değiştirmek yeterli. Yine de repo ileride tekrar public yapılacaksa geçmiş `git filter-repo` ile temizlenmeli.
 
 ### 1.2 İsimlendirme tutarlılığı (K1'e bağlı)
-- [ ] `APP_NAME`, iyzico sepet ürün adı (`IyzicoClient::basketItemFor`), e-posta şablonları, landing, `package.json` adları tek ürün adına çekilecek.
-- [ ] `billing@nvagent.app` gibi sabit e-posta adresleri config'e taşınacak.
+- [x] `APP_NAME`, iyzico sepet ürün adı (`IyzicoClient::basketItemFor`), e-posta şablonları, landing, `package.json` adları tek ürün adına çekilecek.
+  > Not: Ad henüz kesinleşmediği için tek kaynak `config/product.php` (`PRODUCT_NAME`); `APP_NAME="${PRODUCT_NAME}"`. Varsayılan "NV Agent" (bugün görünen ad), yani görünür bir değişiklik yok. Widget'ın "Powered by" satırı API'deki `product_name` alanından okunuyor. E-posta şablonlarında sabit ad yoktu (`config('app.name')` kullanıyorlardı). Teknik paket adları (`package.json`, Postman) repo adı `dreambot` oldu.
+- [x] `billing@nvagent.app` gibi sabit e-posta adresleri config'e taşınacak.
+  > Not: `PRODUCT_SUPPORT_EMAIL` (landing iletişim) ve `PRODUCT_BILLING_EMAIL` (iyzico yedek alıcı e-postası).
 
 ### 1.3 Yerel geliştirme ortamı
 - [ ] Sail (Docker) ile tek komutta ayağa kalkan yerel ortam doğrulanacak ve README'ye yazılacak (MySQL, Redis, Mailpit dahil).
-- [ ] `DemoSeeder` ile anlamlı demo verisi: 1 superadmin, 2 müşteri, botlar, akışlar, örnek oturumlar ve teklifler.
+  > Not: **Engel:** Geliştirme makinesinde Docker kurulu değil, Sail çalıştırılamadı ve doğrulanmadı. `compose.yaml`'a Redis servisi eklendi, README'deki portlar `.env.example` ile hizalandı. Docker'sız alternatif (PHP 8.3 + MySQL/MariaDB) README'ye yazıldı ve bu yolla doğrulandı: migrate, seed ve 171 test geçiyor. Migration'lar MySQL'e özgü SQL içerdiği için SQLite desteklenmiyor.
+  > Test suite main'de 150 testin 46'sında kırıktı (zorunlu onboarding sonrası güncellenmemiş testler, e-posta sorusu zorunluluğu, Vite manifest bağımlılığı). Onarıldı. Ayrıca main'de 9 dosyada Pint ihlali vardı, düzeltildi.
+- [x] `DemoSeeder` ile anlamlı demo verisi: 1 superadmin, 2 müşteri, botlar, akışlar, örnek oturumlar ve teklifler.
+  > Not: Müşteriler onboarding'i tamamlamış ve aktif abonelikli. Planlar, paketler, 30 güne yayılmış ziyaretler, tamamlanan/yarım/açık oturumlar ve sent/queued/failed teklifler var. Tüm şifreler `password`. Production'da çalışmayı reddeder. `DemoSeederTest` panelin bu veriyle açıldığını doğruluyor.
 
 ### 1.4 Hızlı ödeme düzeltmeleri (Faz 3'ü beklemeden)
 Küçük ama doğrudan para kaybettiren hatalar; altyapı fazı beklenmeden burada kapatılacak. Faz 3'teki büyük yeniden yapılanma bu düzeltmeleri bozmadan üzerine kurulacak.
-- [ ] **B1:** İptal edilen abonelik dönem sonunda `canceled` durumuna geçsin, botlar otomatik pasife çekilsin (zamanlanmış komut, günlük). Feature test: iptal → dönem sonu → `canceled` + botlar pasif + panel plan seçimine yönlendirir.
-- [ ] **B2:** iyzico'ya giden alıcı ve adres bilgileri client'ın gerçek fatura profilinden (ad, vergi/TC no, adres, şehir, ilçe, posta kodu, telefon) gelsin. Profilde telefon yoksa onboarding'e zorunlu alan olarak eklensin. Sabit `billing@nvagent.app` config'e taşınsın.
-- [ ] **B8:** `subscription_payments.conversation_id` için unique index (mevcut veride çakışma olmadığı önce kontrol edilecek).
+- [x] **B1:** İptal edilen abonelik dönem sonunda `canceled` durumuna geçsin, botlar otomatik pasife çekilsin (zamanlanmış komut, günlük). Feature test: iptal → dönem sonu → `canceled` + botlar pasif + panel plan seçimine yönlendirir.
+  > Not: `subscriptions:expire-canceled` günlük yerine **saatlik** çalışıyor. Ayrıca `Subscription::hasLapsedAfterCancel()` sayesinde komut çalışana kadar geçen sürede de abonelik pasif sayılıyor. Testler: `tests/Feature/Billing/SubscriptionCancellationTest.php`.
+- [x] **B2:** iyzico'ya giden alıcı ve adres bilgileri client'ın gerçek fatura profilinden (ad, vergi/TC no, adres, şehir, ilçe, posta kodu, telefon) gelsin. Profilde telefon yoksa onboarding'e zorunlu alan olarak eklensin. Sabit `billing@nvagent.app` config'e taşınsın.
+  > Not: Veritabanında telefon alanı hiç yoktu, `clients.billing_phone` eklendi. Profil/onboarding formunda zorunlu ve `+90…` biçimine normalize ediliyor. **Karar:** Telefon `hasCompletedBillingProfile()` kontrolüne eklenmedi. Böylece mevcut aktif müşteriler panelden kilitlenmiyor, telefon bir sonraki profil kaydında isteniyor. Telefonu olmayan eski kayıtlarda iyzico'ya `gsmNumber` hiç gönderilmiyor (opsiyonel alan). Ad/soyad bireyselde resmi addan, kurumsalda hesap sahibinin adından alınıyor. Kimlik no alanına bireyselde TCKN, kurumsalda VKN gidiyor (iyzico canlı hesabıyla doğrulanmalı, bkz. Faz 3.5). Testler: `IyzicoBuyerDetailsTest`, `ClientProfileTest`.
+- [x] **B8:** `subscription_payments.conversation_id` için unique index (mevcut veride çakışma olmadığı önce kontrol edilecek).
+  > Not: Prod verisine erişilmedi. Kontrolü migration'ın kendisi yapıyor: çakışma varsa index eklemeden ve veriye dokunmadan durup çakışan kayıtları listeliyor. Callback artık ödeme kaydını abonelik güncellemesinden önce, aynı transaction'da yazıyor; eşzamanlı ikinci callback unique index'e takılıp "zaten işlendi" dönüyor. Testler: `PaymentIdempotencyTest`.
 
 ---
 
