@@ -29,7 +29,7 @@ ve geçmişte yaşanmış işletim sorunlarını (gotcha'lar) anlatır. Sunucuya
 | Scheduler | `ChargeDueSubscriptions` (günlük 03:00), `ExpireCanceledSubscriptions` (saatlik) | cron → `php artisan schedule:run` |
 | Widget (embed) | React + Vite → `index.html` + `embed.js` | Statik dosya, Nginx (ayrı subdomain) |
 | AI | Claude API | Dış servis |
-| E-posta | SMTP | Dış servis |
+| E-posta | Resend (`MAIL_MAILER=resend`, `RESEND_API_KEY`); yerelde Mailpit | Dış servis. Gönderen domain Resend'de doğrulanmalı (SPF/DKIM DNS kayıtları). Resend seçiliyse panel SMTP ayarları varsayılanı ezmez; bot bazlı özel SMTP bundan bağımsız |
 
 Widget'ın teklif üretimi kuyrukta çalışır (`ProcessOfferJob` → `SendOfferEmailJob`); worker
 çalışmadan teklif üretilmez. Supervisor ve scheduler adımları atlanamaz.

@@ -19,6 +19,19 @@ use Throwable;
  */
 class DynamicSettingsServiceProvider extends ServiceProvider
 {
+    /** .env ile seçildiğinde panel SMTP ayarlarının ezemeyeceği mailer'lar. */
+    public const API_MAILERS = ['resend'];
+
+    /**
+     * config('mail.default') burada hâlâ .env'den gelen değer: bu provider
+     * onu yalnızca API mailer'ı seçili değilse değiştiriyor. (env() değil:
+     * config:cache sonrası env() null döner.)
+     */
+    public static function usesApiMailer(): bool
+    {
+        return in_array(config('mail.default'), self::API_MAILERS, true);
+    }
+
     public function boot(): void
     {
         try {
@@ -36,8 +49,14 @@ class DynamicSettingsServiceProvider extends ServiceProvider
         }
 
         if ($settings->mail_host) {
+            // Faz 2.8: .env'de bir API mailer'ı (Resend) açıkça seçildiyse
+            // panelden girilen SMTP onu ezmez; SMTP ayarları yine 'smtp'
+            // mailer'ına yazılır ama varsayılan olmaz.
+            if (! self::usesApiMailer()) {
+                config(['mail.default' => 'smtp']);
+            }
+
             config([
-                'mail.default' => 'smtp',
                 'mail.mailers.smtp.host' => $settings->mail_host,
                 'mail.mailers.smtp.scheme' => $settings->mail_scheme,
             ]);

@@ -42,6 +42,12 @@
             <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
                 <h2 class="text-sm font-semibold text-[var(--text)]">E-posta (SMTP)</h2>
                 <p class="mt-1 text-xs text-[var(--muted)]">Teklif ve bildirim e-postalarının gönderildiği SMTP sunucusu.</p>
+                @if (\App\Providers\DynamicSettingsServiceProvider::usesApiMailer())
+                    <p class="mt-2 rounded-lg bg-[var(--card2)] px-3 py-2 text-xs text-[var(--text)]" data-testid="api-mailer-notice">
+                        Sunucu yapılandırmasında e-posta servisi <strong>{{ config('mail.default') }}</strong> seçili; aşağıdaki SMTP sunucusu kullanılmıyor.
+                        Gönderen adresi ve adı yine buradan alınır.
+                    </p>
+                @endif
 
                 <div class="mt-4 space-y-4">
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
