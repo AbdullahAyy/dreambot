@@ -26,7 +26,7 @@ class ClaudeService
         array $jsonSchema,
         ?string $modelTier = null,
     ): array {
-        $response = Http::withHeaders([
+        $response = Http::timeout(config('claude.timeout'))->withHeaders([
             'x-api-key' => config('claude.api_key'),
             'anthropic-version' => config('claude.version'),
         ])->post(config('claude.base_url'), [

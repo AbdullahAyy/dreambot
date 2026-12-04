@@ -25,7 +25,7 @@ ve geçmişte yaşanmış işletim sorunlarını (gotcha'lar) anlatır. Sunucuya
 |---|---|---|
 | Panel + API | Laravel 13 (PHP 8.3+) | Nginx + PHP-FPM |
 | Veritabanı | MySQL 8.0+ | Aynı sunucuda |
-| Queue worker | Laravel Queue (`database` driver) | Supervisor ile `php artisan queue:work` |
+| Queue worker | Redis + Laravel Horizon (`ai`, `mail`, `default` kuyrukları) | Supervisor ile `php artisan horizon` |
 | Scheduler | `ChargeDueSubscriptions` (günlük 03:00), `ExpireCanceledSubscriptions` (saatlik) | cron → `php artisan schedule:run` |
 | Widget (embed) | React + Vite → `index.html` + `embed.js` | Statik dosya, Nginx (ayrı subdomain) |
 | AI | Claude API | Dış servis |
@@ -95,21 +95,31 @@ Widget (`cdn.example.com`): `root /var/www/dreambot/widget/dist/v1;`,
 
 SSL: `sudo certbot --nginx -d panel.example.com -d cdn.example.com`.
 
-## 6. Queue worker (Supervisor) ve scheduler
+## 6. Queue worker: Horizon (Supervisor ile) ve scheduler
+
+Faz 2.3'ten itibaren kuyruklar Redis'te ve üç ayrı kuyruk var: `ai` (Claude çağrıları),
+`mail` (teklif e-postaları), `default`. Worker'ları Horizon yönetir (`config/horizon.php`).
+Panel `/horizon` adresinde ve yalnızca 2FA'lı superadmin'e açık.
 
 ```ini
-[program:dreambot-worker]
-command=php /var/www/dreambot/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+[program:dreambot-horizon]
+command=php /var/www/dreambot/backend/artisan horizon
 directory=/var/www/dreambot/backend
 autostart=true
 autorestart=true
-numprocs=2
-process_name=%(program_name)s_%(process_num)02d
 user=www-data
 stopwaitsecs=3600
 redirect_stderr=true
-stdout_logfile=/var/www/dreambot/backend/storage/logs/worker.log
+stdout_logfile=/var/www/dreambot/backend/storage/logs/horizon.log
 ```
+
+> ⚠️ Eski `queue:work` (database driver) kurulumundan geçerken: `.env`'de
+> `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis` yapılmalı ve eski
+> `dreambot-worker` Supervisor programı Horizon ile değiştirilmeli. Geçişten önce database
+> kuyruğunda bekleyen iş kalmamalı (`php artisan queue:monitor database:default,database:ai,database:mail`).
+> Session driver değiştiği için herkes bir kez yeniden giriş yapar. database driver'ında
+> kalınacaksa worker mutlaka `queue:work --queue=ai,mail,default` ile çalışmalı; aksi halde
+> teklif job'ları hiç işlenmez.
 
 Cron: `* * * * * www-data php /var/www/dreambot/backend/artisan schedule:run >> /dev/null 2>&1`
 
@@ -122,7 +132,7 @@ composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 npm ci && npm run build
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
-php artisan queue:restart
+php artisan horizon:terminate   # Supervisor Horizon'u yeni kodla yeniden başlatır
 sudo systemctl restart php8.3-fpm   # OPcache — aşağıya bak
 ```
 

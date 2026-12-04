@@ -23,6 +23,15 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     defaults:
       run:
@@ -35,6 +44,10 @@ jobs:
       DB_DATABASE: testing
       DB_USERNAME: root
       DB_PASSWORD: password
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      # Redis/S3 gerektiren testler servis yoksa atlanmasın, kırılsın.
+      REQUIRE_SERVICES: '1'
 
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +55,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql, bcmath, intl
+          extensions: mbstring, pdo_mysql, bcmath, intl, redis
           coverage: none
 
       - name: Composer bağımlılıklarını kur

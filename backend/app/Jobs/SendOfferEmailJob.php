@@ -28,7 +28,10 @@ class SendOfferEmailJob implements ShouldQueue
     /** @var array<int, int> */
     public array $backoff = [10, 30, 60];
 
-    public function __construct(public readonly int $offerId) {}
+    public function __construct(public readonly int $offerId)
+    {
+        $this->onQueue('mail');
+    }
 
     public function handle(): void
     {

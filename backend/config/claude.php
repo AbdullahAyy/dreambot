@@ -10,6 +10,10 @@ return [
 
     'max_tokens' => (int) env('ANTHROPIC_MAX_TOKENS', 2048),
 
+    // HTTP zaman aşımı (saniye). ProcessOfferJob::$timeout ve Horizon'daki
+    // ai kuyruğu zaman aşımından küçük olmalı.
+    'timeout' => (int) env('ANTHROPIC_TIMEOUT', 120),
+
     /*
      * Faz 5.1: hız/maliyet için 'fast' (Haiku), kalite için 'quality' (Sonnet).
      * OfferPromptBuilder/ProcessOfferJob varsayılan olarak bu tier'ı kullanır,

@@ -26,10 +26,16 @@ class ProcessOfferJob implements ShouldQueue
 
     public int $tries = 3;
 
+    /** claude.timeout'tan büyük, Horizon ai kuyruğu zaman aşımından küçük. */
+    public int $timeout = 170;
+
     /** @var array<int, int> */
     public array $backoff = [10, 30, 60];
 
-    public function __construct(public readonly int $chatSessionId) {}
+    public function __construct(public readonly int $chatSessionId)
+    {
+        $this->onQueue('ai');
+    }
 
     public function handle(ClaudeService $claude, OfferPromptBuilder $promptBuilder, OfferHtmlSanitizer $sanitizer): void
     {

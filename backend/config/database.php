@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
 use Pdo\Mysql;
 
 return [
@@ -149,7 +148,9 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
+            // Ürün adından bağımsız sabit önek: ad değişince kuyruktaki işler
+            // sahipsiz kalmasın (bkz. config/product.php, K1).
+            'prefix' => env('REDIS_PREFIX', 'dreambot-database-'),
             'persistent' => env('REDIS_PERSISTENT', false),
         ],
 
