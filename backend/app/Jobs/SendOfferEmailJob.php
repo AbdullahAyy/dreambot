@@ -17,7 +17,7 @@ use Throwable;
 /**
  * ProcessOfferJob teklifi oluşturduktan sonra dispatch eder (Görev 6.1).
  * Alıcı adresi, oturumun cevapları arasından `type=email` olan soruya verilen
- * cevaptan bulunur (bkz. roadmap.md Faz 6 notu — bu tip Faz 6 sırasında eklendi).
+ * cevaptan bulunur (bkz. docs/archive/roadmap.md Faz 6 notu — bu tip Faz 6 sırasında eklendi).
  */
 class SendOfferEmailJob implements ShouldQueue
 {

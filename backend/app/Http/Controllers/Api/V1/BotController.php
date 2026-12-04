@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * GET /api/v1/bots/{public_key} — kapalı bubble'ın session açılmadan önce
- * ihtiyaç duyduğu tema/maskot/karşılama bilgisi (bkz. roadmap.md — Faz 3 notu).
+ * ihtiyaç duyduğu tema/maskot/karşılama bilgisi (bkz. docs/archive/roadmap.md — Faz 3 notu).
  */
 class BotController extends Controller
 {

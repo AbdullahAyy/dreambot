@@ -1,0 +1,179 @@
+# Deploy Rehberi
+
+Bu doküman uygulamanın bir Ubuntu/Debian sunucuya nasıl kurulduğunu, nasıl güncellendiğini
+ve geçmişte yaşanmış işletim sorunlarını (gotcha'lar) anlatır. Sunucuya özgü gizli bilgiler
+(IP, kullanıcı adı, domain, şifre, API anahtarı) **bu dosyada tutulmaz**. Örneklerde
+`panel.example.com` ve `cdn.example.com` yer tutucu olarak kullanılır.
+
+> Hedef mimari (Forge/Ploi, Redis, R2, staging, Sentry vb.) için bkz. `yol-haritasi.md` Faz 2.
+> Bu dosya **mevcut** tek sunuculu kurulumu belgeler.
+
+## ⛔ Kesin kurallar
+
+- Production'da **asla** `migrate:fresh`, `migrate:reset`, `db:wipe` veya `--env=X` bayraklı
+  artisan komutu çalıştırılmaz. Geçmişte izole sanılan bir kopyada `--env=testing` ile
+  çalıştırılan `migrate:fresh`, ayrı bir `.env.testing` olmadığı için sessizce production
+  `.env`'ine düştü ve canlı veritabanını sildi. Veri, sunucudaki tek yedekten geri yüklendi;
+  yedek ile silinme anı arasındaki veri kayboldu.
+- Testler yalnızca yerelde/CI'da `php artisan test` ile çalıştırılır (phpunit.xml kendi env
+  override'larını uygular).
+- SSH private key'i hiçbir zaman git'e, e-postaya veya bulut senkronizasyonuna konmaz.
+
+## Mevcut mimari
+
+| Katman | Teknoloji | Nasıl servis edilir |
+|---|---|---|
+| Panel + API | Laravel 13 (PHP 8.3+) | Nginx + PHP-FPM |
+| Veritabanı | MySQL 8.0+ | Aynı sunucuda |
+| Queue worker | Laravel Queue (`database` driver) | Supervisor ile `php artisan queue:work` |
+| Scheduler | `ChargeDueSubscriptions` (03:00) | cron → `php artisan schedule:run` |
+| Widget (embed) | React + Vite → `index.html` + `embed.js` | Statik dosya, Nginx (ayrı subdomain) |
+| AI | Claude API | Dış servis |
+| E-posta | SMTP | Dış servis |
+
+Widget'ın teklif üretimi kuyrukta çalışır (`ProcessOfferJob` → `SendOfferEmailJob`); worker
+çalışmadan teklif üretilmez. Supervisor ve scheduler adımları atlanamaz.
+
+## 1. Ön koşullar
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo add-apt-repository -y ppa:ondrej/php && sudo apt update
+sudo apt install -y php8.3-fpm php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl \
+  php8.3-zip php8.3-bcmath php8.3-gd php8.3-intl php8.3-cli
+curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
+sudo apt install -y mysql-server nginx supervisor certbot python3-certbot-nginx git
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs
+```
+
+PHP sürümü örnektir: kurulu sürümü `ls /run/php/` ve `systemctl list-units | grep fpm` ile
+doğrulayıp Nginx `fastcgi_pass` ve servis adlarını ona göre yaz.
+
+## 2. Veritabanı
+
+```sql
+CREATE DATABASE dreambot CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'dreambot'@'localhost' IDENTIFIED BY '<güçlü-şifre>';
+GRANT ALL PRIVILEGES ON dreambot.* TO 'dreambot'@'localhost';
+```
+
+## 3. Backend
+
+```bash
+git clone <repo-url> /var/www/dreambot
+cd /var/www/dreambot/backend
+composer install --no-dev --optimize-autoloader
+cp .env.example .env     # APP_*, DB_*, MAIL_*, ANTHROPIC_API_KEY, WIDGET_URL doldurulur
+php artisan key:generate --force
+php artisan migrate --force
+php artisan storage:link
+npm ci && npm run build  # panelin kendi CSS/JS'i — atlanırsa her sayfa "Vite manifest not found" ile 500 döner
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+sudo chown -R www-data:www-data storage bootstrap/cache public/build
+```
+
+`db:seed` production'da çalıştırılmaz. Seeder'lar `fakerphp/faker` (require-dev) gerektirir.
+
+## 4. Widget
+
+```bash
+cd /var/www/dreambot/widget
+cp .env.example .env     # VITE_API_BASE_URL=https://panel.example.com
+npm ci && npm run build  # çıktı: widget/dist/v1/ (index.html + embed.js)
+```
+
+Backend `.env`'indeki `WIDGET_URL`, widget'ın gerçekten servis edildiği adresle birebir aynı
+olmalı. Panelin "Kurulum Kodu" ekranı bu değeri kullanır.
+
+## 5. Nginx
+
+Backend (`panel.example.com`): `root /var/www/dreambot/backend/public;`, standart Laravel
+`try_files` + `fastcgi_pass unix:/run/php/php8.3-fpm.sock;`, `client_max_body_size 20M;`.
+
+Widget (`cdn.example.com`): `root /var/www/dreambot/widget/dist/v1;`,
+`add_header Cache-Control "no-cache";` (bugfix'ler müşteri sitelerine gecikmeden yansısın).
+
+SSL: `sudo certbot --nginx -d panel.example.com -d cdn.example.com`.
+
+## 6. Queue worker (Supervisor) ve scheduler
+
+```ini
+[program:dreambot-worker]
+command=php /var/www/dreambot/backend/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+directory=/var/www/dreambot/backend
+autostart=true
+autorestart=true
+numprocs=2
+process_name=%(program_name)s_%(process_num)02d
+user=www-data
+stopwaitsecs=3600
+redirect_stderr=true
+stdout_logfile=/var/www/dreambot/backend/storage/logs/worker.log
+```
+
+Cron: `* * * * * www-data php /var/www/dreambot/backend/artisan schedule:run >> /dev/null 2>&1`
+
+## 7. Kod güncellemesi (redeploy)
+
+```bash
+cd /var/www/dreambot && git pull
+cd backend
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+npm ci && npm run build
+php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan queue:restart
+sudo systemctl restart php8.3-fpm   # OPcache — aşağıya bak
+```
+
+Dosya sahipliği `www-data` ise `php artisan` ve `npm run build` komutları
+`sudo -u www-data ...` ile çalıştırılmalı.
+
+## 8. Doğrulama
+
+```bash
+curl -I https://panel.example.com/up     # 200
+curl -I https://cdn.example.com/embed.js # 200
+sudo supervisorctl status                # worker RUNNING
+```
+
+## Gotcha'lar
+
+- **Tailwind class'ı eklendi ama görünmüyor:** panel CSS'i build zamanında derlenir. Blade'e
+  daha önce kullanılmamış bir utility class eklendiyse `npm run build` çalıştırılmadan tarayıcı
+  onu sessizce yok sayar.
+- **`git pull` + `view:clear` sonrası eski görünüm:** PHP-FPM'in OPcache'i eski bytecode'u
+  tutar. Her deploy'da PHP-FPM restart/reload edilmeli.
+- **CSP'de `'unsafe-eval'` gerekli:** Panel Alpine.js kullanıyor; Alpine ifadeleri
+  `new Function()` ile değerlendirir. `script-src` içinde `'unsafe-eval'` yoksa tüm Alpine
+  etkileşimleri (tema butonu, toggle'lar, dropdown'lar) sessizce çalışmaz.
+- **Nginx `sites-available` / `sites-enabled` ayrışması:** Bir sunucuda bunlar symlink yerine
+  bağımsız dosyalar olarak bulundu; nginx yalnızca `sites-enabled`'ı okur. Düzenlemeden önce
+  `diff` ile hangisinin canlı olduğunu doğrula.
+- **Dosya yükleme limiti:** "file" tipi soru 5 MB'a kadar dosya kabul eder. PHP'nin varsayılan
+  `upload_max_filesize=2M` değeri bunun altında kalırsa 2–5 MB arası dosyalar Laravel'e
+  ulaşmadan reddedilir. `php.ini`: `upload_max_filesize=8M`, `post_max_size=10M`.
+- **Cache'e Eloquent modeli koyma:** `CACHE_STORE=database` iken serialize edilmiş model,
+  protected alan adlarındaki NUL byte'lar yüzünden `utf8mb4` kolonda bozulur ve
+  `__PHP_Incomplete_Class` hatası verir. Model yerine `getAttributes()` dizisi cache'lenip
+  `newFromBuilder()` ile geri kurulur (bkz. `SiteSetting::current()`,
+  `FunnelReportService::topClients()`).
+- **Bot `domain` alanı boşsa** origin kontrolü atlanır. Production'da her bot için gerçek
+  müşteri domain'i girilmeli (bkz. `BotOriginGuard`).
+- **`ANTHROPIC_API_KEY` boşsa** anket tamamlanır ama teklif üretilmez; job `failed` olur.
+- **Gmail SMTP** günde ~500 e-posta ile sınırlı. Transactional sağlayıcıya geçiş Faz 2.8'de.
+- **Entegrasyon ayarları** (Google OAuth, SMTP, Claude API) superadmin → Entegrasyonlar
+  ekranından da girilebilir. Gizli alanlar DB'de `encrypted` cast ile saklanır ve
+  `DynamicSettingsServiceProvider` ile config'e enjekte edilir. `.env` ile DB'deki değer
+  farklıysa DB kazanır.
+- **Yedekleme:** Mevcut kurulumda günlük yedek yalnızca sunucunun kendi diskine yazılıyor
+  (offsite değil) ve zamanlamanın gerçekten çalıştığı doğrulanmadı. Offsite yedek Faz 2.5'te.
+
+## Bilinen açık konular
+
+- Google OAuth consent screen "Testing" modunda olabilir; gerçek kullanıcılar için yayınlanmalı
+  (gizlilik politikası URL'i gerekir, bkz. Faz 7).
+- Google ile kayıt olan kullanıcılar `company_name = "Yeni Şirket"` ile başlar; onboarding'in
+  profil adımında düzeltilir.
+- Yalnızca Google ile giriş yapan kullanıcılar (şifresi olmayan) `password.confirm` gerektiren
+  akışlarda kilitlenebilir.

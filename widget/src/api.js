@@ -3,7 +3,7 @@
  *
  * Bu dosya, Faz 4'te backend'de implemente edilecek /api/v1/* sözleşmesini
  * tanımlar. Faz 3 bu sözleşmeye göre yazıldı; Faz 4 buradaki request/response
- * şekillerini birebir karşılamalı (bkz. roadmap.md — Faz 3/4 API sözleşmesi notu).
+ * şekillerini birebir karşılamalı (bkz. docs/archive/roadmap.md — Faz 3/4 API sözleşmesi notu).
  */
 
 import { detectLocale } from './utils/locale'

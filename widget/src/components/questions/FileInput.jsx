@@ -6,7 +6,7 @@ const MAX_SIZE_BYTES = 5 * 1024 * 1024
 
 /**
  * "file" tipi soru — ziyaretçi PDF/DOCX/CSV/XLSX yükleyebilir (bkz.
- * roadmap.md Faz 10 madde 7). Burada uygulanan uzantı/boyut kontrolü
+ * docs/archive/roadmap.md Faz 10 madde 7). Burada uygulanan uzantı/boyut kontrolü
  * yalnızca UX içindir (kullanıcıya anında geri bildirim) — gerçek güvenlik
  * kontrolü (içerik bazlı MIME doğrulama) backend'de
  * `AnswerController::storeUploadedFile()` içinde yapılır, buradaki kontrol

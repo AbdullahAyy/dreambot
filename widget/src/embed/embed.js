@@ -8,7 +8,7 @@
  *  - iframe'den gelen postMessage sinyallerine göre iframe'in boyutunu değiştirir
  *    (kapalı: küçük yuvarlak bubble, açık: soru kartı boyutunda panel).
  *
- * iframe ile izole edilme kararı ve gerekçesi için bkz. roadmap.md — Faz 3 notu.
+ * iframe ile izole edilme kararı ve gerekçesi için bkz. docs/archive/roadmap.md — Faz 3 notu.
  */
 ;(function () {
   var API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''

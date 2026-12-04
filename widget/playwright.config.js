@@ -19,7 +19,7 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       // Gerçek Sail backend'ine karşı test edilsin diye mock devre dışı
-      // bırakılıyor (bkz. roadmap.md Faz 4 doğrulama notu).
+      // bırakılıyor (bkz. docs/archive/roadmap.md Faz 4 doğrulama notu).
       VITE_API_BASE_URL: 'http://localhost:8080',
     },
   },

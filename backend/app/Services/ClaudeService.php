@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Claude Messages API istemcisi (Laravel Http facade — bkz. roadmap.md Görev 5.1).
+ * Claude Messages API istemcisi (Laravel Http facade — bkz. docs/archive/roadmap.md Görev 5.1).
  *
  * Yapılandırılmış JSON isteği system prompt'a "JSON döndür" yazmak yerine
  * `output_config.format` (json_schema) ile şema düzeyinde zorunlu kılınıyor —

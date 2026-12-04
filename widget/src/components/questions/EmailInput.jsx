@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { DEFAULT_THEME_COLOR } from '../../utils/color'
 
 /**
- * "email" tipi soru — teklifin gönderileceği adresi toplar (bkz. roadmap.md
+ * "email" tipi soru — teklifin gönderileceği adresi toplar (bkz. docs/archive/roadmap.md
  * Faz 6 notu: her flow'da tam olarak bir e-posta sorusu olmalı).
  */
 export default function EmailInput({ themeColor, disabled, onAnswer, strings }) {

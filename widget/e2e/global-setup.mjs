@@ -10,7 +10,7 @@ const CONTAINER_TMP_PATH = '/tmp/seed-e2e-bot.php'
 /**
  * Testler backend'e karşı gerçek bir bot bekliyor (bkz. seed-e2e-bot.php).
  * Bu, e2e testlerinin Docker Sail'in ayakta olmasına bağlı olduğu anlamına
- * gelir — roadmap.md'nin Faz 4 doğrulama notundaki manuel kurulumla aynı önkoşul.
+ * gelir — docs/archive/roadmap.md'nin Faz 4 doğrulama notundaki manuel kurulumla aynı önkoşul.
  */
 export default function globalSetup() {
   try {
