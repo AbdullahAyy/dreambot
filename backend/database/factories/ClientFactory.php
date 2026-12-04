@@ -41,6 +41,7 @@ class ClientFactory extends Factory
             'billing_city' => 'İstanbul',
             'billing_district' => 'Kadıköy',
             'billing_postal_code' => '34710',
+            'billing_phone' => '+905321234567',
         ]);
     }
 

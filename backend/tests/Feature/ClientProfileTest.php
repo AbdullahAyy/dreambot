@@ -70,6 +70,34 @@ class ClientProfileTest extends TestCase
         $this->assertSame('Mevcut Şirket', $client->fresh()->company_name);
     }
 
+    public function test_billing_phone_is_normalized_to_e164(): void
+    {
+        $client = Client::factory()->onboarded()->create();
+        $user = User::factory()->forClient($client)->create();
+
+        $this->actingAs($user)->patch(route('panel.profile.update'), [
+            'company_name' => $client->company_name,
+            ...$this->billingFields(),
+            'billing_phone' => '+90 (532) 123-45-67',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('+905321234567', $client->fresh()->billing_phone);
+    }
+
+    public function test_billing_phone_is_required_and_must_be_a_turkish_number(): void
+    {
+        $client = Client::factory()->onboarded()->create();
+        $user = User::factory()->forClient($client)->create();
+
+        foreach (['', '12345', '+44 20 7946 0958'] as $phone) {
+            $this->actingAs($user)->patch(route('panel.profile.update'), [
+                'company_name' => $client->company_name,
+                ...$this->billingFields(),
+                'billing_phone' => $phone,
+            ])->assertSessionHasErrors('billing_phone');
+        }
+    }
+
     /**
      * Profil formu fatura alanlarını da zorunlu tutuyor (onboarding 1. adımı).
      *
@@ -86,6 +114,7 @@ class ClientProfileTest extends TestCase
             'billing_city' => 'İstanbul',
             'billing_district' => 'Kadıköy',
             'billing_postal_code' => '34710',
+            'billing_phone' => '0532 123 45 67',
         ];
     }
 }

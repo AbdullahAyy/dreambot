@@ -35,7 +35,7 @@ class IyzicoClient
 {
     protected function options(): Options
     {
-        $options = new Options();
+        $options = new Options;
         $options->setApiKey(config('iyzico.api_key'));
         $options->setSecretKey(config('iyzico.secret_key'));
         $options->setBaseUrl(config('iyzico.base_url'));
@@ -61,7 +61,7 @@ class IyzicoClient
         $amount = $plan->priceFor($billingPeriod);
         $conversationId = $this->conversationIdFor($subscription, $plan, $billingPeriod);
 
-        $request = new CreateCheckoutFormInitializeRequest();
+        $request = new CreateCheckoutFormInitializeRequest;
         $request->setLocale(Locale::TR);
         $request->setConversationId($conversationId);
         $request->setPrice($this->formatPrice($amount));
@@ -101,7 +101,7 @@ class IyzicoClient
      */
     public function retrieveCheckoutForm(string $token): CheckoutForm
     {
-        $request = new RetrieveCheckoutFormRequest();
+        $request = new RetrieveCheckoutFormRequest;
         $request->setLocale(Locale::TR);
         $request->setConversationId((string) Str::uuid());
         $request->setToken($token);
@@ -135,11 +135,11 @@ class IyzicoClient
      */
     public function chargeStoredCard(Subscription $subscription, float $amount, string $conversationId): Payment
     {
-        $paymentCard = new PaymentCard();
+        $paymentCard = new PaymentCard;
         $paymentCard->setCardUserKey($subscription->card_user_key);
         $paymentCard->setCardToken($subscription->card_token);
 
-        $request = new CreatePaymentRequest();
+        $request = new CreatePaymentRequest;
         $request->setLocale(Locale::TR);
         $request->setConversationId($conversationId);
         $request->setPrice($this->formatPrice($amount));
@@ -175,44 +175,88 @@ class IyzicoClient
         return number_format($amount, 2, '.', '');
     }
 
-    protected function buyerFor(Subscription $subscription): Buyer
+    /**
+     * Alıcı bilgileri client'ın onboarding'de girdiği gerçek fatura
+     * profilinden gelir (yol-haritasi.md B2). Bireysel hesapta ad/soyad
+     * resmi addan, kurumsal hesapta hesap sahibinin adından alınır;
+     * kimlik no alanına TCKN (bireysel) veya VKN (kurumsal) gönderilir.
+     * Telefon profilde yoksa (eski kayıtlar) alan hiç gönderilmez —
+     * iyzico'da gsmNumber zorunlu değil.
+     */
+    public function buyerFor(Subscription $subscription): Buyer
     {
         $client = $subscription->client;
-        $user = $client->users()->first();
+        $user = $client->users()->oldest('id')->first();
 
-        $buyer = new Buyer();
+        $personName = $client->billing_type === 'individual'
+            ? ($client->legal_name ?: $user?->name)
+            : ($user?->name ?: $client->legal_name);
+        [$name, $surname] = self::splitName($personName ?: $client->company_name);
+
+        $buyer = new Buyer;
         $buyer->setId((string) $client->id);
-        $buyer->setName($user?->name ?? $client->company_name);
-        $buyer->setSurname($client->company_name);
+        $buyer->setName($name);
+        $buyer->setSurname($surname);
         $buyer->setEmail($user?->email ?? config('product.billing_email'));
-        $buyer->setGsmNumber('+905000000000');
-        $buyer->setIdentityNumber('11111111111');
-        $buyer->setRegistrationAddress($client->company_name);
-        $buyer->setCity('Istanbul');
+        if (filled($client->billing_phone)) {
+            $buyer->setGsmNumber($client->billing_phone);
+        }
+        $buyer->setIdentityNumber((string) $client->tax_number);
+        $buyer->setRegistrationAddress(self::fullAddress($client));
+        $buyer->setCity((string) $client->billing_city);
         $buyer->setCountry('Turkey');
-        $buyer->setZipCode('34000');
+        $buyer->setZipCode((string) $client->billing_postal_code);
         $buyer->setIp(request()?->ip() ?? '127.0.0.1');
 
         return $buyer;
     }
 
-    protected function addressFor(Client $client): Address
+    public function addressFor(Client $client): Address
     {
-        $address = new Address();
-        $address->setContactName($client->company_name);
-        $address->setCity('Istanbul');
+        $address = new Address;
+        $address->setContactName($client->legal_name ?: $client->company_name);
+        $address->setCity((string) $client->billing_city);
         $address->setCountry('Turkey');
-        $address->setAddress($client->company_name);
-        $address->setZipCode('34000');
+        $address->setAddress(self::fullAddress($client));
+        $address->setZipCode((string) $client->billing_postal_code);
 
         return $address;
+    }
+
+    /**
+     * "Ayşe Nur Yılmaz" → ["Ayşe Nur", "Yılmaz"]. Tek kelimelik adlarda
+     * soyad da aynı kelime olur (iyzico ikisini de zorunlu tutuyor).
+     *
+     * @return array{0: string, 1: string}
+     */
+    protected static function splitName(string $fullName): array
+    {
+        $parts = preg_split('/\s+/u', trim($fullName), -1, PREG_SPLIT_NO_EMPTY) ?: [$fullName];
+
+        if (count($parts) === 1) {
+            return [$parts[0], $parts[0]];
+        }
+
+        $surname = array_pop($parts);
+
+        return [implode(' ', $parts), $surname];
+    }
+
+    protected static function fullAddress(Client $client): string
+    {
+        return trim(implode(' ', array_filter([
+            $client->billing_address,
+            $client->billing_district && $client->billing_city
+                ? $client->billing_district.'/'.$client->billing_city
+                : ($client->billing_district ?: $client->billing_city),
+        ])));
     }
 
     protected function basketItemFor(Plan $plan, string $billingPeriod, float $amount): BasketItem
     {
         $periodLabel = Subscription::BILLING_PERIOD_LABELS[$billingPeriod] ?? $billingPeriod;
 
-        $item = new BasketItem();
+        $item = new BasketItem;
         $item->setId('plan-'.$plan->id);
         $item->setName(config('product.name')." Abonelik — {$plan->name} ({$periodLabel})");
         $item->setCategory1('SaaS');

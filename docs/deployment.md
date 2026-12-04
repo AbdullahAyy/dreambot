@@ -26,7 +26,7 @@ ve geçmişte yaşanmış işletim sorunlarını (gotcha'lar) anlatır. Sunucuya
 | Panel + API | Laravel 13 (PHP 8.3+) | Nginx + PHP-FPM |
 | Veritabanı | MySQL 8.0+ | Aynı sunucuda |
 | Queue worker | Laravel Queue (`database` driver) | Supervisor ile `php artisan queue:work` |
-| Scheduler | `ChargeDueSubscriptions` (03:00) | cron → `php artisan schedule:run` |
+| Scheduler | `ChargeDueSubscriptions` (günlük 03:00), `ExpireCanceledSubscriptions` (saatlik) | cron → `php artisan schedule:run` |
 | Widget (embed) | React + Vite → `index.html` + `embed.js` | Statik dosya, Nginx (ayrı subdomain) |
 | AI | Claude API | Dış servis |
 | E-posta | SMTP | Dış servis |

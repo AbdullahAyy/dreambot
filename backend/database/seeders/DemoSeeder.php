@@ -254,6 +254,7 @@ class DemoSeeder extends Seeder
                     'billing_city' => 'İstanbul',
                     'billing_district' => 'Kadıköy',
                     'billing_postal_code' => '34710',
+                    'billing_phone' => '+905320000001',
                 ],
                 'packages' => [
                     ['name' => 'Kahve Molası', 'price' => 150, 'price_type' => 'starting_from', 'description' => 'Kişi başı ikram paketi: kahve, çay, kurabiye.', 'features' => ['Servis personeli', 'Sunum ekipmanı'], 'delivery_time' => '2 gün önceden', 'target_audience' => 'Toplantı ve seminerler'],
@@ -285,6 +286,7 @@ class DemoSeeder extends Seeder
                     'billing_city' => 'İzmir',
                     'billing_district' => 'Konak',
                     'billing_postal_code' => '35210',
+                    'billing_phone' => '+905320000002',
                 ],
                 'packages' => [
                     ['name' => 'Kurumsal Web Sitesi', 'price' => 25000, 'price_type' => 'starting_from', 'description' => '5 sayfalık, mobil uyumlu kurumsal site.', 'features' => ['Tasarım', 'Kurulum', '2 revizyon'], 'delivery_time' => '3 hafta', 'target_audience' => 'KOBİ\'ler'],

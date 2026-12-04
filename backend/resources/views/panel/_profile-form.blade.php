@@ -150,6 +150,15 @@
                     <x-input-error :messages="$errors->get('billing_postal_code')" class="mt-1.5" />
                 </div>
             </div>
+
+            <div>
+                <x-input-label for="billing_phone" value="Telefon" />
+                <x-text-input id="billing_phone" name="billing_phone" type="tel" class="mt-1 block w-full sm:w-80"
+                    inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx"
+                    :value="old('billing_phone', $client->billing_phone)" required />
+                <p class="mt-1 text-xs text-[var(--muted)]">Ödeme sağlayıcısına fatura iletişim bilgisi olarak iletilir.</p>
+                <x-input-error :messages="$errors->get('billing_phone')" class="mt-1.5" />
+            </div>
         </section>
     </div>
 

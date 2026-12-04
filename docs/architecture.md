@@ -76,6 +76,12 @@ Widget API'si `throttle:60,1` ile sınırlıdır ve honeypot alanı içerir.
   aboneliği `active` yapar ve kart token'ını saklar.
 - Yenileme: `ChargeDueSubscriptions` (günlük 03:00) dönemi biten aboneliklerden kayıtlı kartla
   tahsilat yapar. Başarısızsa abonelik `past_due` olur.
+- İptal: kullanıcı iptal edince `cancel_at_period_end` işaretlenir. `ExpireCanceledSubscriptions`
+  (saatlik) dönemi bitenleri `canceled` yapar. Komut çalışana kadar geçen sürede de
+  `Subscription::hasLapsedAfterCancel()` aboneliği pasif sayar.
+- Ödeme kayıtlarında `conversation_id` unique'tir. Callback, ödeme kaydını ve abonelik
+  güncellemesini tek transaction'da yazar; tekrar gelen callback "zaten işlendi" olarak döner.
+- iyzico'ya giden alıcı/adres bilgisi client'ın fatura profilinden (`billing_*` alanları) gelir.
 - `Subscription` modeli, durum pasif bir değere (`past_due`, `canceled`) geçtiğinde client'ın
   tüm botlarını otomatik pasife çeker (`booted()` içindeki `updated` event'i).
 - Bilinen hatalar ve yeniden yapılanma planı: `yol-haritasi.md` Faz 1.4 ve Faz 3.

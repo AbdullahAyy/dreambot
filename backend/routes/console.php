@@ -1,6 +1,7 @@
 <?php
 
 use App\Console\Commands\ChargeDueSubscriptions;
+use App\Console\Commands\ExpireCanceledSubscriptions;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -18,3 +19,8 @@ Artisan::command('inspire', function () {
 // etmesini engeller (bkz. ChargeDueSubscriptions'taki idempotency notu —
 // bu, aynı riskin eşzamanlılık kaynaklı hâli).
 Schedule::command(ChargeDueSubscriptions::class)->dailyAt('03:00')->withoutOverlapping();
+
+// İptal edilmiş ve dönemi bitmiş abonelikleri `canceled` yapar, botları
+// pasife çeker (yol-haritasi.md B1). Model tarafı da dönemi bitmiş iptali
+// okuma anında pasif sayıyor; bu komut durumu ve botları kalıcı hale getirir.
+Schedule::command(ExpireCanceledSubscriptions::class)->hourly()->withoutOverlapping();
