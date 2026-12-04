@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Services\ClaudeService;
 use App\Services\OfferHtmlSanitizer;
 use App\Services\OfferPromptBuilder;
+use App\Support\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -40,6 +41,7 @@ class ProcessOfferJob implements ShouldQueue
     public function handle(ClaudeService $claude, OfferPromptBuilder $promptBuilder, OfferHtmlSanitizer $sanitizer): void
     {
         $session = ChatSession::with(['bot.client', 'answers.question', 'offer'])->findOrFail($this->chatSessionId);
+        TenantContext::set($session->bot->client_id, $session->bot_id);
 
         // Retry/eşzamanlılık güvenliği: bu oturum için Claude çağrısı daha
         // önce (bu job'ın önceki bir denemesinde ya da complete() endpoint'i
@@ -59,6 +61,7 @@ class ProcessOfferJob implements ShouldQueue
         );
 
         $offer = $session->offer()->updateOrCreate([], [
+            ...($claude->lastUsage()?->toOfferAttributes() ?? []),
             'ai_raw_response' => json_encode($result),
             // body_html, ziyaretçinin serbest metin cevaplarından beslenen bir
             // AI çıktısı olduğu için güvenilmez kabul edilip sanitize ediliyor

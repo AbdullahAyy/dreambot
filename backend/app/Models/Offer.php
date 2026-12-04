@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['chat_session_id', 'ai_raw_response', 'offer_html', 'email_status', 'sent_at', 'error_message'])]
+#[Fillable([
+    'chat_session_id', 'ai_raw_response', 'offer_html', 'email_status', 'sent_at', 'error_message',
+    'ai_model', 'ai_input_tokens', 'ai_output_tokens', 'ai_cache_write_tokens', 'ai_cache_read_tokens', 'ai_cost_usd',
+])]
 class Offer extends Model
 {
     use HasFactory;
@@ -16,9 +19,15 @@ class Offer extends Model
     {
         return [
             'sent_at' => 'datetime',
+            'ai_input_tokens' => 'integer',
+            'ai_output_tokens' => 'integer',
+            'ai_cache_write_tokens' => 'integer',
+            'ai_cache_read_tokens' => 'integer',
+            'ai_cost_usd' => 'decimal:6',
         ];
     }
 
+    /** @return BelongsTo<ChatSession, $this> */
     public function chatSession(): BelongsTo
     {
         return $this->belongsTo(ChatSession::class);

@@ -16,6 +16,14 @@ use RuntimeException;
  */
 class ClaudeService
 {
+    private ?ClaudeUsage $lastUsage = null;
+
+    /** Son generateStructuredJson() çağrısının token kullanımı (Faz 2.7). */
+    public function lastUsage(): ?ClaudeUsage
+    {
+        return $this->lastUsage;
+    }
+
     /**
      * @param  array<string, mixed>  $jsonSchema  JSON Schema (additionalProperties: false + required şart)
      * @return array<string, mixed> Şemaya uyan, parse edilmiş JSON
@@ -26,11 +34,14 @@ class ClaudeService
         array $jsonSchema,
         ?string $modelTier = null,
     ): array {
+        $this->lastUsage = null;
+        $model = $this->resolveModel($modelTier);
+
         $response = Http::timeout(config('claude.timeout'))->withHeaders([
             'x-api-key' => config('claude.api_key'),
             'anthropic-version' => config('claude.version'),
         ])->post(config('claude.base_url'), [
-            'model' => $this->resolveModel($modelTier),
+            'model' => $model,
             'max_tokens' => config('claude.max_tokens'),
             // Bu bir çok-adımlı akıl yürütme değil, yapılandırılmış tek-adım
             // bir üretim görevi — thinking kapalı, gecikme/maliyet öngörülebilir kalıyor.
@@ -50,6 +61,9 @@ class ClaudeService
         $response->throw();
 
         $body = $response->json();
+
+        // Reddedilen yanıtlar da faturalandığı için kullanım her durumda kaydedilir.
+        $this->lastUsage = ClaudeUsage::fromResponse($body['model'] ?? $model, $body['usage'] ?? []);
 
         if (($body['stop_reason'] ?? null) === 'refusal') {
             throw new RuntimeException(

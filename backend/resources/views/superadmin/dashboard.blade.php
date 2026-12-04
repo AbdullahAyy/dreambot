@@ -28,6 +28,30 @@
             </div>
         </section>
 
+        {{-- Faz 2.7: teklif üretiminin Claude maliyeti (tarih filtresinden bağımsız: bugün / bu ay). --}}
+        <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6" data-testid="ai-cost-card">
+            <div class="flex items-baseline justify-between gap-4">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Claude Maliyeti (teklif üretimi)</h2>
+                <p class="text-xs text-[var(--muted)]">USD, liste fiyatlarıyla tahmini</p>
+            </div>
+            <dl class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                    <dt class="text-xs font-medium text-[var(--muted)]">Bugün</dt>
+                    <dd class="mt-1 text-2xl font-bold text-[var(--text)]">${{ number_format($aiCost['today_usd'], 2) }}</dd>
+                    <dd class="text-xs text-[var(--muted)]">{{ $aiCost['today_offers'] }} teklif</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-[var(--muted)]">Bu ay</dt>
+                    <dd class="mt-1 text-2xl font-bold text-[var(--text)]">${{ number_format($aiCost['month_usd'], 2) }}</dd>
+                    <dd class="text-xs text-[var(--muted)]">{{ $aiCost['month_offers'] }} teklif · {{ number_format($aiCost['month_input_tokens']) }} girdi / {{ number_format($aiCost['month_output_tokens']) }} çıktı token</dd>
+                </div>
+                <div>
+                    <dt class="text-xs font-medium text-[var(--muted)]">Teklif başına (bu ay)</dt>
+                    <dd class="mt-1 text-2xl font-bold text-[var(--text)]">{{ $aiCost['month_avg_usd'] !== null ? '$'.number_format($aiCost['month_avg_usd'], 4) : '—' }}</dd>
+                </div>
+            </dl>
+        </section>
+
         <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Günlük Yeni Oturum Trendi</h2>
             <div class="mt-4 h-64">

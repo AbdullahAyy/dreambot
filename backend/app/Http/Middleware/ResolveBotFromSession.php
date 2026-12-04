@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\ChatSession;
 use App\Services\BotOriginGuard;
+use App\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,6 +44,7 @@ class ResolveBotFromSession
         BotOriginGuard::assertOriginAllowed($session->bot, $request);
 
         $request->attributes->set('bot', $session->bot);
+        TenantContext::set($session->bot->client_id, $session->bot->id);
         $request->attributes->set('chatSession', $session);
 
         return $next($request);
