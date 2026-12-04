@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bot;
+use App\Support\FileStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -60,7 +60,7 @@ class BotController extends Controller
         } elseif ($request->hasFile('mascot_image')) {
             abort_unless($bot->client->hasFeature('custom_mascot_upload'), 403, 'Özel maskot yükleme mevcut planınızda yer almıyor.');
             $this->forgetUploadedMascot($bot);
-            $validated['mascot_image'] = $request->file('mascot_image')->store('mascots', 'public');
+            $validated['mascot_image'] = $request->file('mascot_image')->store('mascots', FileStorage::mediaDiskName());
         } elseif ($request->filled('mascot_choice')) {
             $this->forgetUploadedMascot($bot);
             $validated['mascot_image'] = 'preset:'.$request->string('mascot_choice');
@@ -144,7 +144,7 @@ class BotController extends Controller
     private function forgetUploadedMascot(Bot $bot): void
     {
         if ($bot->mascot_image && ! str_starts_with($bot->mascot_image, 'preset:')) {
-            Storage::disk('public')->delete($bot->mascot_image);
+            FileStorage::media()->delete($bot->mascot_image);
         }
     }
 }

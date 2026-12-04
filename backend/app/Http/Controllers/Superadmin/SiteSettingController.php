@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class SiteSettingController extends Controller
@@ -39,7 +39,7 @@ class SiteSettingController extends Controller
                 $validated[$field] = null;
             } elseif ($request->hasFile($field)) {
                 $this->forgetUploadedAsset($settings, $field);
-                $validated[$field] = $request->file($field)->store('site', 'public');
+                $validated[$field] = $request->file($field)->store('site', FileStorage::mediaDiskName());
             }
         }
 
@@ -52,7 +52,7 @@ class SiteSettingController extends Controller
     private function forgetUploadedAsset(SiteSetting $settings, string $field): void
     {
         if ($settings->{$field}) {
-            Storage::disk('public')->delete($settings->{$field});
+            FileStorage::media()->delete($settings->{$field});
         }
     }
 }

@@ -123,6 +123,36 @@ stdout_logfile=/var/www/dreambot/backend/storage/logs/horizon.log
 
 Cron: `* * * * * www-data php /var/www/dreambot/backend/artisan schedule:run >> /dev/null 2>&1`
 
+## 6b. Dosya depolama: Cloudflare R2 (Faz 2.4)
+
+İki bucket gerekir:
+- **Özel bucket** (`AWS_BUCKET`): ziyaretçilerin chat'te yüklediği dosyalar. Public erişim
+  KAPALI. Panel indirmesi yetki kontrolünden sonra `UPLOADS_DOWNLOAD_TTL` dakika geçerli
+  presigned URL'ye yönlendirir.
+- **Public bucket** (`AWS_PUBLIC_BUCKET`): avatar, bot maskotu, favicon/logo. Bucket'a
+  custom domain (veya r2.dev) bağlanır ve `AWS_PUBLIC_URL` o adres olur. Maskot widget'ta
+  müşteri sitelerinde gösterildiği için bu dosyalar imzasız ve önbelleklenebilir.
+
+R2 API token'ı yalnızca bu iki bucket'a "Object Read & Write" yetkisiyle oluşturulur.
+`.env` anahtarları için `backend/.env.example` → "Faz 2.4" bölümüne bakın.
+
+Mevcut yerel dosyaları taşıma (kaynak silinmez, tekrar çalıştırmak güvenlidir; hedefte aynı
+boyutta duran dosya atlanır):
+
+```bash
+# 1) AWS_* anahtarlarını .env'e ekle ama UPLOADS_DISK/MEDIA_DISK'i HENÜZ değiştirme.
+php artisan config:clear
+php artisan files:migrate-to-cloud --uploads-to=s3 --media-to=s3-public --dry-run
+php artisan files:migrate-to-cloud --uploads-to=s3 --media-to=s3-public
+# 2) .env: UPLOADS_DISK=s3, MEDIA_DISK=s3-public
+php artisan config:clear
+# 3) Arada yüklenmiş olabilecek dosyalar için bir kez daha:
+php artisan files:migrate-to-cloud
+```
+
+Panelde bir dosya indirip bir avatarı kontrol ettikten sonra yerel kopyalar
+(`storage/app/private/chat-uploads`, `storage/app/public/{avatars,mascots,site}`) elle kaldırılabilir.
+
 ## 7. Kod güncellemesi (redeploy)
 
 ```bash

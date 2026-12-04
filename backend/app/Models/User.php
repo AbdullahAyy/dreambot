@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FileStorage;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -113,7 +114,7 @@ class User extends Authenticatable
                     : null;
             }
 
-            return Storage::disk('public')->url($this->avatar);
+            return FileStorage::media()->url($this->avatar);
         });
     }
 }

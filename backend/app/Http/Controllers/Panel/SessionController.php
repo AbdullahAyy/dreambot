@@ -6,10 +6,11 @@ use App\Exports\SessionsExport;
 use App\Http\Controllers\Controller;
 use App\Models\ChatSession;
 use App\Models\ChatSessionAnswer;
+use App\Support\FileStorage;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -118,7 +119,7 @@ class SessionController extends Controller
      * halde URL'deki `{answer}` ID'si değiştirilerek başka bir oturumun
      * (dolayısıyla başka bir client'ın) dosyasına erişilebilir.
      */
-    public function downloadAnswer(ChatSession $session, ChatSessionAnswer $answer): StreamedResponse
+    public function downloadAnswer(ChatSession $session, ChatSessionAnswer $answer): RedirectResponse
     {
         $this->authorize('view', $session);
 
@@ -127,8 +128,12 @@ class SessionController extends Controller
 
         $meta = json_decode($answer->answer_value, true);
         abort_if(! is_array($meta) || empty($meta['path']), 404);
-        abort_unless(Storage::disk('local')->exists($meta['path']), 404);
+        abort_unless(FileStorage::uploads()->exists($meta['path']), 404);
 
-        return Storage::disk('local')->download($meta['path'], $meta['original_name'] ?? 'dosya');
+        // Dosya uygulama üzerinden akmıyor: yetki kontrolünden sonra kısa
+        // süreli imzalı URL'ye yönlendiriyoruz (R2'de doğrudan bucket'tan iner).
+        return redirect()->away(
+            FileStorage::temporaryDownloadUrl($meta['path'], $meta['original_name'] ?? 'dosya'),
+        );
     }
 }

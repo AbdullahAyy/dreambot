@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToClient;
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -165,7 +166,7 @@ class Bot extends Model
                         : null;
                 }
 
-                return Storage::disk('public')->url($this->mascot_image);
+                return FileStorage::media()->url($this->mascot_image);
             },
         );
     }
