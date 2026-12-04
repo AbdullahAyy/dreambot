@@ -93,6 +93,30 @@ Backend (`panel.example.com`): `root /var/www/dreambot/backend/public;`, standar
 Widget (`cdn.example.com`): `root /var/www/dreambot/widget/dist/v1;`,
 `add_header Cache-Control "no-cache";` (bugfix'ler müşteri sitelerine gecikmeden yansısın).
 
+Güvenlik header'ları (Faz 2.9):
+- **Backend**: uygulama kendisi gönderir (`App\Http\Middleware\SecurityHeaders`, `config/security.php`):
+  `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`,
+  HTTPS'te HSTS. Tam CSP şimdilik **Report-Only**; `CSP_REPORT_URI` (ör. Sentry'nin security endpoint'i) ile
+  ihlaller toplanıp temizlendikten sonra `CSP_ENFORCE_FULL=true`. Nginx'te bu header'ları tekrar EKLEMEYİN
+  (çift header).
+- **Widget CDN** müşteri sitelerinde iframe içinde açılır, bu yüzden `X-Frame-Options` GÖNDERİLMEMELİ.
+  Önerilen Nginx header'ları:
+  ```nginx
+  add_header X-Content-Type-Options "nosniff" always;
+  add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+  # Her sitede gömülebilir; script/stil index.html içinde inline (vite-plugin-singlefile).
+  add_header Content-Security-Policy "frame-ancestors *; default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.bunny.net; font-src 'self' data: https://fonts.bunny.net; img-src 'self' data: https:; connect-src 'self' https://panel.example.com https://*.ingest.sentry.io; object-src 'none'; base-uri 'self'" always;
+  add_header Strict-Transport-Security "max-age=31536000" always;
+  ```
+  `embed.js` müşteri sayfasında çalıştığı için onun CSP'si müşterinin sorumluluğunda; panelin "Kurulum
+  Kodu" ekranında gerekirse `script-src`/`frame-src`/`connect-src`'ye CDN ve panel adresinin eklenmesi
+  gerektiği belirtilmeli.
+- **CORS** (`config/cors.php`): yalnızca `api/*`; izinli origin'ler `WIDGET_URL`, kayıtlı (yasaklı olmayan)
+  bot domain'leri (`www.` dahil, production'da yalnızca https) ve `CORS_EXTRA_ORIGINS`.
+- **Rate limit'ler** (`AppServiceProvider::configureRateLimiting`, değerler `config/security.php`): her uç
+  kendi isimli sayacını kullanır. Widget: IP+bot başına 120/dk, IP başına toplam 600/dk
+  (`RATE_LIMIT_WIDGET_*`). Rate limit sayaçları cache'te tutulur; Redis'e geçince tüm sunucular ortak sayar.
+
 SSL: `sudo certbot --nginx -d panel.example.com -d cdn.example.com`.
 
 ## 6. Queue worker: Horizon (Supervisor ile) ve scheduler

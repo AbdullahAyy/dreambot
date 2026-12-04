@@ -366,7 +366,9 @@ class WidgetApiTest extends TestCase
     {
         $bot = $this->makeBotWithFlow();
 
-        for ($i = 0; $i < 60; $i++) {
+        config(['security.rate_limits.widget_per_ip_and_bot' => 10]);
+
+        for ($i = 0; $i < 10; $i++) {
             $this->getJson("/api/v1/bots/{$bot->public_key}")->assertOk();
         }
 

@@ -10,12 +10,11 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * Public widget API (Faz 4) — bkz. docs/archive/roadmap.md Faz 3/4 API sözleşmesi notu.
- * `throttle:60,1` ile spam/aşırı istek sınırlanıyor (Görev 4.2); CORS için
- * ayrıca bir yapılandırma gerekmiyor, Laravel'in `api/*` için varsayılan
- * `allowed_origins => ['*']` config'i (config/cors.php yayımlanmadığı için
- * framework varsayılanı) zaten her origin'den erişime izin veriyor.
+ * `throttle:widget` (IP + bot başına; bkz. AppServiceProvider) ile spam/aşırı
+ * istek sınırlanıyor. CORS: config/cors.php + HandleWidgetCors — yalnızca
+ * widget CDN'i ve kayıtlı bot domain'leri (Faz 2.9).
  */
-Route::prefix('v1')->middleware('throttle:60,1')->group(function () {
+Route::prefix('v1')->middleware('throttle:widget')->group(function () {
     Route::get('bots/{public_key}', [BotController::class, 'show'])
         ->middleware(ResolveBotFromPublicKey::class);
 

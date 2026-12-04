@@ -46,7 +46,7 @@ Route::match(['get', 'post'], 'payment/iyzico/callback', [PaymentCallbackControl
 
 // Faz 2.4: özel dosyaların süreli, imzalı indirme bağlantısı (yerel disk).
 Route::get('files/download', SignedUploadDownloadController::class)
-    ->middleware(['signed', 'throttle:60,1'])
+    ->middleware(['signed', 'throttle:downloads'])
     ->name('uploads.download');
 
 Route::middleware('auth')->group(function () {

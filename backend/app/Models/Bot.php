@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToClient;
+use App\Support\BotDomains;
 use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -26,6 +27,17 @@ use Illuminate\Support\Facades\Storage;
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;
+
+    protected static function booted(): void
+    {
+        // Faz 2.9: CORS izin listesi bot domain'lerinden üretiliyor.
+        static::saved(function (Bot $bot) {
+            if ($bot->wasChanged(['domain', 'banned_at']) || $bot->wasRecentlyCreated) {
+                BotDomains::forget();
+            }
+        });
+        static::deleted(fn () => BotDomains::forget());
+    }
 
     /**
      * Panelde seçilebilecek hazır maskotlar (public/images/mascots/ altında).
