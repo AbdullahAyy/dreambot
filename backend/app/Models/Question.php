@@ -27,6 +27,7 @@ class Question extends Model
         ];
     }
 
+    /** @return BelongsTo<QuestionFlow, $this> */
     public function flow(): BelongsTo
     {
         return $this->belongsTo(QuestionFlow::class, 'flow_id');

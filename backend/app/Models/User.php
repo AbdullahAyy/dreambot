@@ -70,6 +70,7 @@ class User extends Authenticatable
         return $this->two_factor_confirmed_at !== null;
     }
 
+    /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);

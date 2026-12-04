@@ -21,6 +21,7 @@ class ChatSessionEvent extends Model
         ];
     }
 
+    /** @return BelongsTo<ChatSession, $this> */
     public function chatSession(): BelongsTo
     {
         return $this->belongsTo(ChatSession::class);

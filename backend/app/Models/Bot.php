@@ -88,21 +88,25 @@ class Bot extends Model
         ];
     }
 
+    /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
     }
 
+    /** @return HasMany<QuestionFlow, $this> */
     public function questionFlows(): HasMany
     {
         return $this->hasMany(QuestionFlow::class);
     }
 
+    /** @return HasMany<ChatSession, $this> */
     public function chatSessions(): HasMany
     {
         return $this->hasMany(ChatSession::class);
     }
 
+    /** @return HasMany<SiteVisit, $this> */
     public function siteVisits(): HasMany
     {
         return $this->hasMany(SiteVisit::class);
