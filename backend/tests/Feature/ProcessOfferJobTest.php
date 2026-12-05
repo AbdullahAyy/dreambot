@@ -181,4 +181,70 @@ class ProcessOfferJobTest extends TestCase
             'error_message' => 'Claude API zaman aşımına uğradı.',
         ]);
     }
+
+    /** Faz 2.7: her teklif için Claude token kullanımı ve maliyeti kaydedilir. */
+    public function test_process_offer_job_records_token_usage_and_cost(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'model' => 'claude-sonnet-5-5',
+                'stop_reason' => 'end_turn',
+                'usage' => [
+                    'input_tokens' => 1000,
+                    'output_tokens' => 500,
+                    'cache_creation_input_tokens' => 0,
+                    'cache_read_input_tokens' => 2000,
+                ],
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'subject' => 'Teklif',
+                        'body_html' => '<p>Teklif</p>',
+                        'price_range' => '1.000₺',
+                        'recommended_package' => 'Paket A',
+                    ]),
+                ]],
+            ]),
+        ]);
+        Mail::fake();
+        $session = $this->makeSessionWithAnswers();
+
+        (new ProcessOfferJob($session->id))->handle(app(ClaudeService::class), app(OfferPromptBuilder::class), app(OfferHtmlSanitizer::class));
+
+        $offer = $session->offer()->first();
+        $this->assertSame('claude-sonnet-5-5', $offer->ai_model);
+        $this->assertSame(1000, $offer->ai_input_tokens);
+        $this->assertSame(500, $offer->ai_output_tokens);
+        $this->assertSame(2000, $offer->ai_cache_read_tokens);
+        // 1000 x $2/M + 500 x $10/M + 2000 x $0.10/M = 0.002 + 0.005 + 0.0002
+        $this->assertSame('0.007200', $offer->ai_cost_usd);
+    }
+
+    public function test_unknown_model_keeps_tokens_but_leaves_cost_empty(): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response([
+                'model' => 'claude-bilinmeyen-model',
+                'stop_reason' => 'end_turn',
+                'usage' => ['input_tokens' => 10, 'output_tokens' => 5],
+                'content' => [[
+                    'type' => 'text',
+                    'text' => json_encode([
+                        'subject' => 'Teklif',
+                        'body_html' => '<p>Teklif</p>',
+                        'price_range' => '1.000₺',
+                        'recommended_package' => 'Paket A',
+                    ]),
+                ]],
+            ]),
+        ]);
+        Mail::fake();
+        $session = $this->makeSessionWithAnswers();
+
+        (new ProcessOfferJob($session->id))->handle(app(ClaudeService::class), app(OfferPromptBuilder::class), app(OfferHtmlSanitizer::class));
+
+        $offer = $session->offer()->first();
+        $this->assertSame(10, $offer->ai_input_tokens);
+        $this->assertNull($offer->ai_cost_usd);
+    }
 }

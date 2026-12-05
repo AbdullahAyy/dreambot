@@ -83,7 +83,7 @@ Aşağıdaki kararlar sonraki fazların kapsamını belirler. Varsayılan tercih
 
 ### 1.3 Yerel geliştirme ortamı
 - [ ] Sail (Docker) ile tek komutta ayağa kalkan yerel ortam doğrulanacak ve README'ye yazılacak (MySQL, Redis, Mailpit dahil).
-  > Not: **Engel:** Geliştirme makinesinde Docker kurulu değil, Sail çalıştırılamadı ve doğrulanmadı. `compose.yaml`'a Redis servisi eklendi, README'deki portlar `.env.example` ile hizalandı. Docker'sız alternatif (PHP 8.3 + MySQL/MariaDB) README'ye yazıldı ve bu yolla doğrulandı: migrate, seed ve 171 test geçiyor. Migration'lar MySQL'e özgü SQL içerdiği için SQLite desteklenmiyor.
+  > Not: **Engel (2026-12-04 itibarıyla sürüyor):** Docker Desktop'ın kurulduğu bildirildi ama makinede `docker` komutu, Docker Desktop kurulumu ya da WSL dağıtımı bulunamadı; Sail yine çalıştırılamadı ve doğrulanmadı. `compose.yaml`'a Redis servisi eklendi, README'deki portlar `.env.example` ile hizalandı. Docker'sız alternatif (PHP 8.3 + MySQL/MariaDB) README'ye yazıldı ve bu yolla doğrulandı: migrate, seed ve 171 test geçiyor. Migration'lar MySQL'e özgü SQL içerdiği için SQLite desteklenmiyor.
   > Test suite main'de 150 testin 46'sında kırıktı (zorunlu onboarding sonrası güncellenmemiş testler, e-posta sorusu zorunluluğu, Vite manifest bağımlılığı). Onarıldı. Ayrıca main'de 9 dosyada Pint ihlali vardı, düzeltildi.
 - [x] `DemoSeeder` ile anlamlı demo verisi: 1 superadmin, 2 müşteri, botlar, akışlar, örnek oturumlar ve teklifler.
   > Not: Müşteriler onboarding'i tamamlamış ve aktif abonelikli. Planlar, paketler, 30 güne yayılmış ziyaretler, tamamlanan/yarım/açık oturumlar ve sent/queued/failed teklifler var. Tüm şifreler `password`. Production'da çalışmayı reddeder. `DemoSeederTest` panelin bu veriyle açıldığını doğruluyor.
@@ -123,40 +123,55 @@ Cloudflare (DNS, SSL, WAF, CDN)
 - [ ] Mevcut VDS'teki veriler (varsa) yeni ortama taşınacak; eski sunucu kapatılacak.
 
 ### 2.3 Kuyruk, cache, session
-- [ ] `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` → Redis.
-- [ ] Laravel Horizon kurulacak; kuyruklar ayrılacak: `ai` (Claude çağrıları), `mail`, `default`. AI kuyruğuna ayrı worker ve timeout.
-- [ ] Horizon paneli sadece superadmin'e açık olacak.
-- [ ] `SiteSetting::current()` ve `FunnelReportService` cache sorunları (model serialize) Redis'te tekrar doğrulanacak.
+- [x] `QUEUE_CONNECTION`, `CACHE_STORE`, `SESSION_DRIVER` → Redis.
+  > Not: `.env.example` varsayılanı Redis; env ile `database`'e geri alınabilir. Redis/Horizon/cache önekleri ve session cookie adı ürün adından ayrıldı (ad değişince oturumlar düşmesin).
+- [x] Laravel Horizon kurulacak; kuyruklar ayrılacak: `ai` (Claude çağrıları), `mail`, `default`. AI kuyruğuna ayrı worker ve timeout.
+  > Not: Zaman aşımları sıralı: Claude HTTP 120 sn < job 170 sn < worker 180 sn < `retry_after` 240 sn.
+- [x] Horizon paneli sadece superadmin'e açık olacak.
+  > Not: Yerel ortam dahil; `auth` + `superadmin.2fa` arkasında.
+- [x] `SiteSetting::current()` ve `FunnelReportService` cache sorunları (model serialize) Redis'te tekrar doğrulanacak.
+  > Not: Gerçek Redis'e karşı test yazıldı (`RedisCacheTest`). Docker olmadığı için yerelde atlanıyor; CI'da Redis servisiyle zorunlu çalışıyor (`REQUIRE_SERVICES=1`).
 
 ### 2.4 Dosya depolama
-- [ ] Ziyaretçi dosya yüklemeleri, avatarlar, maskotlar, logo/favicon → R2 (private bucket + imzalı URL ile indirme).
+- [x] Ziyaretçi dosya yüklemeleri, avatarlar, maskotlar, logo/favicon → R2 (private bucket + imzalı URL ile indirme).
+  > Not: Kod hazır, R2 hesabı bekleniyor. `UPLOADS_DISK` (özel, süreli imzalı URL) ve `MEDIA_DISK` (public bucket; maskot müşteri sitelerinde gösterildiği için imzasız). Sail'e isteğe bağlı MinIO eklendi; açık kaynak MinIO arşivlendiği için yalnızca yerel kullanım içindir.
 - [ ] Mevcut `storage/app` dosyaları taşınacak.
+  > Not: `php artisan files:migrate-to-cloud` komutu yazıldı ve test edildi ama **çalıştırılmadı**. Adımlar `docs/deployment.md` → 6b'de.
 
 ### 2.5 Yedekleme
-- [ ] `spatie/laravel-backup` ile günlük DB + dosya yedeği → R2 (sunucu dışı), 30 gün saklama.
-- [ ] Yedek başarısız olursa e-posta/Slack bildirimi.
-- [ ] **Aylık geri yükleme testi** (staging'e restore) için bir prosedür `docs/deployment.md`'ye yazılacak.
+- [x] `spatie/laravel-backup` ile günlük DB + dosya yedeği → R2 (sunucu dışı), 30 gün saklama.
+  > Not: Kod hazır. Hedef `BACKUP_DISKS` ile (`s3-backups` → ayrı R2 bucket'ı); arşivler şifreli. Sunucuda zamanlama `BACKUP_SCHEDULE_ENABLED=true` ile açılacak. `.env` (APP_KEY) yedeklenmiyor, ayrıca saklanmalı.
+- [x] Yedek başarısız olursa e-posta/Slack bildirimi.
+  > Not: E-posta, `BACKUP_NOTIFY_EMAIL` ile. Slack bağlanmadı.
+- [x] **Aylık geri yükleme testi** (staging'e restore) için bir prosedür `docs/deployment.md`'ye yazılacak.
+  > Not: `docs/deployment.md` → 6c. İlk gerçek geri yükleme testi staging kurulunca yapılacak.
 
 ### 2.6 CI/CD
-- [ ] Mevcut CI (Pint + test + widget build) korunacak; eklenecekler: PHPStan/Larastan (level 5+), `composer audit`, `npm audit`.
+- [x] Mevcut CI (Pint + test + widget build) korunacak; eklenecekler: PHPStan/Larastan (level 5+), `composer audit`, `npm audit`.
+  > Not: Larastan seviye 5, 43 kayıtlık baseline ile (ilişki generic'leri eklenerek 128'den indirildi). Eklerken `composer audit` 74 uyarı (laravel/framework için 1 kritik dahil) ve `npm audit` yüksek/kritik açıklar gösterdi; bağımlılıklar güncellendi, şu an ikisi de 0. Deploy workflow'u 2.2 kararlarını bekliyor. CI backend testleri MySQL 8.4 + Redis servisiyle, phpredis istemcisiyle ve `--fail-on-skipped` ile koşuyor; phpredis, Redis bağlantısı ve `mysqldump` ayrı bir adımda önceden kontrol ediliyor.
 - [ ] `main` → staging'e otomatik deploy; tag/release → production'a deploy (zero-downtime, Forge/Envoyer veya GitHub Actions).
 - [ ] Deploy sırasında `migrate --force`, `config:cache`, `route:cache`, `view:cache`, `horizon:terminate`, widget build ve CDN cache purge.
 
 ### 2.7 İzleme ve loglama
-- [ ] Sentry (backend + widget) entegrasyonu; kiracı (client_id) ve bot_id context'i eklenecek.
+- [x] Sentry (backend + widget) entegrasyonu; kiracı (client_id) ve bot_id context'i eklenecek.
+  > Not: DSN boşsa kapalı; hesap bekleniyor. client_id ve bot_id Laravel Context ile log'lara ve kuyruktaki job'lara da taşınıyor. Widget'ta `VITE_SENTRY_DSN` yoksa Sentry pakete hiç girmiyor; widget yalnızca `bot_public_key` etiketliyor (iç ID'ler public API'de yok).
 - [ ] Uptime izleme: panel, API sağlık endpoint'i (`/up`), widget CDN.
 - [ ] Superadmin'deki "Hata Logları" ekranı Sentry'ye yönlendiren bir linke dönüştürülecek veya kaldırılacak.
-- [ ] Claude API maliyet takibi: her teklif için kullanılan token sayısı `offers` tablosuna kaydedilecek, superadmin dashboard'da günlük/aylık maliyet gösterilecek.
+- [x] Claude API maliyet takibi: her teklif için kullanılan token sayısı `offers` tablosuna kaydedilecek, superadmin dashboard'da günlük/aylık maliyet gösterilecek.
+  > Not: Maliyet üretim anındaki liste fiyatıyla USD olarak saklanıyor (`config/claude.php` → `pricing`). AI soru önerisi ve şablon üretimi çağrıları teklife bağlı olmadığı için bu karta dahil değil.
 
 ### 2.8 E-posta
-- [ ] Gmail SMTP bırakılacak → transactional sağlayıcı (Resend/Postmark/SES).
+- [x] Gmail SMTP bırakılacak → transactional sağlayıcı (Resend/Postmark/SES).
+  > Not: Kod tarafı hazır: `MAIL_MAILER=resend`, yerelde Mailpit. Resend seçiliyken panelden girilen SMTP ayarı artık varsayılan mailer'ı ezmiyor (önceden koşulsuz `smtp`'ye geçiyordu). Canlıya alma Resend hesabı ve domain doğrulamasını bekliyor.
 - [ ] Ürün domaininde SPF, DKIM, DMARC kayıtları.
 - [ ] Bounce/complaint webhook'ları ile teklif e-postası teslim durumu `offers.email_status`'a yansıtılacak.
 
 ### 2.9 Güvenlik sertleştirme
-- [ ] `config/cors.php` yayımlanacak (şu an yok, framework varsayılanı `*` geçerli). API CORS `*` yerine: widget CDN origin'i + izin verilen bot domainleri.
-- [ ] Rate limit'ler gözden geçirilecek (login, register, şifre sıfırlama, widget API).
-- [ ] Security header'ları (CSP, HSTS, X-Frame-Options; widget iframe'i için uygun istisnalar).
+- [x] `config/cors.php` yayımlanacak (şu an yok, framework varsayılanı `*` geçerli). API CORS `*` yerine: widget CDN origin'i + izin verilen bot domainleri.
+- [x] Rate limit'ler gözden geçirilecek (login, register, şifre sıfırlama, widget API).
+  > Not: **Bulgu:** İsimsiz `throttle:X,1` tüm uçlarda aynı IP sayacını paylaşıyordu; isimli limiter'lara geçildi. `confirm-password` rotasında hiç limit yoktu, eklendi. Widget limiti IP+bot başına 120/dk oldu.
+- [x] Security header'ları (CSP, HSTS, X-Frame-Options; widget iframe'i için uygun istisnalar).
+  > Not: Tam CSP şimdilik Report-Only. Panel `unpkg.com/lucide@latest` ve jsDelivr `chart.js`'i sürüm sabitlemeden ve SRI olmadan yüklüyor; tedarik zinciri riski taşıdığı için bunlar Vite paketine alınmalı (Faz 6/UI). Widget CDN'inin Nginx header'ları `docs/deployment.md` → 5'te.
 - [ ] Google OAuth consent screen "Production"a alınacak (gizlilik politikası URL'i gerekli → Faz 7).
 
 ---
@@ -196,11 +211,14 @@ Cloudflare (DNS, SSL, WAF, CDN)
 - [ ] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
 - [ ] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
 - [ ] Yenileme tahsilatlarında `iyzico_payment_id` için de unique index (B8'in devamı).
+- [ ] `PaymentCallbackController`: iyzico ödemeyi başarıyla aldıktan sonra kayıt transaction'ı beklenmedik bir hatayla (unique ihlali dışında) geri alınırsa `iyzico_payment_id` ve `conversation_id` ile `Log::critical` yazılsın. Şu an bu durumda para çekilmiş ama ödeme kaydı ve abonelik yok; elle eşleştirme için iz kalmalı.
+  > Not (2026-12-05): Faz 1.4 sonrası tespit edildi; webhook (B4) gelene kadar tek iz bu log olacak.
 
 ### 3.4 Faturalama
 - [ ] Bir e-Arşiv/e-Fatura entegratörü seçilecek (Paraşüt, Logo, Uyumsoft vb. — API'si olan); her başarılı ödemede otomatik fatura kesilip müşteriye e-postayla gönderilecek, panelde "Faturalarım" listesi (B9).
 
 ### 3.5 Test
+- [ ] Kurumsal müşteride iyzico `buyer.identityNumber` alanına VKN gönderilmesi (Faz 1.4 / B2 kararı) iyzico ile doğrulanacak: sandbox'ta ve canlı hesapla kabul edildiği teyit edilecek, edilmiyorsa iyzico'nun önerdiği değerle değiştirilecek.
 - [ ] `IyzicoClient` interface'e alınacak, testlerde fake implementasyon kullanılacak.
 - [ ] Senaryo testleri (her biri ayrı feature test):
   - İlk abonelik başarılı / 3DS reddi / kullanıcı pencereyi kapattı (webhook ile tamamlanma)

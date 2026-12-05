@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Mail\OfferMail;
 use App\Models\Bot;
 use App\Models\Offer;
+use App\Support\TenantContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,11 +29,15 @@ class SendOfferEmailJob implements ShouldQueue
     /** @var array<int, int> */
     public array $backoff = [10, 30, 60];
 
-    public function __construct(public readonly int $offerId) {}
+    public function __construct(public readonly int $offerId)
+    {
+        $this->onQueue('mail');
+    }
 
     public function handle(): void
     {
         $offer = Offer::with('chatSession.answers.question', 'chatSession.bot')->findOrFail($this->offerId);
+        TenantContext::set($offer->chatSession->bot->client_id, $offer->chatSession->bot_id);
 
         // Retry güvenliği: Mail::send() başarılı olduktan SONRA aşağıdaki
         // email_status güncellemesi bir sebeple (DB blip, timeout) başarısız

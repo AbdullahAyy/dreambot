@@ -25,26 +25,31 @@ class Client extends Model
         ];
     }
 
+    /** @return HasMany<Bot, $this> */
     public function bots(): HasMany
     {
         return $this->hasMany(Bot::class);
     }
 
+    /** @return HasManyThrough<ChatSession, Bot, $this> */
     public function sessions(): HasManyThrough
     {
         return $this->hasManyThrough(ChatSession::class, Bot::class);
     }
 
+    /** @return HasMany<User, $this> */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
+    /** @return HasMany<Package, $this> */
     public function packages(): HasMany
     {
         return $this->hasMany(Package::class);
     }
 
+    /** @return HasOne<Subscription, $this> */
     public function subscription(): HasOne
     {
         return $this->hasOne(Subscription::class);

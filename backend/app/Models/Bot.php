@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToClient;
+use App\Support\BotDomains;
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -25,6 +27,17 @@ use Illuminate\Support\Facades\Storage;
 class Bot extends Model
 {
     use BelongsToClient, HasFactory;
+
+    protected static function booted(): void
+    {
+        // Faz 2.9: CORS izin listesi bot domain'lerinden üretiliyor.
+        static::saved(function (Bot $bot) {
+            if ($bot->wasChanged(['domain', 'banned_at']) || $bot->wasRecentlyCreated) {
+                BotDomains::forget();
+            }
+        });
+        static::deleted(fn () => BotDomains::forget());
+    }
 
     /**
      * Panelde seçilebilecek hazır maskotlar (public/images/mascots/ altında).
@@ -87,21 +100,25 @@ class Bot extends Model
         ];
     }
 
+    /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
     }
 
+    /** @return HasMany<QuestionFlow, $this> */
     public function questionFlows(): HasMany
     {
         return $this->hasMany(QuestionFlow::class);
     }
 
+    /** @return HasMany<ChatSession, $this> */
     public function chatSessions(): HasMany
     {
         return $this->hasMany(ChatSession::class);
     }
 
+    /** @return HasMany<SiteVisit, $this> */
     public function siteVisits(): HasMany
     {
         return $this->hasMany(SiteVisit::class);
@@ -165,7 +182,7 @@ class Bot extends Model
                         : null;
                 }
 
-                return Storage::disk('public')->url($this->mascot_image);
+                return FileStorage::media()->url($this->mascot_image);
             },
         );
     }

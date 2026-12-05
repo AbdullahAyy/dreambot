@@ -12,13 +12,20 @@
         "ezyang/htmlpurifier": "^4.19",
         "iyzico/iyzipay-php": "^2.0",
         "laravel/framework": "^13.8",
+        "laravel/horizon": "^5.52",
         "laravel/socialite": "^5.28",
         "laravel/tinker": "^3.0",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "phpoffice/phpspreadsheet": "^5.8",
-        "pragmarx/google2fa": "^9.0"
+        "pragmarx/google2fa": "^9.0",
+        "predis/predis": "^3.8",
+        "resend/resend-php": "^1.19",
+        "sentry/sentry-laravel": "^4.31",
+        "spatie/laravel-backup": "^10.3"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.16",
         "laravel/breeze": "^2.4",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
@@ -74,6 +81,9 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G"
         ]
     },
     "extra": {

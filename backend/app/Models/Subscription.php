@@ -61,6 +61,7 @@ class Subscription extends Model
         ];
     }
 
+    /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
@@ -115,12 +116,15 @@ class Subscription extends Model
      * `plan()` adıyla tanımlanırsa `$subscription->plan` hiçbir zaman bu
      * ilişkiye ulaşamaz, hep eski string'i döner. Çakışmayı önlemek için
      * ilişki bilerek farklı adlandırıldı.
+     *
+     * @return BelongsTo<Plan, $this>
      */
     public function pricingPlan(): BelongsTo
     {
         return $this->belongsTo(Plan::class, 'plan_id');
     }
 
+    /** @return HasMany<SubscriptionPayment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class);

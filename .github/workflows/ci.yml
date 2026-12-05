@@ -23,6 +23,15 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     defaults:
       run:
@@ -35,6 +44,12 @@ jobs:
       DB_DATABASE: testing
       DB_USERNAME: root
       DB_PASSWORD: password
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      # Gerçek Redis'e phpredis eklentisiyle bağlan (prod ile aynı istemci).
+      REDIS_CLIENT: phpredis
+      # Redis/S3 gerektiren testler servis yoksa atlanmasın, kırılsın.
+      REQUIRE_SERVICES: '1'
 
     steps:
       - uses: actions/checkout@v4
@@ -42,7 +57,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql, bcmath, intl
+          extensions: mbstring, pdo_mysql, bcmath, intl, redis
           coverage: none
 
       - name: Composer bağımlılıklarını kur
@@ -60,14 +75,34 @@ jobs:
             sleep 2
           done
 
+      # RedisCacheTest ve BackupTest'in ihtiyaçları: phpredis eklentisi,
+      # erişilebilir Redis ve PATH'te mysqldump. Biri eksikse burada kırmızı.
+      - name: Servis ve araç kontrolü
+        run: |
+          php -r 'extension_loaded("redis") || exit(1);' && php --ri redis | head -3
+          php -r '$r = new Redis(); $r->connect("127.0.0.1", 6379); echo "Redis: ", var_export($r->ping(), true), PHP_EOL;'
+          mysqldump --version
+
       - name: Pint (kod stili)
         run: ./vendor/bin/pint --test
+
+      # Seviye 5 + baseline (phpstan-baseline.neon). Yeni kod baseline'a
+      # eklenmeden temiz olmalı.
+      - name: Larastan (statik analiz)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      # Bilinen güvenlik açığı olan bir PHP bağımlılığı varsa kırmızı.
+      # Terk edilmiş paketler yalnızca raporlanır.
+      - name: composer audit
+        run: composer audit --abandoned=report
 
       - name: Migrate
         run: php artisan migrate --force
 
+      # CI'da hiçbir test sessizce atlanmamalı (yerelde Redis/mysqldump yoksa
+      # atlananlar dahil).
       - name: Test suite
-        run: composer test
+        run: composer test -- --fail-on-skipped
 
   widget:
     runs-on: ubuntu-latest
@@ -84,6 +119,15 @@ jobs:
 
       - name: Bağımlılıkları kur
         run: npm ci
+
+      # Kök lock dosyası (widget workspace'i) ve backend'in Vite lock dosyası.
+      # high ve üzeri açıkta kırmızı; moderate/low raporlanır.
+      - name: npm audit (widget)
+        run: npm audit --audit-level=high
+
+      - name: npm audit (backend)
+        working-directory: backend
+        run: npm audit --audit-level=high
 
       - name: Lint
         run: npm run lint --workspace=widget

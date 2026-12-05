@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Support\Str;
-
 return [
 
     /*
@@ -127,10 +125,9 @@ return [
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
-    ),
+    // Ürün adından bağımsız (bkz. config/product.php, K1): ad değişince
+    // herkesin oturumu düşmesin.
+    'cookie' => env('SESSION_COOKIE', 'dreambot-session'),
 
     /*
     |--------------------------------------------------------------------------

@@ -20,11 +20,13 @@ class QuestionFlow extends Model
         ];
     }
 
+    /** @return BelongsTo<Bot, $this> */
     public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);
     }
 
+    /** @return HasMany<Question, $this> */
     public function questions(): HasMany
     {
         return $this->hasMany(Question::class, 'flow_id')->orderBy('order');

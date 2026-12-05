@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Platform genelinde tek satırlık marka/SEO ayarları (site adı, favicon,
@@ -44,17 +44,17 @@ class SiteSetting extends Model
 
     protected function faviconUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->favicon ? Storage::disk('public')->url($this->favicon) : null);
+        return Attribute::get(fn () => $this->favicon ? FileStorage::media()->url($this->favicon) : null);
     }
 
     protected function logoUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->logo ? Storage::disk('public')->url($this->logo) : null);
+        return Attribute::get(fn () => $this->logo ? FileStorage::media()->url($this->logo) : null);
     }
 
     protected function ogImageUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->og_image ? Storage::disk('public')->url($this->og_image) : null);
+        return Attribute::get(fn () => $this->og_image ? FileStorage::media()->url($this->og_image) : null);
     }
 
     /**

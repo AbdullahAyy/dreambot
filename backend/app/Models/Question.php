@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
 
+/**
+ * Enum değerleri ham SQL ile genişletildiği için statik analiz migration'lardan
+ * okuyamıyor; gerçek değerler burada (bkz. QuestionController doğrulaması).
+ *
+ * @property 'single_choice'|'multi_choice'|'text'|'email'|'file' $type
+ */
 #[Fillable(['flow_id', 'order', 'question_text', 'type', 'options', 'next_logic'])]
 class Question extends Model
 {
@@ -21,6 +27,7 @@ class Question extends Model
         ];
     }
 
+    /** @return BelongsTo<QuestionFlow, $this> */
     public function flow(): BelongsTo
     {
         return $this->belongsTo(QuestionFlow::class, 'flow_id');

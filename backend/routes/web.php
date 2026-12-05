@@ -12,6 +12,7 @@ use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
+use App\Http\Controllers\SignedUploadDownloadController;
 use App\Http\Controllers\Superadmin\AccountController;
 use App\Http\Controllers\Superadmin\DashboardController as SuperadminDashboardController;
 use App\Http\Controllers\Superadmin\ErrorLogController;
@@ -42,6 +43,11 @@ Route::get('/dashboard', function () {
 // gelebilir, bkz. bootstrap/app.php CSRF istisnası.
 Route::match(['get', 'post'], 'payment/iyzico/callback', [PaymentCallbackController::class, 'iyzicoCheckout'])
     ->name('subscription.callback');
+
+// Faz 2.4: özel dosyaların süreli, imzalı indirme bağlantısı (yerel disk).
+Route::get('files/download', SignedUploadDownloadController::class)
+    ->middleware(['signed', 'throttle:downloads'])
+    ->name('uploads.download');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

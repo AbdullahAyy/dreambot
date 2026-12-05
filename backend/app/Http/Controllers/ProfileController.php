@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -59,7 +59,7 @@ class ProfileController extends Controller
             $user->avatar = null;
         } elseif ($request->hasFile('avatar_upload')) {
             $this->forgetUploadedAvatar($user);
-            $user->avatar = $request->file('avatar_upload')->store('avatars', 'public');
+            $user->avatar = $request->file('avatar_upload')->store('avatars', FileStorage::mediaDiskName());
         } elseif (! empty($validated['avatar_choice'])) {
             $this->forgetUploadedAvatar($user);
             $user->avatar = 'preset:'.$validated['avatar_choice'];
@@ -77,7 +77,7 @@ class ProfileController extends Controller
     private function forgetUploadedAvatar(User $user): void
     {
         if ($user->avatar && ! str_starts_with($user->avatar, 'preset:')) {
-            Storage::disk('public')->delete($user->avatar);
+            FileStorage::media()->delete($user->avatar);
         }
     }
 

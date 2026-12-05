@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\QuestionResource;
 use App\Models\ChatSession;
 use App\Models\Question;
+use App\Support\FileStorage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -93,10 +94,11 @@ class AnswerController extends Controller
      *   dosya sistemi path'ine karışmaz (path traversal / null byte
      *   enjeksiyonu riski yok), sadece görüntüleme amacıyla DB'ye
      *   metin olarak kaydedilir.
-     * - `local` diski (storage/app/private) kullanılır — `public` disk
-     *   gibi tahmin edilebilir bir URL'den asla dışarıya açılmaz; indirme
-     *   sadece panel üzerinden, oturum sahibi kimlik doğrulamasıyla
-     *   mümkündür (bkz. Panel\SessionController::downloadAnswer).
+     * - Özel `uploads` diski kullanılır (yerelde storage/app/private,
+     *   production'da R2 özel bucket) — tahmin edilebilir bir URL'den asla
+     *   dışarıya açılmaz; indirme sadece panel üzerinden, oturum sahibi
+     *   yetkilendirildikten sonra üretilen süreli imzalı URL ile mümkündür
+     *   (bkz. Panel\SessionController::downloadAnswer).
      *
      * @return array{0: array{path: string, original_name: string, size: int}, 1: string}
      */
@@ -107,7 +109,9 @@ class AnswerController extends Controller
         ]);
 
         $uploaded = $request->file('file');
-        $storedPath = $uploaded->store('chat-uploads/'.$session->bot_id, 'local');
+        $storedPath = $uploaded->store('chat-uploads/'.$session->bot_id, FileStorage::uploadsDiskName());
+
+        abort_if($storedPath === false, 500, 'Dosya kaydedilemedi.');
 
         $meta = [
             'path' => $storedPath,

@@ -21,6 +21,7 @@ class SiteVisit extends Model
         ];
     }
 
+    /** @return BelongsTo<Bot, $this> */
     public function bot(): BelongsTo
     {
         return $this->belongsTo(Bot::class);

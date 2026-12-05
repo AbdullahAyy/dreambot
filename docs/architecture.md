@@ -9,7 +9,7 @@ Müşteri sitesi
                                                          │
 Panel (Blade + Alpine + Tailwind)  ◄────────────────────┤
 Superadmin paneli                                        ├── MySQL
-                                                         ├── Queue: ProcessOfferJob → SendOfferEmailJob
+                                                         ├── Redis + Horizon: ProcessOfferJob (ai) → SendOfferEmailJob (mail)
                                                          ├── Claude API (teklif + soru önerisi)
                                                          ├── iyzico (abonelik ödemesi)
                                                          └── SMTP (teklif ve sistem e-postaları)

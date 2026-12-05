@@ -21,11 +21,13 @@ class ChatSessionAnswer extends Model
         ];
     }
 
+    /** @return BelongsTo<ChatSession, $this> */
     public function chatSession(): BelongsTo
     {
         return $this->belongsTo(ChatSession::class);
     }
 
+    /** @return BelongsTo<Question, $this> */
     public function question(): BelongsTo
     {
         return $this->belongsTo(Question::class);

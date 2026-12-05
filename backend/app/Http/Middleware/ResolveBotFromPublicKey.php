@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Bot;
 use App\Services\BotOriginGuard;
+use App\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +30,7 @@ class ResolveBotFromPublicKey
         BotOriginGuard::assertOriginAllowed($bot, $request);
 
         $request->attributes->set('bot', $bot);
+        TenantContext::set($bot->client_id, $bot->id);
 
         return $next($request);
     }
