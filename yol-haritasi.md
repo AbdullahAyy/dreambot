@@ -198,6 +198,7 @@ Cloudflare (DNS, SSL, WAF, CDN)
 
 ### 3.2 Yeni abonelik modeli
 - [ ] K3 kararı doğrultusunda **iyzico Abonelik API**'sine geçiş değerlendirilecek: ürün/fiyat planı iyzico'da tanımlanır, yenileme, retry ve kart güncelleme iyzico tarafından yönetilir. Uygun değilse mevcut yapı aşağıdaki maddelerle düzeltilecek.
+  > Not (2026-12-05): Karşılaştırma `docs/decisions/odeme-altyapisi.md`'de. Öneri: mevcut yapının düzeltilmesi (Abonelik API'sinde 3DS yok, Kart Saklama ile birlikte kullanılamıyor, kayıtlı kartlar taşınamıyor; kartsız deneme, oransal ücret ve dunning yine bizde kalıyor). Ürün sahibinin onayı ve iyzico'ya sorulacak sorular bekleniyor.
 - [ ] Abonelik durum makinesi netleştirilecek ve dokümante edilecek:
   `trialing → active → past_due → (grace) → canceled/expired`, ayrıca `active → cancel_scheduled → canceled`.
 - [ ] Tüm durum geçişleri tek bir servis sınıfında toplanacak (controller'lar ve komutlar doğrudan `status` yazmayacak).
