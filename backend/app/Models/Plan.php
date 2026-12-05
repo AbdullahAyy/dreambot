@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Billing\PriceChangeNotifier;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,21 @@ class Plan extends Model
             'feature_flags' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Fiyat değişince mevcut aboneler kilitli fiyatla devam eder ve
+     * bilgilendirilir (B6, bkz. PriceChangeNotifier).
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (self $plan): void {
+            foreach (['monthly' => 'monthly_price', 'yearly' => 'yearly_price'] as $period => $column) {
+                if ($plan->wasChanged($column)) {
+                    app(PriceChangeNotifier::class)->planPriceChanged($plan, $period, (float) $plan->{$column});
+                }
+            }
+        });
     }
 
     /** @return HasMany<Subscription, $this> */

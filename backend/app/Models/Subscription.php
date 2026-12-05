@@ -9,11 +9,30 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use LogicException;
 
+/**
+ * @property string|null $status
+ * @property string|null $billing_period
+ * @property Carbon|null $current_period_starts_at
+ * @property Carbon|null $current_period_ends_at
+ * @property Carbon|null $trial_ends_at
+ * @property Carbon|null $trial_reminder_3d_sent_at
+ * @property Carbon|null $trial_reminder_1d_sent_at
+ * @property Carbon|null $cancel_requested_at
+ * @property string|null $cancellation_reason
+ * @property Carbon|null $canceled_at
+ * @property Carbon|null $next_price_applies_from
+ * @property Carbon|null $payment_failed_at
+ * @property Carbon|null $next_retry_at
+ * @property int $dunning_attempts
+ * @property string|null $pending_billing_period
+ */
 #[Fillable([
-    'client_id', 'plan', 'plan_id', 'billing_period', 'status', 'price',
+    'client_id', 'plan', 'plan_id', 'billing_period', 'price',
     'current_period_starts_at', 'current_period_ends_at',
-    'cancel_at_period_end', 'payment_provider', 'payment_provider_customer_id',
+    'payment_provider', 'payment_provider_customer_id',
     'card_brand', 'card_last4', 'card_exp_month', 'card_exp_year',
     'card_token', 'card_user_key',
 ])]
@@ -37,27 +56,61 @@ class Subscription extends Model
         'yearly' => 'Yıllık',
     ];
 
+    // Durumlar ve geçişler: App\Services\Billing\SubscriptionLifecycle,
+    // docs/architecture.md → "Abonelik durum makinesi".
+    public const TRIALING = 'trialing';
+
+    public const ACTIVE = 'active';
+
+    public const PAST_DUE = 'past_due';
+
+    public const CANCEL_SCHEDULED = 'cancel_scheduled';
+
+    public const CANCELED = 'canceled';
+
+    public const EXPIRED = 'expired';
+
+    /** Hizmetin (panel + botlar) sürdüğü durumlar; süre koşulu için bkz. isActive(). */
+    public const SERVICE_STATUSES = [self::TRIALING, self::ACTIVE, self::CANCEL_SCHEDULED];
+
     public const STATUS_LABELS = [
-        'trialing' => 'Deneme Süresi',
-        'active' => 'Aktif',
-        'past_due' => 'Ödeme Gecikti',
-        'canceled' => 'İptal Edildi',
+        self::TRIALING => 'Deneme Süresi',
+        self::ACTIVE => 'Aktif',
+        self::PAST_DUE => 'Ödeme Gecikti',
+        self::CANCEL_SCHEDULED => 'İptal Planlandı',
+        self::CANCELED => 'İptal Edildi',
+        self::EXPIRED => 'Deneme Sona Erdi',
     ];
 
     public const STATUS_CLASSES = [
-        'trialing' => 'bg-amber-500/10 text-amber-400',
-        'active' => 'bg-emerald-500/10 text-emerald-400',
-        'past_due' => 'bg-rose-500/10 text-rose-400',
-        'canceled' => 'bg-[var(--card2)] text-[var(--muted)]',
+        self::TRIALING => 'bg-amber-500/10 text-amber-400',
+        self::ACTIVE => 'bg-emerald-500/10 text-emerald-400',
+        self::PAST_DUE => 'bg-rose-500/10 text-rose-400',
+        self::CANCEL_SCHEDULED => 'bg-amber-500/10 text-amber-400',
+        self::CANCELED => 'bg-[var(--card2)] text-[var(--muted)]',
+        self::EXPIRED => 'bg-[var(--card2)] text-[var(--muted)]',
     ];
+
+    /** Yalnızca applyTransition() içinde true. */
+    private bool $transitioning = false;
 
     protected function casts(): array
     {
         return [
             'price' => 'decimal:2',
+            'next_price' => 'decimal:2',
+            'next_price_applies_from' => 'datetime',
+            'credit_balance' => 'decimal:2',
+            'payment_failed_at' => 'datetime',
+            'next_retry_at' => 'datetime',
+            'dunning_attempts' => 'integer',
             'current_period_starts_at' => 'datetime',
             'current_period_ends_at' => 'datetime',
-            'cancel_at_period_end' => 'boolean',
+            'trial_ends_at' => 'datetime',
+            'trial_reminder_3d_sent_at' => 'datetime',
+            'trial_reminder_1d_sent_at' => 'datetime',
+            'cancel_requested_at' => 'datetime',
+            'canceled_at' => 'datetime',
         ];
     }
 
@@ -68,45 +121,53 @@ class Subscription extends Model
     }
 
     /**
-     * Abonelik durumu botların aktif kalabilmesi için yeterli mi —
-     * `trialing` deneme süresinde olduğu için de aktif sayılır, yalnızca
-     * `past_due`/`canceled` pasif kabul edilir. bkz. booted() (status bu
-     * ikisine düşünce client'ın tüm botları otomatik pasife çekilir) ve
-     * BotController (bu false iken bot tekrar elle aktif edilemez).
+     * Hizmet (panel + botlar) sürüyor mu. Süre koşulları okuma anında da
+     * uygulanır: deneme ya da planlanmış iptal biter bitmez, zamanlanmış
+     * komut durumu henüz değiştirmemiş olsa bile ücretsiz kullanım olmaz.
      */
     public function isActive(): bool
     {
-        return in_array($this->status, ['active', 'trialing'], true) && ! $this->hasLapsedAfterCancel();
+        return match ($this->status) {
+            self::ACTIVE => true,
+            self::TRIALING => (bool) $this->trial_ends_at?->isFuture(),
+            self::CANCEL_SCHEDULED => (bool) $this->current_period_ends_at?->isFuture(),
+            default => false,
+        };
     }
 
-    /**
-     * İptal edilmiş ve ödenmiş dönemi bitmiş, ama ExpireCanceledSubscriptions
-     * henüz `canceled`'a çekmemiş abonelik — komut saatlik çalıştığı için
-     * aradaki sürede de ücretsiz kullanım olmasın diye okuma anında da
-     * pasif sayılır (yol-haritasi.md B1).
-     */
-    public function hasLapsedAfterCancel(): bool
+    public function onTrial(): bool
     {
-        return $this->cancel_at_period_end
-            && $this->current_period_ends_at !== null
-            && $this->current_period_ends_at->isPast();
+        return $this->status === self::TRIALING && $this->isActive();
+    }
+
+    public function isCancelScheduled(): bool
+    {
+        return $this->status === self::CANCEL_SCHEDULED;
     }
 
     /**
-     * Abonelik pasif bir duruma (past_due/canceled) düştüğünde client'ın
-     * TÜM botları otomatik pasife çekilir — hem ChargeDueSubscriptions'ın
-     * tahsilat başarısızlığında hem de ileride eklenecek başka status
-     * değişim yollarında (ör. manuel iptal finalize eden bir komut) tek
-     * bir yerden garanti altına alınsın diye model event'i kullanılıyor.
+     * @internal Yalnızca App\Services\Billing\SubscriptionLifecycle çağırır;
+     * durum başka bir yoldan yazılırsa booted() hata fırlatır.
+     *
+     * @param  array<string, mixed>  $attributes
      */
+    public function applyTransition(string $status, array $attributes = []): void
+    {
+        $this->transitioning = true;
+
+        try {
+            $this->forceFill([...$attributes, 'status' => $status])->save();
+        } finally {
+            $this->transitioning = false;
+        }
+    }
+
     protected static function booted(): void
     {
-        static::updated(function (self $subscription): void {
-            if (! $subscription->wasChanged('status') || $subscription->isActive()) {
-                return;
+        static::updating(function (self $subscription): void {
+            if ($subscription->isDirty('status') && ! $subscription->transitioning) {
+                throw new LogicException('Abonelik durumu yalnızca SubscriptionLifecycle üzerinden değiştirilebilir.');
             }
-
-            $subscription->client->bots()->where('is_active', true)->update(['is_active' => false]);
         });
     }
 
@@ -128,6 +189,21 @@ class Subscription extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * Dönem sonunda geçilecek (downgrade) plan, B5.
+     *
+     * @return BelongsTo<Plan, $this>
+     */
+    public function pendingPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'pending_plan_id');
+    }
+
+    public function hasStoredCard(): bool
+    {
+        return filled($this->card_token) && filled($this->card_user_key);
     }
 
     /**

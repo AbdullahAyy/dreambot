@@ -33,13 +33,28 @@
                 </div>
             </section>
         @else
+            @if ($subscription->onTrial())
+                <section class="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6">
+                    <p class="text-sm font-semibold text-[var(--text)]">
+                        Ücretsiz deneme: {{ \App\Services\Billing\SubscriptionLifecycle::daysLeft($subscription->trial_ends_at) }} gün kaldı
+                    </p>
+                    <p class="mt-1 text-sm text-[var(--muted)]">
+                        Deneme süreniz {{ $subscription->trial_ends_at->format('d.m.Y H:i') }} tarihinde bitiyor. Bitmeden plan seçerseniz
+                        kalan günleriniz yanmaz, ilk dönem deneme bitişinden itibaren başlar. Plan seçilmezse botlarınız duraklatılır.
+                    </p>
+                    <a href="{{ route('panel.subscription.checkout') }}" class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                        <i data-lucide="credit-card" class="h-4 w-4"></i> Plan Seç
+                    </a>
+                </section>
+            @endif
+
             {{-- Mevcut plan --}}
             <section class="rounded-2xl bg-[var(--card)] shadow-sm shadow-black/10 p-6">
                 <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Mevcut Plan</h2>
 
                 <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p class="text-xl font-bold text-[var(--text)]">{{ $subscription->pricingPlan?->name ?? $subscription->plan_label }}</p>
+                        <p class="text-xl font-bold text-[var(--text)]">{{ $subscription->pricingPlan?->name ?? $subscription->plan_label ?? 'Ücretsiz deneme' }}</p>
                         @if ($subscription->price !== null)
                             <p class="mt-0.5 text-sm text-[var(--muted)]">
                                 {{ number_format((float) $subscription->price, 0, ',', '.') }}₺
@@ -63,10 +78,57 @@
                     </div>
                 </div>
 
-                @if ($subscription->cancel_at_period_end)
-                    <p class="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
-                        Bu abonelik dönem sonunda ({{ $subscription->current_period_ends_at?->format('d.m.Y') }}) iptal edilecek.
+                @if ($subscription->status === \App\Models\Subscription::PAST_DUE)
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+                        <span>
+                            Yenileme ödemeniz alınamadı, botlarınız duraklatıldı.
+                            @if ($subscription->next_retry_at) Kartınız {{ $subscription->next_retry_at->format('d.m.Y') }} tarihinde tekrar denenecek. @endif
+                        </span>
+                        <a href="{{ route('panel.subscription.card') }}" class="rounded-lg bg-rose-500/20 px-3 py-1.5 font-semibold text-rose-300 transition hover:bg-rose-500/30">Kartı güncelle ve öde</a>
+                    </div>
+                @endif
+
+                @if ($subscription->pendingPlan)
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--card2)] px-3 py-2 text-xs text-[var(--muted)]">
+                        <span>
+                            {{ $subscription->current_period_ends_at?->format('d.m.Y') }} tarihinde
+                            {{ $subscription->pendingPlan->name }} ({{ \App\Models\Subscription::BILLING_PERIOD_LABELS[$subscription->pending_billing_period] ?? '' }})
+                            planına geçilecek.
+                        </span>
+                        <form method="POST" action="{{ route('panel.subscription.change.cancel') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg px-3 py-1.5 font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">Vazgeç</button>
+                        </form>
+                    </div>
+                @endif
+
+                @if ($subscription->next_price !== null && $subscription->next_price_applies_from)
+                    <p class="mt-4 rounded-lg bg-[var(--card2)] px-3 py-2 text-xs text-[var(--muted)]">
+                        Planınızın fiyatı değişti. Yeni fiyat ({{ number_format((float) $subscription->next_price, 2, ',', '.') }}₺)
+                        {{ \App\Services\Billing\PriceChangeNotifier::firstRenewalOnOrAfter($subscription, $subscription->next_price_applies_from)->format('d.m.Y') }}
+                        tarihindeki yenilemeden itibaren uygulanacak.
                     </p>
+                @endif
+
+                @if ((float) $subscription->credit_balance > 0)
+                    <p class="mt-4 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+                        Kredi bakiyeniz: {{ number_format((float) $subscription->credit_balance, 2, ',', '.') }}₺ (sonraki yenilemelerden düşülür).
+                    </p>
+                @endif
+
+                @if ($subscription->isCancelScheduled())
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
+                        <span>Bu abonelik dönem sonunda ({{ $subscription->current_period_ends_at?->format('d.m.Y') }}) iptal edilecek.</span>
+                        @if ($subscription->current_period_ends_at?->isFuture())
+                            <form method="POST" action="{{ route('panel.subscription.resume') }}">
+                                @csrf
+                                <button type="submit" class="rounded-lg bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-300 transition hover:bg-amber-500/30">
+                                    İptali geri al
+                                </button>
+                            </form>
+                        @endif
+                    </div>
                 @endif
             </section>
 
@@ -93,10 +155,10 @@
                     <p class="mt-4 text-sm text-[var(--muted)]">Henüz kayıtlı bir ödeme yöntemi yok.</p>
                 @endif
 
-                <a href="{{ route('panel.subscription.checkout') }}"
+                <a href="{{ $subscription->hasStoredCard() ? route('panel.subscription.card') : route('panel.subscription.checkout') }}"
                     class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
                     <i data-lucide="plus" class="h-4 w-4"></i>
-                    {{ $subscription->hasPaymentMethod() ? 'Kartı Güncelle' : 'Kart Ekle' }}
+                    {{ $subscription->hasStoredCard() ? 'Kartı Güncelle' : 'Kart Ekle' }}
                 </a>
                 <p class="mt-2 text-xs text-[var(--muted)]">
                     Ödemeleriniz iyzico üzerinden güvenle işlenir. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
@@ -127,8 +189,8 @@
                                         @endif
                                     </p>
                                 </div>
-                                <span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $payment->status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500' }}">
-                                    {{ $payment->status === 'succeeded' ? 'Başarılı' : 'Başarısız' }}
+                                <span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $payment->status === 'failed' ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500' }}">
+                                    {{ ['succeeded' => 'Başarılı', 'refunded' => 'İade edildi', 'failed' => 'Başarısız'][$payment->status] ?? $payment->status }}
                                 </span>
                             </div>
                         @endforeach
@@ -144,24 +206,43 @@
                     </span>
                     <div class="flex-1">
                         <p class="text-sm font-semibold text-[var(--text)]">Planınızı değiştirmek mi istiyorsunuz?</p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme veya düşürme bir sonraki yenilemede geçerli olur.</p>
+                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme hemen geçerli olur, kalan süreniz yeni plandan düşülür. Düşürme dönem sonunda uygulanır.</p>
                         <div class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('panel.subscription.checkout') }}"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
                                 <i data-lucide="arrow-up-right" class="h-4 w-4"></i> Plan Değiştir
                             </a>
+                        </div>
 
-                            @if (! $subscription->cancel_at_period_end)
-                                <form method="POST" action="{{ route('panel.subscription.cancel') }}"
-                                    onsubmit="return confirm('Aboneliğinizi dönem sonunda iptal etmek istediğinize emin misiniz?');">
+                        @if ($subscription->status === \App\Models\Subscription::ACTIVE)
+                            <details class="mt-4 rounded-xl border border-[var(--border-subtle)] p-4">
+                                <summary class="cursor-pointer text-sm font-semibold text-rose-500">Aboneliği iptal et</summary>
+                                <form method="POST" action="{{ route('panel.subscription.cancel') }}" class="mt-4 space-y-3">
                                     @csrf
+                                    <p class="text-xs text-[var(--muted)]">
+                                        Aboneliğiniz dönem sonunda ({{ $subscription->current_period_ends_at?->format('d.m.Y') }}) sona erer; o tarihe kadar
+                                        her şey çalışmaya devam eder ve iptali geri alabilirsiniz.
+                                    </p>
+                                    <div>
+                                        <label for="reason" class="text-xs font-medium text-[var(--muted)]">Neden ayrılıyorsunuz? (isteğe bağlı)</label>
+                                        <select id="reason" name="reason" class="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2 text-sm text-[var(--text)]">
+                                            <option value="">Seçmek istemiyorum</option>
+                                            @foreach (\App\Http\Controllers\Panel\SubscriptionController::CANCELLATION_REASONS as $value => $label)
+                                                <option value="{{ $value }}">{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="reason_note" class="text-xs font-medium text-[var(--muted)]">Eklemek istedikleriniz (isteğe bağlı)</label>
+                                        <textarea id="reason_note" name="reason_note" rows="2" maxlength="400" class="mt-1 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--page)] px-3 py-2 text-sm text-[var(--text)]"></textarea>
+                                    </div>
                                     <button type="submit"
                                         class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-semibold text-rose-500 transition hover:bg-rose-500/10">
-                                        <i data-lucide="x" class="h-4 w-4"></i> Aboneliği İptal Et
+                                        <i data-lucide="x" class="h-4 w-4"></i> Dönem sonunda iptal et
                                     </button>
                                 </form>
-                            @endif
-                        </div>
+                            </details>
+                        @endif
                     </div>
                 </div>
             </section>

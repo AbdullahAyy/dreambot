@@ -76,11 +76,18 @@
                     @endif
                 </div>
 
+                @if ($changeMode ?? false)
+                    <a :href="'{{ route('panel.subscription.change') }}?plan_id={{ $plan->id }}&billing_period=' + period"
+                        class="mt-6 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600">
+                        Bu plana geç
+                    </a>
+                @else
                 <button type="button" @click="selectPlan({{ $plan->id }})" :disabled="loading"
                     class="mt-6 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60">
                     <span x-show="!loading">Seç</span>
                     <span x-show="loading" x-cloak>Yükleniyor...</span>
                 </button>
+                @endif
             </div>
         @endforeach
     </div>

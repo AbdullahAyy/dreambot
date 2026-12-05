@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Services\Billing\SubscriptionLifecycle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,6 +31,7 @@ class ProfileController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $client = $request->user()->client;
+        $wasOnboarded = $client->isFullyOnboarded();
 
         if ($request->filled('billing_phone')) {
             $request->merge(['billing_phone' => self::normalizePhone($request->input('billing_phone'))]);
@@ -61,12 +63,22 @@ class ProfileController extends Controller
 
         $client->update($validated);
 
-        // Onboarding akışında (bkz. EnsureOnboardingComplete): profil artık
-        // tamamsa ve abonelik henüz aktif değilse, kullanıcıyı otomatik
-        // olarak 2. adıma (abonelik) geçir — sayfada bekletip middleware'in
-        // bir sonraki istekte oraya atmasını beklemeye gerek yok.
+        // Onboarding akışında (bkz. EnsureOnboardingComplete): deneme süresi
+        // ya da abonelik sürüyorsa doğrudan panele, sürmüyorsa plan seçimine.
+        if (! $client->subscription) {
+            app(SubscriptionLifecycle::class)->startTrial($client);
+        }
+
         if (! $client->hasActiveSubscription()) {
             return redirect()->route('panel.subscription.checkout');
+        }
+
+        if (! $wasOnboarded) {
+            $trialEndsAt = $client->subscription?->onTrial() ? $client->subscription->trial_ends_at : null;
+
+            return redirect()->route('panel.dashboard')->with('status', $trialEndsAt
+                ? 'Hoş geldiniz! Ücretsiz deneme süreniz '.$trialEndsAt->format('d.m.Y').' tarihine kadar sürüyor.'
+                : 'İşletme profili kaydedildi.');
         }
 
         return redirect()->route('panel.profile.edit')->with('status', 'İşletme profili güncellendi.');

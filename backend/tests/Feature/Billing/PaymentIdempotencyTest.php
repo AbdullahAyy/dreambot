@@ -6,12 +6,11 @@ use App\Models\Client;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
-use App\Services\Iyzico\IyzicoClient;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Iyzipay\Model\CheckoutForm;
-use Mockery;
+use Tests\Concerns\CreatesCheckouts;
+use Tests\Fakes\FakeIyzicoGateway;
 use Tests\TestCase;
 
 /**
@@ -21,7 +20,7 @@ use Tests\TestCase;
  */
 class PaymentIdempotencyTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesCheckouts, RefreshDatabase;
 
     private Subscription $subscription;
 
@@ -35,25 +34,10 @@ class PaymentIdempotencyTest extends TestCase
 
         $client = Client::factory()->withBillingProfile()->create();
         $this->plan = Plan::factory()->create(['monthly_price' => 990]);
-        $this->subscription = Subscription::factory()->for($client)->create([
-            'status' => 'trialing',
-            'current_period_starts_at' => null,
-            'current_period_ends_at' => null,
-        ]);
-        $this->conversationId = "sub-{$this->subscription->id}-{$this->plan->id}-monthly-abc123";
+        $this->subscription = Subscription::factory()->for($client)->trialing()->create();
+        $this->conversationId = $this->pendingCheckout($this->subscription, $this->plan)->conversation_id;
 
-        $result = new CheckoutForm;
-        $result->setStatus('success');
-        $result->setPaymentId('pay-1');
-        $result->setCardToken('card-token');
-        $result->setCardUserKey('card-user-key');
-        $result->setCardAssociation('MASTER_CARD');
-        $result->setLastFourDigits('4242');
-
-        $iyzico = Mockery::mock(IyzicoClient::class);
-        $iyzico->shouldReceive('retrieveCheckoutForm')->andReturn($result);
-        $iyzico->shouldReceive('originalConversationIdFor')->andReturn($this->conversationId);
-        $this->app->instance(IyzicoClient::class, $iyzico);
+        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok');
     }
 
     public function test_conversation_id_is_unique_at_database_level(): void

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Services\Iyzico\IyzicoClient;
+use App\Services\Iyzico\IyzicoGateway;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Faz 3.5: iyzico bir arayüz arkasında; testler fake ile değiştirir.
+        $this->app->bind(IyzicoGateway::class, IyzicoClient::class);
     }
 
     /**

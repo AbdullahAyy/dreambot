@@ -101,6 +101,12 @@ class BotController extends Controller
             $validated['banned_at'] = now();
         }
 
+        // Elle açma/kapama abonelik kaynaklı duraklatmayı geçersiz kılar:
+        // kullanıcının kapattığı bot ödeme gelince kendiliğinden açılmaz.
+        if ($activating || $deactivating) {
+            $validated['paused_at'] = null;
+        }
+
         $bot->update($validated);
 
         return redirect()->route('bots.edit', $bot)->with('status', 'Bot ayarları güncellendi.');
@@ -132,6 +138,7 @@ class BotController extends Controller
         $bot->update([
             'is_active' => $activating,
             'banned_at' => $activating ? null : ($isSuperadmin ? now() : $bot->banned_at),
+            'paused_at' => null,
         ]);
 
         return response()->json(['is_active' => $bot->is_active]);

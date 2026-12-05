@@ -2,8 +2,8 @@
     <div class="flex min-h-screen">
 
         @include('partials.auth-brand-panel', [
-            'heading' => 'Son bir adım kaldı',
-            'subtitle' => 'Bir abonelik planı seçip ödemenizi tamamlayın, panelinize hemen erişin.',
+            'heading' => 'Planınızı seçin',
+            'subtitle' => 'Deneme süreniz ya da aboneliğiniz sona erdi. Bir plan seçip ödemenizi tamamlayın, botlarınız kaldığı yerden çalışmaya devam etsin.',
             'features' => [
                 ['icon' => 'shield-check', 'text' => 'iyzico ile güvenli ödeme'],
                 ['icon' => 'credit-card', 'text' => 'Kartınız tekrar ödeme sormadan saklanır'],
