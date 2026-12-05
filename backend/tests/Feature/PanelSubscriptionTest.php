@@ -40,13 +40,14 @@ class PanelSubscriptionTest extends TestCase
     }
 
     /**
-     * Aktif aboneliği olmayan kullanıcı panele giremez, onboarding'in
-     * abonelik adımına yönlendirilir (bkz. EnsureOnboardingComplete).
+     * Deneme süresi ya da aboneliği biten kullanıcı panele giremez, plan
+     * seçimine yönlendirilir (bkz. EnsureOnboardingComplete).
      */
-    public function test_user_without_a_subscription_is_sent_to_checkout(): void
+    public function test_user_whose_trial_expired_is_sent_to_checkout(): void
     {
         $client = Client::factory()->withBillingProfile()->create();
         $user = User::factory()->forClient($client)->create();
+        Subscription::factory()->for($client)->trialing(now()->subDay())->create();
 
         $response = $this->actingAs($user)->get(route('panel.subscription.show'));
 

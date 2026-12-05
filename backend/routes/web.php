@@ -87,6 +87,7 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
         Route::get('subscription/checkout', [PanelSubscriptionController::class, 'checkout'])->name('subscription.checkout');
         Route::post('subscription/checkout', [PanelSubscriptionController::class, 'startCheckout'])->name('subscription.checkout.start');
         Route::post('subscription/cancel', [PanelSubscriptionController::class, 'cancel'])->name('subscription.cancel');
+        Route::post('subscription/resume', [PanelSubscriptionController::class, 'resume'])->name('subscription.resume');
 
         Route::resource('packages', PackageController::class)->except(['show']);
     });

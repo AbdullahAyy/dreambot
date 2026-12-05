@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\User;
+use App\Services\Billing\SubscriptionLifecycle;
 use App\Support\FileStorage;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -111,6 +112,9 @@ class GoogleAuthController extends Controller
             $client = Client::create([
                 'company_name' => $googleUser->getName() ?: 'Yeni Şirket',
             ]);
+
+            // K6: kartsız 14 günlük deneme kayıtla başlar.
+            app(SubscriptionLifecycle::class)->startTrial($client);
 
             $user = new User([
                 'name' => $googleUser->getName() ?: 'Google Kullanıcısı',

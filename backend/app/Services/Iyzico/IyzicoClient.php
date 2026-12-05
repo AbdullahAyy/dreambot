@@ -31,7 +31,7 @@ use Iyzipay\Request\RetrieveCheckoutFormRequest;
  * tahsilat (Payment) için istek/yanıt nesnelerini kurup döndürür — sonucu
  * yorumlamak (status kontrolü) çağıran tarafın işidir.
  */
-class IyzicoClient
+class IyzicoClient implements IyzicoGateway
 {
     protected function options(): Options
     {

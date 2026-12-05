@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Bot;
 use App\Models\Client;
 use App\Models\User;
+use App\Services\Billing\SubscriptionLifecycle;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,9 @@ class RegisteredUserController extends Controller
                 'website_url' => $request->website_url,
                 'sector' => $request->sector,
             ]);
+
+            // K6: kartsız 14 günlük deneme kayıtla başlar.
+            app(SubscriptionLifecycle::class)->startTrial($client);
 
             // role/client_id kasıtlı olarak User::Fillable dışında tutuluyor
             // (bkz. R-Güvenlik denetimi): superadmin'e yükselme veya başka

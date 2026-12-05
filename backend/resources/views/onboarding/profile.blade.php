@@ -7,7 +7,7 @@
             'features' => [
                 ['icon' => 'building-2', 'text' => 'AI teklif üretimi için işletme bilgileriniz'],
                 ['icon' => 'receipt', 'text' => 'Faturalarınız için doğru vergi/adres bilgisi'],
-                ['icon' => 'credit-card', 'text' => 'Son adımda bir abonelik planı seçeceksiniz'],
+                ['icon' => 'gift', 'text' => '14 gün ücretsiz deneyin, kart bilgisi gerekmez'],
             ],
         ])
 

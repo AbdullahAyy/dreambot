@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
-use App\Services\Iyzico\IyzicoClient;
+use App\Models\Subscription;
+use App\Services\Billing\SubscriptionLifecycle;
+use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +52,7 @@ class SubscriptionController extends Controller
     /**
      * Aboneliğin plan_id/billing_period alanları BURADA yazılmaz —
      * seçilen plan/dönem yalnızca iyzico'ya gönderilen conversationId'ye
-     * gömülür (bkz. IyzicoClient::initializeCheckoutForm). Böylece
+     * gömülür (bkz. IyzicoGateway::initializeCheckoutForm). Böylece
      * kullanıcı ödemeyi tamamlamadan (örn. ucuz planı ödeyip callback'e
      * dönmeden önce) ikinci bir checkout başlatıp aynı satırı farklı bir
      * plana çekse bile, callback yalnızca KENDİ token'ının gömdüğü
@@ -63,7 +65,7 @@ class SubscriptionController extends Controller
      * SameSite=Lax çerez politikası yüzünden callback dönüşünde oturumun
      * kaybolması (kullanıcının tekrar login olmak zorunda kalması) önleniyor.
      */
-    public function startCheckout(Request $request, IyzicoClient $iyzico): JsonResponse
+    public function startCheckout(Request $request, IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): JsonResponse
     {
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:plans,id'],
@@ -76,14 +78,10 @@ class SubscriptionController extends Controller
             return response()->json(['error' => 'Bu plan artık aktif değil.'], 422);
         }
 
+        // Her client'ın kayıtta açılan bir aboneliği var (deneme). Eski
+        // hesaplarda yoksa deneme burada başlar; ödeme gelince aktifleşir.
         $client = $request->user()->client;
-        $subscription = $client->subscription()->firstOrNew();
-
-        if (! $subscription->exists) {
-            $subscription->client_id = $client->id;
-            $subscription->status = 'trialing';
-            $subscription->save();
-        }
+        $subscription = $client->subscription ?? $lifecycle->startTrial($client);
 
         $result = $iyzico->initializeCheckoutForm($subscription, $plan, $validated['billing_period'], route('subscription.callback'));
 
@@ -96,15 +94,61 @@ class SubscriptionController extends Controller
         return response()->json(['payment_page_url' => $result->getPaymentPageUrl()]);
     }
 
-    public function cancel(Request $request): RedirectResponse
+    public const CANCELLATION_REASONS = [
+        'too_expensive' => 'Fiyat yüksek',
+        'not_using' => 'Yeterince kullanmıyorum',
+        'missing_features' => 'İhtiyacım olan özellikler yok',
+        'switching' => 'Başka bir ürüne geçiyorum',
+        'temporary' => 'Geçici olarak ara veriyorum',
+        'other' => 'Diğer',
+    ];
+
+    /**
+     * Dönem sonunda iptal (hizmet o zamana kadar sürer). Neden isteğe
+     * bağlı: listeden bir seçenek ve/veya serbest not.
+     */
+    public function cancel(Request $request, SubscriptionLifecycle $lifecycle): RedirectResponse
     {
         $subscription = $request->user()->client->subscription;
 
-        abort_unless($subscription, 404);
+        abort_if($subscription === null, 404);
 
-        $subscription->update(['cancel_at_period_end' => true]);
+        $validated = $request->validate([
+            'reason' => ['nullable', 'in:'.implode(',', array_keys(self::CANCELLATION_REASONS))],
+            'reason_note' => ['nullable', 'string', 'max:400'],
+        ]);
+
+        if ($subscription->status !== Subscription::ACTIVE) {
+            return redirect()->route('panel.subscription.show')
+                ->with('error', 'Yalnızca aktif bir abonelik iptal edilebilir.');
+        }
+
+        $reason = collect([
+            isset($validated['reason']) ? self::CANCELLATION_REASONS[$validated['reason']] : null,
+            $validated['reason_note'] ?? null,
+        ])->filter(fn ($part) => filled($part))->implode(' — ');
+
+        $lifecycle->scheduleCancellation($subscription, $reason);
 
         return redirect()->route('panel.subscription.show')
-            ->with('status', 'Aboneliğiniz dönem sonunda ('.$subscription->current_period_ends_at?->format('d.m.Y').') iptal edilecek.');
+            ->with('status', 'Aboneliğiniz dönem sonunda ('.$subscription->current_period_ends_at?->format('d.m.Y').') iptal edilecek. Bu tarihe kadar iptali geri alabilirsiniz.');
+    }
+
+    /** Planlanmış iptali geri alır (dönem bitmeden). */
+    public function resume(Request $request, SubscriptionLifecycle $lifecycle): RedirectResponse
+    {
+        $subscription = $request->user()->client->subscription;
+
+        abort_if($subscription === null, 404);
+
+        if (! $subscription->isCancelScheduled() || ! $subscription->current_period_ends_at?->isFuture()) {
+            return redirect()->route('panel.subscription.show')
+                ->with('error', 'Geri alınabilecek bir iptal yok.');
+        }
+
+        $lifecycle->resume($subscription);
+
+        return redirect()->route('panel.subscription.show')
+            ->with('status', 'İptal geri alındı, aboneliğiniz devam ediyor.');
     }
 }

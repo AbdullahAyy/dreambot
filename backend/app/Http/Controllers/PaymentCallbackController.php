@@ -5,7 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
-use App\Services\Iyzico\IyzicoClient;
+use App\Services\Billing\SubscriptionLifecycle;
+use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Log;
  * gelebilen callback — bkz. bootstrap/app.php CSRF istisnası. Doğru
  * aboneliği VE bu işlemde ödenmesi gereken plan/dönemi bulmak için
  * ekstra bir DB kolonu yerine `conversationId`'ye gömülü veriler
- * kullanılır (bkz. IyzicoClient::conversationIdFor) — abonelik satırının
+ * kullanılır (bkz. IyzicoGateway::originalConversationIdFor) — abonelik satırının
  * o anki (değişmiş olabilecek) durumuna asla güvenilmez.
  *
  * Panelin checkout ekranı ödeme sayfasını artık kendi domain'inde bir
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Log;
  */
 class PaymentCallbackController extends Controller
 {
-    public function iyzicoCheckout(Request $request, IyzicoClient $iyzico): View
+    public function iyzicoCheckout(Request $request, IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): View
     {
         $token = $request->input('token');
 
@@ -111,15 +112,13 @@ class PaymentCallbackController extends Controller
             ]);
         }
 
-        $months = $billingPeriod === 'yearly' ? 12 : 1;
-
         // Ödeme kaydı aboneliği güncellemeden ÖNCE ve aynı transaction'da
         // yazılır: conversation_id unique olduğu için (B8) aynı callback
         // eşzamanlı iki kez gelirse ikincisi INSERT'te takılır ve aboneliğe
         // hiç dokunmadan geri alınır. Yukarıdaki exists() kontrolü bu yarışı
         // tek başına engelleyemiyordu.
         try {
-            DB::transaction(function () use ($subscription, $plan, $billingPeriod, $result, $amount, $months, $conversationId) {
+            DB::transaction(function () use ($subscription, $plan, $billingPeriod, $result, $amount, $conversationId, $lifecycle) {
                 SubscriptionPayment::create([
                     'subscription_id' => $subscription->id,
                     'client_id' => $subscription->client_id,
@@ -130,19 +129,11 @@ class PaymentCallbackController extends Controller
                     'paid_at' => now(),
                 ]);
 
-                $subscription->update([
-                    'plan_id' => $plan->id,
-                    'billing_period' => $billingPeriod,
-                    'status' => 'active',
-                    'payment_provider' => 'iyzico',
+                $lifecycle->activate($subscription, $plan, $billingPeriod, $amount, [
                     'card_token' => $result->getCardToken(),
                     'card_user_key' => $result->getCardUserKey(),
                     'card_brand' => $result->getCardAssociation(),
                     'card_last4' => $result->getLastFourDigits(),
-                    'price' => $amount,
-                    'current_period_starts_at' => now(),
-                    'current_period_ends_at' => now()->addMonthsNoOverflow($months),
-                    'cancel_at_period_end' => false,
                 ]);
             });
         } catch (UniqueConstraintViolationException) {

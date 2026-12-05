@@ -81,13 +81,13 @@ class Client extends Model
     }
 
     /**
-     * Zorunlu onboarding'in 2. adımı: ödemesi tamamlanmış, aktif bir
-     * abonelik — sadece plan seçmiş olmak (trialing) yeterli değil.
+     * Panele ve botlara erişim: deneme süresi (K6), aktif abonelik ya da
+     * dönemi bitmemiş planlanmış iptal. Süre koşulları için bkz.
+     * Subscription::isActive().
      */
     public function hasActiveSubscription(): bool
     {
-        return $this->subscription?->status === 'active'
-            && ! $this->subscription->hasLapsedAfterCancel();
+        return (bool) $this->subscription?->isActive();
     }
 
     public function isFullyOnboarded(): bool
