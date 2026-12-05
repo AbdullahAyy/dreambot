@@ -40,12 +40,12 @@ class ClaudeService
         $response = Http::timeout(config('claude.timeout'))->withHeaders([
             'x-api-key' => config('claude.api_key'),
             'anthropic-version' => config('claude.version'),
-        ])->post(config('claude.base_url'), [
+        ])->post(config('claude.base_url'), array_filter([
             'model' => $model,
             'max_tokens' => config('claude.max_tokens'),
-            // Bu bir çok-adımlı akıl yürütme değil, yapılandırılmış tek-adım
-            // bir üretim görevi — thinking kapalı, gecikme/maliyet öngörülebilir kalıyor.
-            'thinking' => ['type' => 'disabled'],
+            // Tek adımlı yapılandırılmış üretim: thinking kapalı. Kapatma
+            // biçimi modele göre değişiyor (bkz. config/claude.php → thinking).
+            'thinking' => config("claude.thinking.{$model}"),
             'system' => $systemPrompt,
             'messages' => [
                 ['role' => 'user', 'content' => $userMessage],
@@ -56,7 +56,7 @@ class ClaudeService
                     'schema' => $jsonSchema,
                 ],
             ],
-        ]);
+        ], fn ($value) => $value !== null));
 
         $response->throw();
 

@@ -28,7 +28,7 @@ class ClaudeServiceTest extends TestCase
                 'id' => 'msg_01abc',
                 'type' => 'message',
                 'role' => 'assistant',
-                'model' => 'claude-sonnet-5',
+                'model' => 'claude-sonnet-5-5',
                 'stop_reason' => 'end_turn',
                 'content' => [
                     ['type' => 'text', 'text' => '{"subject":"Size özel teklifimiz","body_html":"<p>Merhaba</p>"}'],
@@ -50,7 +50,8 @@ class ClaudeServiceTest extends TestCase
             return $request->url() === config('claude.base_url')
                 && $request->hasHeader('x-api-key')
                 && $request->hasHeader('anthropic-version', '2023-06-01')
-                && $request['model'] === 'claude-sonnet-5'
+                && $request['model'] === 'claude-sonnet-5-5'
+                && $request['thinking'] === ['type' => 'between_tools']
                 && $request['output_config']['format']['type'] === 'json_schema';
         });
     }
@@ -66,7 +67,8 @@ class ClaudeServiceTest extends TestCase
 
         (new ClaudeService)->generateStructuredJson('sys', 'user', $this->schema(), 'fast');
 
-        Http::assertSent(fn ($request) => $request['model'] === 'claude-haiku-4-5');
+        Http::assertSent(fn ($request) => $request['model'] === 'claude-haiku-5-5'
+            && $request['thinking'] === ['type' => 'disabled']);
     }
 
     public function test_it_throws_on_refusal(): void

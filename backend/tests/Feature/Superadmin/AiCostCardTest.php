@@ -18,7 +18,7 @@ class AiCostCardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function offerAt(string $createdAt, ?string $cost, int $input = 100, int $output = 50, ?string $model = 'claude-sonnet-5'): void
+    private function offerAt(string $createdAt, ?string $cost, int $input = 100, int $output = 50, ?string $model = 'claude-sonnet-5-5'): void
     {
         $session = ChatSession::factory()->for(Bot::factory())->create();
 
