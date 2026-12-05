@@ -1,6 +1,6 @@
 # Karar: Faz 3 ödeme altyapısı (iyzico Abonelik API'si mi, mevcut yapının düzeltilmesi mi?)
 
-- **Durum:** Önerildi, ürün sahibinin onayını bekliyor.
+- **Durum:** **Seçenek B – onaylandı (2026-12-05).** iyzico'ya sorulacak sorular: `docs/decisions/iyzico-sorular-eposta.md`.
 - **Tarih:** 2026-12-05
 - **İlgili:** `yol-haritasi.md` Faz 0 / K3, Faz 3.1–3.5
 - **Kaynaklar:** iyzico resmi dokümantasyonu (docs.iyzico.com), 2026-12-05'te okundu. Her iddianın yanında kaynak linki var. Resmi kaynakta bulunamayan noktalar **"belgede yok"** diye işaretlendi ve sondaki soru listesine taşındı.
@@ -120,7 +120,7 @@ Tahminler tek geliştirici için kaba gün aralıkları; Faz 3.5'teki senaryo te
 | **Riskler** | 3DS'siz ilk ödeme: banka kartlarında red ve chargeback riski, hesapta 3DS zorunluluğu varsa kaldırılması gerekiyor. Belgede olmayan davranışlar (otomatik tekrar deneme, oransal ücret, downgrade) entegrasyon sırasında sürpriz çıkarabilir. Durum iki sistemde tutulduğu için senkron hataları olabilir. İki eklenti birlikte kullanılamadığından geri dönüş yolu zor. 199 TL ek ücret. Aylık ↔ yıllık geçişte kartın yeniden girilmesi. | Yenileme zamanlaması ve çift tahsilat riski bizde. Bu kısmen B8, ödeme kaydının önce yazılması ve `alreadyPaid` kontrolüyle çözüldü; Faz 3.5'teki senaryo testleriyle kapatılmalı. Kart son kullanma tarihi ve bankanın NON-3D yenilemeyi reddetmesi gibi durumlar dunning'e düşer. Daha çok kendi kodumuz, daha çok test. |
 | **Kazanç** | Yenileme zamanlaması ve kart kasası iyzico'da; bir zamanlanmış komut eksilir. | Mevcut ve test edilmiş kod (B1, B2, B8) korunur. İlk ödeme 3DS. Oransal ücret, downgrade ve aralık değişimi tam kontrolde. Ek eklenti ücreti yok. |
 
-## 8. Öneri: **Seçenek B, mevcut yapının düzeltilmesi.**
+## 8. Öneri: **Seçenek B, mevcut yapının düzeltilmesi.** (Onaylandı: 2026-12-05)
 
 Gerekçe:
 1. **A, iş mantığının çoğunu bizden almıyor.** Kartsız deneme (K6), oransal ücret, downgrade, aylık ↔ yıllık geçiş, müşteri bildirimleri ve fatura A'da da bizim kodumuzda kalıyor (§3). A'nın gerçekten üstlendiği iş yalnızca yenileme tahsilatının zamanlaması; bu da bizde zaten çalışıyor ve Faz 1.4'te sağlamlaştırıldı.
