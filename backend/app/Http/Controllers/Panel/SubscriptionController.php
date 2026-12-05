@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\PaymentCheckout;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Services\Billing\CheckoutService;
+use App\Services\Billing\PlanChanger;
+use App\Services\Billing\Pricing;
 use App\Services\Billing\SubscriptionLifecycle;
-use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,30 +45,26 @@ class SubscriptionController extends Controller
             return view('onboarding.subscription', ['plans' => $plans]);
         }
 
+        $subscription = $client->subscription;
+
         return view('panel.subscription.checkout', [
             'plans' => $plans,
-            'subscription' => $client->subscription,
+            'subscription' => $subscription,
             'onboarding' => false,
+            // Aktif abonede plan seçimi ödeme formu değil plan değişikliği (B5) olur.
+            'changeMode' => $subscription?->status === Subscription::ACTIVE,
         ]);
     }
 
     /**
-     * Aboneliğin plan_id/billing_period alanları BURADA yazılmaz —
-     * seçilen plan/dönem yalnızca iyzico'ya gönderilen conversationId'ye
-     * gömülür (bkz. IyzicoGateway::initializeCheckoutForm). Böylece
-     * kullanıcı ödemeyi tamamlamadan (örn. ucuz planı ödeyip callback'e
-     * dönmeden önce) ikinci bir checkout başlatıp aynı satırı farklı bir
-     * plana çekse bile, callback yalnızca KENDİ token'ının gömdüğü
-     * plan/tutarı uygular — satırın o anki durumuna hiç bakmaz.
+     * Yeni abonelik / yeniden abonelik için Checkout Form başlatır. Seçilen
+     * plan, dönem ve tutar PaymentCheckout kaydında saklanır; callback ve
+     * webhook aboneliğin o anki satırına değil bu kayda güvenir.
      *
-     * JSON döner (redirect değil) — checkout ekranı ödeme sayfasını tam
-     * sayfa yönlendirme yerine kendi domain'inde bir modal içinde iframe
-     * olarak açıyor. Bu sayede tarayıcı üst pencere hiç iyzico'ya
-     * geçmiyor: hem "ayrı ekrana atma" güven sorunu çözülüyor hem de
-     * SameSite=Lax çerez politikası yüzünden callback dönüşünde oturumun
-     * kaybolması (kullanıcının tekrar login olmak zorunda kalması) önleniyor.
+     * JSON döner: checkout ekranı iyzico'nun sayfasını kendi domain'inde
+     * bir modal içindeki iframe'de açar (bkz. PaymentCallbackController).
      */
-    public function startCheckout(Request $request, IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): JsonResponse
+    public function startCheckout(Request $request, CheckoutService $checkouts, SubscriptionLifecycle $lifecycle): JsonResponse
     {
         $validated = $request->validate([
             'plan_id' => ['required', 'integer', 'exists:plans,id'],
@@ -83,7 +82,11 @@ class SubscriptionController extends Controller
         $client = $request->user()->client;
         $subscription = $client->subscription ?? $lifecycle->startTrial($client);
 
-        $result = $iyzico->initializeCheckoutForm($subscription, $plan, $validated['billing_period'], route('subscription.callback'));
+        if ($subscription->status === Subscription::ACTIVE) {
+            return response()->json(['error' => 'Aboneliğiniz aktif. Plan değiştirmek için plan değişikliği ekranını kullanın.'], 422);
+        }
+
+        [, $result] = $checkouts->start($subscription, PaymentCheckout::SUBSCRIBE, $plan, $validated['billing_period']);
 
         if ($result->getStatus() !== 'success') {
             return response()->json([
@@ -92,6 +95,103 @@ class SubscriptionController extends Controller
         }
 
         return response()->json(['payment_page_url' => $result->getPaymentPageUrl()]);
+    }
+
+    /**
+     * Kart güncelleme (Faz 3b). past_due abonelikte gecikmiş yenileme yeni
+     * kartla ödenir (dunning'den kurtarma); diğer durumlarda kart 1 TL'lik
+     * doğrulama tahsilatıyla değiştirilir, tahsilat hemen iptal edilir.
+     */
+    public function card(Request $request, Pricing $pricing): View|RedirectResponse
+    {
+        $subscription = $request->user()->client->subscription;
+
+        if (! $subscription?->hasStoredCard() || ! in_array($subscription->status, [Subscription::ACTIVE, Subscription::PAST_DUE, Subscription::CANCEL_SCHEDULED], true)) {
+            return redirect()->route('panel.subscription.checkout');
+        }
+
+        return view('panel.subscription.card', [
+            'subscription' => $subscription,
+            'recovery' => $subscription->status === Subscription::PAST_DUE,
+            'amount' => $subscription->status === Subscription::PAST_DUE
+                ? $pricing->renewal($subscription, now())->charge
+                : CheckoutService::CARD_VERIFICATION_AMOUNT,
+        ]);
+    }
+
+    public function startCardUpdate(Request $request, CheckoutService $checkouts): JsonResponse
+    {
+        $subscription = $request->user()->client->subscription;
+
+        if (! $subscription?->hasStoredCard() || ! in_array($subscription->status, [Subscription::ACTIVE, Subscription::PAST_DUE, Subscription::CANCEL_SCHEDULED], true)) {
+            return response()->json(['error' => 'Güncellenecek bir kart yok.'], 422);
+        }
+
+        $purpose = $subscription->status === Subscription::PAST_DUE ? PaymentCheckout::RECOVERY : PaymentCheckout::CARD_UPDATE;
+        [, $result] = $checkouts->start($subscription, $purpose);
+
+        if ($result->getStatus() !== 'success') {
+            return response()->json([
+                'error' => 'Ödeme başlatılamadı: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'),
+            ], 422);
+        }
+
+        return response()->json(['payment_page_url' => $result->getPaymentPageUrl()]);
+    }
+
+    /** Plan değişikliği önizlemesi (B5): bugün ne ödeneceği / ne zaman geçileceği. */
+    public function previewChange(Request $request, Pricing $pricing): View|RedirectResponse
+    {
+        $validated = $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:plans,id'],
+            'billing_period' => ['required', 'in:monthly,yearly'],
+        ]);
+        $subscription = $request->user()->client->subscription;
+
+        if ($subscription?->status !== Subscription::ACTIVE) {
+            return redirect()->route('panel.subscription.checkout');
+        }
+
+        $plan = Plan::where('id', $validated['plan_id'])->where('is_active', true)->firstOrFail();
+
+        return view('panel.subscription.change', [
+            'subscription' => $subscription,
+            'quote' => $pricing->planChange($subscription, $plan, $validated['billing_period']),
+        ]);
+    }
+
+    public function change(Request $request, PlanChanger $changer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:plans,id'],
+            'billing_period' => ['required', 'in:monthly,yearly'],
+        ]);
+        $subscription = $request->user()->client->subscription;
+        abort_if($subscription === null, 404);
+
+        $plan = Plan::where('id', $validated['plan_id'])->where('is_active', true)->firstOrFail();
+        $result = $changer->change($subscription, $plan, $validated['billing_period']);
+
+        if (! $result['ok']) {
+            return redirect()->route('panel.subscription.show')->with('error', $result['error'] ?? 'Plan değiştirilemedi.');
+        }
+
+        $quote = $result['quote'];
+
+        return redirect()->route('panel.subscription.show')->with('status', $quote->isUpgrade()
+            ? "Planınız {$plan->name} olarak değiştirildi."
+                .($quote->charge > 0 ? ' Tahsil edilen: '.number_format($quote->charge, 2, ',', '.').' ₺.' : '')
+            : "Planınız {$quote->effectiveAt->format('d.m.Y')} tarihinde {$plan->name} olarak değişecek.");
+    }
+
+    public function cancelChange(Request $request, SubscriptionLifecycle $lifecycle): RedirectResponse
+    {
+        $subscription = $request->user()->client->subscription;
+        abort_if($subscription === null, 404);
+
+        $lifecycle->cancelScheduledPlanChange($subscription);
+
+        return redirect()->route('panel.subscription.show')->with('status', 'Planlanan plan değişikliği iptal edildi.');
     }
 
     public const CANCELLATION_REASONS = [

@@ -197,26 +197,31 @@ Cloudflare (DNS, SSL, WAF, CDN)
 | B9 | Fatura (e-Arşiv/e-Fatura) kesilmiyor | — | Yasal zorunluluk |
 
 ### 3.2 Yeni abonelik modeli
-- [ ] K3 kararı doğrultusunda **iyzico Abonelik API**'sine geçiş değerlendirilecek: ürün/fiyat planı iyzico'da tanımlanır, yenileme, retry ve kart güncelleme iyzico tarafından yönetilir. Uygun değilse mevcut yapı aşağıdaki maddelerle düzeltilecek.
+- [x] K3 kararı doğrultusunda **iyzico Abonelik API**'sine geçiş değerlendirilecek: ürün/fiyat planı iyzico'da tanımlanır, yenileme, retry ve kart güncelleme iyzico tarafından yönetilir. Uygun değilse mevcut yapı aşağıdaki maddelerle düzeltilecek.
   > Not (2026-12-05): Karşılaştırma `docs/decisions/odeme-altyapisi.md`'de. Öneri: mevcut yapının düzeltilmesi (Abonelik API'sinde 3DS yok, Kart Saklama ile birlikte kullanılamıyor, kayıtlı kartlar taşınamıyor; kartsız deneme, oransal ücret ve dunning yine bizde kalıyor). **Karar: Seçenek B onaylandı (2026-12-05).** iyzico'ya sorular: `docs/decisions/iyzico-sorular-eposta.md`.
 - [x] Abonelik durum makinesi netleştirilecek ve dokümante edilecek:
   `trialing → active → past_due → (grace) → canceled/expired`, ayrıca `active → cancel_scheduled → canceled`.
   > Not (2026-12-05, Faz 3a): Diyagram ve durum tablosu `docs/architecture.md` → "Abonelik durum makinesi". `expired` = deneme ödeme olmadan bitti. `cancel_at_period_end` kolonu kaldırıldı, yerini `cancel_scheduled` durumu aldı.
 - [x] Tüm durum geçişleri tek bir servis sınıfında toplanacak (controller'lar ve komutlar doğrudan `status` yazmayacak).
   > Not (2026-12-05, Faz 3a): `App\Services\Billing\SubscriptionLifecycle`. Model, servis dışından gelen durum yazımını `LogicException` ile reddediyor.
-- [ ] Abone olunduğu andaki fiyat abonelikte saklanacak; fiyat değişiklikleri sadece yeni abonelere veya bildirimden X gün sonra uygulanacak (B6).
+- [x] Abone olunduğu andaki fiyat abonelikte saklanacak; fiyat değişiklikleri sadece yeni abonelere veya bildirimden X gün sonra uygulanacak (B6).
+  > Not (2026-12-05, Faz 3b): X = 30 gün; artış bildirimden en az 30 gün sonra başlayan ilk yenilemede, indirim sıradaki yenilemede. `PriceChangeNotifier`, `PriceChangeMail`.
 
 ### 3.3 Akış düzeltmeleri
 - [x] **Deneme süresi (K6):** Kayıt → profil → panel; kart istemeden 14 gün deneme. Deneme bitmeden 3 gün ve 1 gün önce e-posta. Bittiğinde botlar duraklatılır, panel "plan seç" ekranına yönlendirir (B3).
-- [ ] **Webhook:** iyzico bildirim (webhook) endpoint'i eklenecek, imza doğrulaması yapılacak; callback ve webhook aynı idempotent işleyiciye düşecek (B4).
+- [x] **Webhook:** iyzico bildirim (webhook) endpoint'i eklenecek, imza doğrulaması yapılacak; callback ve webhook aynı idempotent işleyiciye düşecek (B4).
+  > Not (2026-12-05, Faz 3b): `POST payment/iyzico/webhook`, `X-IYZ-SIGNATURE-V3`. Ortak işleyici `CheckoutService::complete`; token ↔ conversationId eşlemesi cache yerine `payment_checkouts` tablosunda. Canlıda iyzico panelinden bildirim URL'i tanımlanmalı (bkz. `docs/payment-test-checklist.md`).
 - [x] **İptal:** (Temel düzeltme Faz 1.4'te.) Kullanıcı dönem bitmeden iptali geri alabilsin; iptal nedeni sorulsun (B1).
   > Not (2026-12-05, Faz 3a): Neden isteğe bağlı (liste + serbest not), `cancellation_reason` kolonunda. Başarılı ödemede abonelik yüzünden duraklatılan botlar tekrar açılıyor (superadmin'in banladıkları hariç); dunning e-postaları Faz 3b'de.
-- [ ] **Plan değişikliği:** Upgrade hemen uygulanır, kalan süre oransal olarak mahsup edilir (veya fark tahsil edilir); downgrade dönem sonunda uygulanır (B5).
-- [ ] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
-- [ ] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
-- [ ] Yenileme tahsilatlarında `iyzico_payment_id` için de unique index (B8'in devamı).
-- [ ] `PaymentCallbackController`: iyzico ödemeyi başarıyla aldıktan sonra kayıt transaction'ı beklenmedik bir hatayla (unique ihlali dışında) geri alınırsa `iyzico_payment_id` ve `conversation_id` ile `Log::critical` yazılsın. Şu an bu durumda para çekilmiş ama ödeme kaydı ve abonelik yok; elle eşleştirme için iz kalmalı.
+- [x] **Plan değişikliği:** Upgrade hemen uygulanır, kalan süre oransal olarak mahsup edilir (veya fark tahsil edilir); downgrade dönem sonunda uygulanır (B5).
+  > Not (2026-12-05, Faz 3b): Hesap `docs/architecture.md` → "Fiyat kilidi ve plan değişikliği". Aylık → yıllık upgrade, yıllık → aylık downgrade sayılıyor; artan kredi `credit_balance`'ta.
+- [x] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
+- [x] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
+  > Not (2026-12-05, Faz 3b): Aktif abonede 1 TL doğrulama tahsilatı, hemen iptal (iade) ediliyor; past_due'da gecikmiş yenileme yeni kartla ödeniyor. 1 TL yaklaşımı iyzico'ya soruldu (`docs/decisions/iyzico-sorular-eposta.md` 7. soru).
+- [x] Yenileme tahsilatlarında `iyzico_payment_id` için de unique index (B8'in devamı).
+- [x] `PaymentCallbackController`: iyzico ödemeyi başarıyla aldıktan sonra kayıt transaction'ı beklenmedik bir hatayla (unique ihlali dışında) geri alınırsa `iyzico_payment_id` ve `conversation_id` ile `Log::critical` yazılsın. Şu an bu durumda para çekilmiş ama ödeme kaydı ve abonelik yok; elle eşleştirme için iz kalmalı.
   > Not (2026-12-05): Faz 1.4 sonrası tespit edildi; webhook (B4) gelene kadar tek iz bu log olacak.
+  > Not (2026-12-05, Faz 3b): `CheckoutService::complete` ve `PlanChanger` içinde. Checkout `pending` kaldığı için webhook tekrarı kaydı yeniden dener.
 
 ### 3.4 Faturalama
 - [ ] Bir e-Arşiv/e-Fatura entegratörü seçilecek (Paraşüt, Logo, Uyumsoft vb. — API'si olan); her başarılı ödemede otomatik fatura kesilip müşteriye e-postayla gönderilecek, panelde "Faturalarım" listesi (B9).
@@ -225,7 +230,8 @@ Cloudflare (DNS, SSL, WAF, CDN)
 - [ ] Kurumsal müşteride iyzico `buyer.identityNumber` alanına VKN gönderilmesi (Faz 1.4 / B2 kararı) iyzico ile doğrulanacak: sandbox'ta ve canlı hesapla kabul edildiği teyit edilecek, edilmiyorsa iyzico'nun önerdiği değerle değiştirilecek.
 - [x] `IyzicoClient` interface'e alınacak, testlerde fake implementasyon kullanılacak.
   > Not (2026-12-05, Faz 3a): `IyzicoGateway` arayüzü, `tests/Fakes/FakeIyzicoGateway.php`.
-- [ ] Senaryo testleri (her biri ayrı feature test):
+- [x] Senaryo testleri (her biri ayrı feature test):
+  > Not (2026-12-05): `tests/Feature/Billing/`: CheckoutFlowTest, WebhookTest, PaymentIdempotencyTest, DunningTest, SubscriptionCancellationTest, PlanChangeTest, PriceLockTest, TrialTest, CardUpdateTest, SubscriptionLifecycleTest.
   - İlk abonelik başarılı / 3DS reddi / kullanıcı pencereyi kapattı (webhook ile tamamlanma)
   - Aynı callback'in iki kez gelmesi (idempotency)
   - Yenileme başarılı / kart reddi → dunning → kurtarma / dunning → iptal
@@ -233,7 +239,7 @@ Cloudflare (DNS, SSL, WAF, CDN)
   - Upgrade (oransal) / downgrade (dönem sonu)
   - Plan fiyatı değişti → mevcut abone eski fiyattan yenilenir
   - Deneme süresi bitişi
-- [ ] `docs/payment-test-checklist.md`: iyzico sandbox test kartlarıyla staging'de elle yapılacak adım adım kontrol listesi.
+- [x] `docs/payment-test-checklist.md`: iyzico sandbox test kartlarıyla staging'de elle yapılacak adım adım kontrol listesi.
 
 ---
 

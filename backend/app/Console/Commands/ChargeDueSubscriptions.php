@@ -2,142 +2,166 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\Billing\PaymentFailedMail;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
+use App\Services\Billing\Pricing;
+use App\Services\Billing\RenewalQuote;
 use App\Services\Billing\SubscriptionLifecycle;
 use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Vadesi gelen abonelikleri saklı kartla (cardUserKey/cardToken) otomatik
- * tahsil eder — aylık planlar 1 ay, yıllık planlar 12 ay ilerletilir.
- * Günlük çalışır (bkz. routes/console.php), her abonelik için mevcut
- * dönemde zaten başarılı bir ödeme var mı kontrol ederek aynı günde iki kez
- * tetiklenirse çift tahsilat yapılmasını önler.
+ * Yenileme tahsilatı ve dunning (yol-haritasi.md B6, B7). Günlük çalışır.
+ *
+ * - `active` ve dönemi bitmiş abonelikler saklı kartla yenilenir. Tutar
+ *   Pricing::renewal'dan gelir: kilitli fiyat, bildirilmiş fiyat
+ *   değişikliği, bekleyen downgrade ve kredi bakiyesi dahil.
+ * - Başarısız yenileme: abonelik past_due olur, botlar duraklar ve kart
+ *   güncelleme linkli e-posta gider. Tekrar denemeler ilk başarısızlıktan
+ *   1, 3 ve 7 gün sonra (`next_retry_at`); her başarısızlıkta e-posta;
+ *   sonuncusu da başarısızsa abonelik `canceled`.
+ *
+ * Çift tahsilat koruması: aynı dönem için (dönem bitişi + deneme no)
+ * başarılı bir yenileme kaydı varsa iyzico'ya hiç gidilmez. Ödeme kaydı
+ * abonelik güncellemesinden önce ve ayrı yazılır: güncelleme başarısız
+ * olsa da bir sonraki çalıştırma bu kaydı görüp tekrar tahsil etmez.
  */
 class ChargeDueSubscriptions extends Command
 {
     protected $signature = 'subscriptions:charge-due';
 
-    protected $description = 'Süresi dolan abonelikleri kayıtlı kart ile yeniden tahsil eder.';
+    protected $description = 'Süresi dolan abonelikleri kayıtlı kart ile yeniden tahsil eder, başarısızları dunning takvimiyle tekrar dener.';
 
-    public function handle(IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): int
+    public function handle(IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle, Pricing $pricing): int
     {
-        // 'past_due' de dahil: recordFailure() bir aboneliği past_due'a
-        // düşürüyor ve kendi log mesajında "bir sonraki günlük çalıştırmada
-        // tekrar denenecek" diyordu, ama sorgu yalnızca 'active' seçtiği
-        // için bu hiç gerçekleşmiyordu — kartı bir kere reddedilen/geçici
-        // hata alan abonelik sonsuza kadar tahsil edilmeden kalıyordu.
-        $dueSubscriptions = Subscription::query()
-            // cancel_scheduled yenilenmez: dönem sonunda ExpireCanceledSubscriptions kapatır.
-            ->whereIn('status', [Subscription::ACTIVE, Subscription::PAST_DUE])
+        $now = now();
+
+        // cancel_scheduled yenilenmez: dönem sonunda ExpireCanceledSubscriptions kapatır.
+        $due = Subscription::query()
+            ->with(['client.users', 'pricingPlan', 'pendingPlan'])
             ->whereNotNull('card_token')
-            ->whereNotNull('current_period_ends_at')
-            ->where('current_period_ends_at', '<=', now())
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('status', Subscription::ACTIVE)
+                    ->whereNotNull('current_period_ends_at')
+                    ->where('current_period_ends_at', '<=', $now))
+                ->orWhere(fn ($q) => $q->where('status', Subscription::PAST_DUE)
+                    ->whereNotNull('next_retry_at')
+                    ->where('next_retry_at', '<=', $now)))
             ->get();
 
-        foreach ($dueSubscriptions as $subscription) {
-            $alreadyPaid = $subscription->payments()
-                ->where('status', 'succeeded')
-                ->where('created_at', '>=', $subscription->current_period_starts_at)
-                ->exists();
-
-            if ($alreadyPaid) {
-                continue;
-            }
-
-            $amount = $subscription->pricingPlan->priceFor($subscription->billing_period);
-            $conversationId = 'renew-'.$subscription->id.'-'.now()->timestamp;
-
-            try {
-                $payment = $iyzico->chargeStoredCard($subscription, $amount, $conversationId);
-            } catch (Throwable $e) {
-                $this->recordFailure($lifecycle, $subscription, $amount, $conversationId, $e->getMessage());
-
-                continue;
-            }
-
-            if ($payment->getStatus() === 'success') {
-
-                // Ödeme kaydı, dönem güncellemesinden AYRI ve ÖNCE yazılır
-                // (artık ortak bir DB::transaction içinde değiller — bu
-                // kasıtlı). Eskiden ikisi tek transaction'da olduğu için,
-                // dönem update()'i herhangi bir sebeple hata verirse INSERT
-                // de geri alınıyor, $alreadyPaid koruması bir sonraki
-                // çalıştırmada hiçbir iz bulamayıp aynı kartı BİR DAHA
-                // tahsil ediyordu (gerçek çift tahsilat). Şimdi ödeme kaydı
-                // önce kalıcı hale geliyor; dönem güncellemesi sonradan
-                // başarısız olsa bile $alreadyPaid bunu görüp aboneliği bir
-                // daha tahsil etmeyecek.
-                try {
-                    SubscriptionPayment::create([
-                        'subscription_id' => $subscription->id,
-                        'client_id' => $subscription->client_id,
-                        'amount' => $amount,
-                        'status' => 'succeeded',
-                        'iyzico_payment_id' => $payment->getPaymentId(),
-                        'conversation_id' => $conversationId,
-                        'paid_at' => now(),
-                    ]);
-                } catch (Throwable $e) {
-                    Log::critical('İyzico tahsilatı başarılı oldu ama ödeme kaydı DB\'ye yazılamadı — manuel mutabakat gerekiyor (çift tahsilat riski).', [
-                        'subscription_id' => $subscription->id,
-                        'iyzico_payment_id' => $payment->getPaymentId(),
-                        'conversation_id' => $conversationId,
-                        'amount' => $amount,
-                        'exception' => $e->getMessage(),
-                    ]);
-
-                    $this->error("Abonelik #{$subscription->id}: tahsilat alındı ama ödeme kaydı yazılamadı — manuel kontrol gerekiyor (iyzico_payment_id: {$payment->getPaymentId()}).");
-
-                    continue;
-                }
-
-                try {
-                    $lifecycle->renew($subscription, $amount);
-
-                    $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
-                } catch (Throwable $e) {
-                    // Ödeme kaydı yukarıda zaten kalıcı oldu, bu yüzden
-                    // $alreadyPaid komutun aboneliği bir daha tahsil etmesini
-                    // engelleyecek — sadece dönem/durum güncellenemedi,
-                    // manuel mutabakat gerekiyor.
-                    Log::critical('İyzico tahsilatı ve ödeme kaydı başarılı oldu ama abonelik dönemi güncellenemedi — manuel mutabakat gerekiyor.', [
-                        'subscription_id' => $subscription->id,
-                        'iyzico_payment_id' => $payment->getPaymentId(),
-                        'conversation_id' => $conversationId,
-                        'amount' => $amount,
-                        'exception' => $e->getMessage(),
-                    ]);
-
-                    $this->error("Abonelik #{$subscription->id}: tahsilat ve ödeme kaydı başarılı ama dönem güncellenemedi — manuel kontrol gerekiyor.");
-                }
-            } else {
-                $this->recordFailure($lifecycle, $subscription, $amount, $conversationId, $payment->getErrorMessage());
-            }
+        foreach ($due as $subscription) {
+            $this->process($subscription, $iyzico, $lifecycle, $pricing);
         }
 
         return self::SUCCESS;
     }
 
-    protected function recordFailure(SubscriptionLifecycle $lifecycle, Subscription $subscription, float $amount, string $conversationId, ?string $reason): void
+    private function process(Subscription $subscription, IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle, Pricing $pricing): void
     {
-        $lifecycle->markPastDue($subscription);
+        $periodKey = 'renew-'.$subscription->id.'-'.$subscription->current_period_ends_at?->format('YmdHis');
 
+        $alreadyPaid = $subscription->payments()
+            ->where('status', 'succeeded')
+            ->where('type', SubscriptionPayment::RENEWAL)
+            ->where('conversation_id', 'like', $periodKey.'-%')
+            ->exists();
+
+        if ($alreadyPaid) {
+            return;
+        }
+
+        $quote = $pricing->renewal($subscription, $subscription->status === Subscription::PAST_DUE ? now() : null);
+        $conversationId = $periodKey.'-a'.$subscription->dunning_attempts.'-'.Str::lower(Str::random(6));
+
+        if ($quote->charge <= 0) {
+            // Kredi bakiyesi yeniliyor: kart tahsilatı yok.
+            $this->renewed($subscription, $quote, $lifecycle, $conversationId, null);
+
+            return;
+        }
+
+        try {
+            $payment = $iyzico->chargeStoredCard($subscription, $quote->charge, $conversationId, $quote->plan, $quote->billingPeriod);
+        } catch (Throwable $e) {
+            $this->failed($subscription, $quote, $lifecycle, $conversationId, $e->getMessage());
+
+            return;
+        }
+
+        if ($payment->getStatus() !== 'success') {
+            $this->failed($subscription, $quote, $lifecycle, $conversationId, $payment->getErrorMessage());
+
+            return;
+        }
+
+        $this->renewed($subscription, $quote, $lifecycle, $conversationId, $payment->getPaymentId());
+    }
+
+    private function renewed(Subscription $subscription, RenewalQuote $quote, SubscriptionLifecycle $lifecycle, string $conversationId, ?string $paymentId): void
+    {
+        try {
+            SubscriptionPayment::create([
+                'subscription_id' => $subscription->id,
+                'client_id' => $subscription->client_id,
+                'amount' => $quote->charge,
+                'status' => 'succeeded',
+                'type' => SubscriptionPayment::RENEWAL,
+                'iyzico_payment_id' => $paymentId,
+                'conversation_id' => $conversationId,
+                'paid_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            Log::critical('iyzico yenileme tahsilatı başarılı ama ödeme kaydı yazılamadı; elle mutabakat gerekiyor (çift tahsilat riski).', [
+                'subscription_id' => $subscription->id,
+                'iyzico_payment_id' => $paymentId,
+                'conversation_id' => $conversationId,
+                'amount' => $quote->charge,
+                'exception' => $e->getMessage(),
+            ]);
+            $this->error("Abonelik #{$subscription->id}: tahsilat alındı ama ödeme kaydı yazılamadı (iyzico_payment_id: {$paymentId}).");
+
+            return;
+        }
+
+        try {
+            $lifecycle->renew($subscription, $quote);
+            $this->info("Abonelik #{$subscription->id} yenilendi ({$quote->charge} TRY).");
+        } catch (Throwable $e) {
+            Log::critical('iyzico yenileme tahsilatı ve ödeme kaydı başarılı ama abonelik dönemi güncellenemedi; elle mutabakat gerekiyor.', [
+                'subscription_id' => $subscription->id,
+                'iyzico_payment_id' => $paymentId,
+                'conversation_id' => $conversationId,
+                'amount' => $quote->charge,
+                'exception' => $e->getMessage(),
+            ]);
+            $this->error("Abonelik #{$subscription->id}: tahsilat ve ödeme kaydı başarılı ama dönem güncellenemedi.");
+        }
+    }
+
+    private function failed(Subscription $subscription, RenewalQuote $quote, SubscriptionLifecycle $lifecycle, string $conversationId, ?string $reason): void
+    {
         SubscriptionPayment::create([
             'subscription_id' => $subscription->id,
             'client_id' => $subscription->client_id,
-            'amount' => $amount,
+            'amount' => $quote->charge,
             'status' => 'failed',
+            'type' => SubscriptionPayment::RENEWAL,
             'conversation_id' => $conversationId,
-            'failure_reason' => $reason,
+            'failure_reason' => mb_substr((string) $reason, 0, 255),
         ]);
 
-        // Kod hook noktası — bu fazda otomatik e-posta bildirimi yok, sadece
-        // status past_due'a düşüyor ve bir sonraki günlük çalıştırmada
-        // tekrar denenecek.
-        $this->warn("Abonelik #{$subscription->id} tahsilatı başarısız: {$reason}");
+        $canceled = $lifecycle->markPastDue($subscription);
+
+        $recipients = $subscription->client->users->where('role', 'user')->pluck('email')->filter();
+        if ($recipients->isNotEmpty()) {
+            Mail::to($recipients->all())->queue(new PaymentFailedMail($subscription->fresh() ?? $subscription, $quote->charge, $canceled));
+        }
+
+        $this->warn("Abonelik #{$subscription->id} tahsilatı başarısız".($canceled ? ' (son deneme, iptal edildi)' : '').": {$reason}");
     }
 }

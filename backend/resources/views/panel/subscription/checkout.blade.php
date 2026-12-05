@@ -5,6 +5,6 @@
     </x-slot>
 
     <div class="max-w-4xl">
-        @include('panel.subscription._checkout-form', ['plans' => $plans, 'onboarding' => $onboarding])
+        @include('panel.subscription._checkout-form', ['plans' => $plans, 'onboarding' => $onboarding, 'changeMode' => $changeMode ?? false])
     </div>
 </x-app-layout>

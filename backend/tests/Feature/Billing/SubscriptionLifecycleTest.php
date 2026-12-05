@@ -11,6 +11,7 @@ use App\Services\Billing\InvalidSubscriptionTransition;
 use App\Services\Billing\SubscriptionLifecycle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
+use Tests\Concerns\CreatesCheckouts;
 use Tests\Fakes\FakeIyzicoGateway;
 use Tests\TestCase;
 
@@ -21,7 +22,7 @@ use Tests\TestCase;
  */
 class SubscriptionLifecycleTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesCheckouts, RefreshDatabase;
 
     private SubscriptionLifecycle $lifecycle;
 
@@ -100,7 +101,8 @@ class SubscriptionLifecycleTest extends TestCase
 
         // Ödeme sayfasından başarılı ödeme.
         $plan = Plan::factory()->create();
-        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok', "sub-{$subscription->id}-{$plan->id}-monthly-x");
+        $this->pendingCheckout($subscription, $plan);
+        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok');
         $this->post(route('subscription.callback'), ['token' => 'tok'])->assertOk();
 
         $this->assertSame(Subscription::ACTIVE, $subscription->fresh()->status);
@@ -146,7 +148,8 @@ class SubscriptionLifecycleTest extends TestCase
         $bot->forceFill(['paused_at' => null])->save();
 
         $plan = Plan::factory()->create();
-        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok', "sub-{$subscription->id}-{$plan->id}-monthly-x");
+        $this->pendingCheckout($subscription, $plan);
+        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok');
         $this->post(route('subscription.callback'), ['token' => 'tok'])->assertOk();
 
         $this->assertFalse($bot->fresh()->is_active);

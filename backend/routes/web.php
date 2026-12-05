@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BotController;
+use App\Http\Controllers\IyzicoWebhookController;
 use App\Http\Controllers\OfferTemplateController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\PackageController;
@@ -43,6 +44,11 @@ Route::get('/dashboard', function () {
 // gelebilir, bkz. bootstrap/app.php CSRF istisnası.
 Route::match(['get', 'post'], 'payment/iyzico/callback', [PaymentCallbackController::class, 'iyzicoCheckout'])
     ->name('subscription.callback');
+
+// Faz 3b (B4): iyzico bildirimleri. İmza IyzicoWebhookController'da doğrulanır.
+Route::post('payment/iyzico/webhook', IyzicoWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('subscription.webhook');
 
 // Faz 2.4: özel dosyaların süreli, imzalı indirme bağlantısı (yerel disk).
 Route::get('files/download', SignedUploadDownloadController::class)
@@ -88,6 +94,11 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
         Route::post('subscription/checkout', [PanelSubscriptionController::class, 'startCheckout'])->name('subscription.checkout.start');
         Route::post('subscription/cancel', [PanelSubscriptionController::class, 'cancel'])->name('subscription.cancel');
         Route::post('subscription/resume', [PanelSubscriptionController::class, 'resume'])->name('subscription.resume');
+        Route::get('subscription/card', [PanelSubscriptionController::class, 'card'])->name('subscription.card');
+        Route::post('subscription/card', [PanelSubscriptionController::class, 'startCardUpdate'])->name('subscription.card.start');
+        Route::get('subscription/change', [PanelSubscriptionController::class, 'previewChange'])->name('subscription.change');
+        Route::post('subscription/change', [PanelSubscriptionController::class, 'change'])->name('subscription.change.store');
+        Route::delete('subscription/change', [PanelSubscriptionController::class, 'cancelChange'])->name('subscription.change.cancel');
 
         Route::resource('packages', PackageController::class)->except(['show']);
     });

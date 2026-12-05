@@ -9,6 +9,7 @@ use App\Models\SubscriptionPayment;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesCheckouts;
 use Tests\Fakes\FakeIyzicoGateway;
 use Tests\TestCase;
 
@@ -19,7 +20,7 @@ use Tests\TestCase;
  */
 class PaymentIdempotencyTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesCheckouts, RefreshDatabase;
 
     private Subscription $subscription;
 
@@ -34,9 +35,9 @@ class PaymentIdempotencyTest extends TestCase
         $client = Client::factory()->withBillingProfile()->create();
         $this->plan = Plan::factory()->create(['monthly_price' => 990]);
         $this->subscription = Subscription::factory()->for($client)->trialing()->create();
-        $this->conversationId = "sub-{$this->subscription->id}-{$this->plan->id}-monthly-abc123";
+        $this->conversationId = $this->pendingCheckout($this->subscription, $this->plan)->conversation_id;
 
-        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok', $this->conversationId);
+        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok');
     }
 
     public function test_conversation_id_is_unique_at_database_level(): void

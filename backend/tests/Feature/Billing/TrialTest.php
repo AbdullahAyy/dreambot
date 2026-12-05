@@ -10,6 +10,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Tests\Concerns\CreatesCheckouts;
 use Tests\Fakes\FakeIyzicoGateway;
 use Tests\TestCase;
 
@@ -20,7 +21,7 @@ use Tests\TestCase;
  */
 class TrialTest extends TestCase
 {
-    use RefreshDatabase;
+    use CreatesCheckouts, RefreshDatabase;
 
     private function profilePayload(): array
     {
@@ -131,7 +132,8 @@ class TrialTest extends TestCase
         $subscription = Subscription::factory()->for($client)->trialing(now()->addDays(10))->create();
         $plan = Plan::factory()->create(['monthly_price' => 990]);
         $iyzico = FakeIyzicoGateway::install($this->app);
-        $iyzico->checkoutSucceeds('tok', "sub-{$subscription->id}-{$plan->id}-monthly-x");
+        $this->pendingCheckout($subscription, $plan);
+        $iyzico->checkoutSucceeds('tok');
 
         $this->actingAs($user)->post(route('subscription.callback'), ['token' => 'tok'])->assertOk();
 
@@ -153,7 +155,8 @@ class TrialTest extends TestCase
         $this->artisan('subscriptions:process-trials');
         $this->assertFalse($bot->fresh()->is_active);
 
-        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok', "sub-{$subscription->id}-{$plan->id}-yearly-x");
+        $this->pendingCheckout($subscription, $plan, 'yearly');
+        FakeIyzicoGateway::install($this->app)->checkoutSucceeds('tok');
         $this->post(route('subscription.callback'), ['token' => 'tok'])->assertOk();
 
         $subscription->refresh();

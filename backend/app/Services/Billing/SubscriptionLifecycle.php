@@ -24,6 +24,13 @@ class SubscriptionLifecycle
 {
     public const TRIAL_DAYS = 14;
 
+    /**
+     * Dunning (B7): ilk başarısız yenilemeden sonraki tekrar denemeler,
+     * ilk başarısızlık gününden itibaren gün olarak. Sonuncusu da
+     * başarısız olursa abonelik `canceled` olur.
+     */
+    public const DUNNING_RETRY_DAYS = [1, 3, 7];
+
     /** @var array<string, list<string>> mevcut durum => gidilebilecek durumlar */
     public const TRANSITIONS = [
         Subscription::TRIALING => [Subscription::ACTIVE, Subscription::EXPIRED],
@@ -79,31 +86,140 @@ class SubscriptionLifecycle
             'current_period_starts_at' => $periodStart,
             'current_period_ends_at' => $base->copy()->addMonthsNoOverflow(self::months($billingPeriod)),
             ...self::clearedCancellation(),
+            ...self::clearedDunning(),
+            ...self::clearedPlanChanges(),
         ]);
     }
 
-    /** Saklı kartla başarılı yenileme: dönem bir aralık ileri alınır. */
-    public function renew(Subscription $subscription, float $amount): void
+    /**
+     * Başarılı yenileme (saklı kartla ya da past_due'da yeni kartla).
+     * active: dönem kaldığı yerden bir aralık ileri alınır. past_due:
+     * hizmet duraklatılmış olduğu için yeni dönem ödeme anında başlar.
+     * Bekleyen downgrade ve bildirilmiş fiyat değişikliği burada uygulanır.
+     *
+     * @param  array<string, mixed>  $card  past_due'da yeni kartla ödendiyse
+     */
+    public function renew(Subscription $subscription, RenewalQuote $quote, array $card = []): void
     {
         $this->assertStatus($subscription, [Subscription::ACTIVE, Subscription::PAST_DUE]);
 
-        $from = $subscription->current_period_ends_at ?? now();
+        $from = $subscription->status === Subscription::PAST_DUE
+            ? now()
+            : ($subscription->current_period_ends_at ?? now());
 
         $this->transition($subscription, Subscription::ACTIVE, [
-            'price' => $amount,
+            ...$card,
+            'plan_id' => $quote->plan->id,
+            'billing_period' => $quote->billingPeriod,
+            'price' => $quote->price,
+            'credit_balance' => round((float) $subscription->credit_balance - $quote->creditUsed, 2),
             'current_period_starts_at' => $from,
-            'current_period_ends_at' => $from->copy()->addMonthsNoOverflow(self::months((string) $subscription->billing_period)),
+            'current_period_ends_at' => $from->copy()->addMonthsNoOverflow(self::months($quote->billingPeriod)),
+            ...($quote->appliesNextPrice || $quote->appliesPendingPlan ? ['next_price' => null, 'next_price_applies_from' => null] : []),
+            'pending_plan_id' => null,
+            'pending_billing_period' => null,
+            ...self::clearedDunning(),
         ]);
     }
 
-    /** Yenileme tahsilatı başarısız. Zaten past_due ise durum değişmez. */
-    public function markPastDue(Subscription $subscription): void
+    /**
+     * Yenileme tahsilatı başarısız. active → past_due ve dunning başlar;
+     * zaten past_due ise bu bir tekrar denemenin başarısızlığıdır: sıradaki
+     * deneme planlanır ya da denemeler bittiyse abonelik `canceled` olur.
+     *
+     * @return bool abonelik bu çağrıyla iptal edildiyse true
+     */
+    public function markPastDue(Subscription $subscription): bool
     {
-        if ($subscription->status === Subscription::PAST_DUE) {
-            return;
+        if ($subscription->status !== Subscription::PAST_DUE) {
+            $failedAt = now();
+            $this->transition($subscription, Subscription::PAST_DUE, [
+                'payment_failed_at' => $failedAt,
+                'dunning_attempts' => 0,
+                'next_retry_at' => $failedAt->copy()->startOfDay()->addDays(self::DUNNING_RETRY_DAYS[0]),
+            ]);
+
+            return false;
         }
 
-        $this->transition($subscription, Subscription::PAST_DUE);
+        $attempts = $subscription->dunning_attempts + 1;
+
+        if ($attempts >= count(self::DUNNING_RETRY_DAYS)) {
+            $this->transition($subscription, Subscription::CANCELED, [
+                'dunning_attempts' => $attempts,
+                'next_retry_at' => null,
+                'canceled_at' => now(),
+                'cancellation_reason' => 'Ödeme alınamadı ('.count(self::DUNNING_RETRY_DAYS).' tekrar deneme başarısız).',
+            ]);
+
+            return true;
+        }
+
+        $failedAt = $subscription->payment_failed_at ?? now();
+        $this->write($subscription, [
+            'dunning_attempts' => $attempts,
+            'next_retry_at' => $failedAt->copy()->startOfDay()->addDays(self::DUNNING_RETRY_DAYS[$attempts]),
+        ]);
+
+        return false;
+    }
+
+    /** Upgrade (B5): hemen uygulanır, yeni dönem bugünden başlar. */
+    public function changePlan(Subscription $subscription, PlanChangeQuote $quote): void
+    {
+        $this->assertStatus($subscription, [Subscription::ACTIVE]);
+
+        if (! $quote->isUpgrade() || ! $quote->newPeriodEndsAt) {
+            throw InvalidSubscriptionTransition::because('Yalnızca upgrade hemen uygulanır.');
+        }
+
+        $this->transition($subscription, Subscription::ACTIVE, [
+            'plan_id' => $quote->plan->id,
+            'billing_period' => $quote->billingPeriod,
+            'price' => $quote->price,
+            'credit_balance' => $quote->remainingCredit,
+            'current_period_starts_at' => $quote->effectiveAt,
+            'current_period_ends_at' => $quote->newPeriodEndsAt,
+            ...self::clearedPlanChanges(),
+        ]);
+    }
+
+    /** Downgrade (B5): dönem sonunda, yenilemede uygulanır. */
+    public function schedulePlanChange(Subscription $subscription, PlanChangeQuote $quote): void
+    {
+        $this->assertStatus($subscription, [Subscription::ACTIVE]);
+
+        if (! $quote->isDowngrade()) {
+            throw InvalidSubscriptionTransition::because('Yalnızca downgrade dönem sonuna planlanır.');
+        }
+
+        $this->write($subscription, [
+            'pending_plan_id' => $quote->plan->id,
+            'pending_billing_period' => $quote->billingPeriod,
+        ]);
+    }
+
+    public function cancelScheduledPlanChange(Subscription $subscription): void
+    {
+        $this->write($subscription, ['pending_plan_id' => null, 'pending_billing_period' => null]);
+    }
+
+    /** @param  array<string, mixed>  $card */
+    public function updateCard(Subscription $subscription, array $card): void
+    {
+        $this->write($subscription, $card);
+    }
+
+    /**
+     * Fiyat değişikliği bildirimi (B6): yeni fiyat `$appliesFrom` tarihinden
+     * sonraki ilk yenilemede uygulanır. Kilitli fiyatla aynıysa bekleyen
+     * değişiklik temizlenir.
+     */
+    public function scheduleNextPrice(Subscription $subscription, float $price, Carbon $appliesFrom): void
+    {
+        $this->write($subscription, round($price, 2) === round((float) $subscription->price, 2)
+            ? ['next_price' => null, 'next_price_applies_from' => null]
+            : ['next_price' => $price, 'next_price_applies_from' => $appliesFrom]);
     }
 
     /** Kullanıcı iptal etti: dönem sonuna kadar hizmet sürer. */
@@ -193,6 +309,31 @@ class SubscriptionLifecycle
 
         (clone $bots)->whereNull('banned_at')->update(['is_active' => true, 'paused_at' => null]);
         (clone $bots)->whereNotNull('banned_at')->update(['paused_at' => null]);
+    }
+
+    /**
+     * Durum değiştirmeyen alanlar (dunning sayacı, bekleyen plan, kart).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function write(Subscription $subscription, array $attributes): void
+    {
+        $subscription->forceFill($attributes)->save();
+    }
+
+    /** @return array<string, mixed> */
+    private static function clearedDunning(): array
+    {
+        return ['payment_failed_at' => null, 'dunning_attempts' => 0, 'next_retry_at' => null];
+    }
+
+    /** @return array<string, null> */
+    private static function clearedPlanChanges(): array
+    {
+        return [
+            'pending_plan_id' => null, 'pending_billing_period' => null,
+            'next_price' => null, 'next_price_applies_from' => null,
+        ];
     }
 
     /** @return array<string, null> */

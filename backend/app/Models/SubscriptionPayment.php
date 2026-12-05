@@ -7,11 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'subscription_id', 'client_id', 'amount', 'currency', 'status',
+    'subscription_id', 'client_id', 'amount', 'currency', 'status', 'type',
     'iyzico_payment_id', 'conversation_id', 'failure_reason', 'raw_response', 'paid_at',
 ])]
 class SubscriptionPayment extends Model
 {
+    public const INITIAL = 'initial';
+
+    public const RENEWAL = 'renewal';
+
+    public const UPGRADE = 'upgrade';
+
+    public const CARD_VERIFICATION = 'card_verification';
+
     protected function casts(): array
     {
         return [

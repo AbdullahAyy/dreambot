@@ -2,24 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Plan;
-use App\Models\Subscription;
-use App\Models\SubscriptionPayment;
-use App\Services\Billing\SubscriptionLifecycle;
-use App\Services\Iyzico\IyzicoGateway;
+use App\Models\PaymentCheckout;
+use App\Services\Billing\CheckoutOutcome;
+use App\Services\Billing\CheckoutService;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
  * iyzico'nun Checkout Form'dan (3D Secure dahil) döndüğü, oturumsuz
- * gelebilen callback — bkz. bootstrap/app.php CSRF istisnası. Doğru
- * aboneliği VE bu işlemde ödenmesi gereken plan/dönemi bulmak için
- * ekstra bir DB kolonu yerine `conversationId`'ye gömülü veriler
- * kullanılır (bkz. IyzicoGateway::originalConversationIdFor) — abonelik satırının
- * o anki (değişmiş olabilecek) durumuna asla güvenilmez.
+ * gelebilen callback (bkz. bootstrap/app.php CSRF istisnası). İşin
+ * kendisi CheckoutService::complete'te: webhook da aynı yere düşer
+ * (bkz. IyzicoWebhookController). Kullanıcı 3DS sonrası pencereyi
+ * kapatırsa callback hiç gelmez; ödeme webhook ile tamamlanır.
  *
  * Panelin checkout ekranı ödeme sayfasını artık kendi domain'inde bir
  * modal içinde iframe olarak açıyor (bkz. Panel\SubscriptionController,
@@ -38,14 +33,12 @@ use Illuminate\Support\Facades\Log;
  */
 class PaymentCallbackController extends Controller
 {
-    public function iyzicoCheckout(Request $request, IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): View
+    public function iyzicoCheckout(Request $request, CheckoutService $checkouts): View
     {
         $token = $request->input('token');
 
-        // Prod'da LOG_LEVEL=warning olduğu için bilinçli olarak warning
-        // kullanılıyor — bu düşük trafikli, kritik bir uç nokta; sessizce
-        // atlanan bir callback'i (ör. eksik token) teşhis edebilmek log
-        // seviyesini genel olarak düşürmekten daha değerli.
+        // Prod'da LOG_LEVEL=warning: düşük trafikli, kritik bir uç nokta;
+        // sessizce atlanan bir callback'i teşhis edebilmek için warning.
         Log::warning('iyzico callback alındı', [
             'has_token' => (bool) $token,
             'method' => $request->method(),
@@ -55,97 +48,25 @@ class PaymentCallbackController extends Controller
             return $this->breakout('panel.subscription.checkout', ['error' => 'Ödeme sonucu alınamadı.']);
         }
 
-        $result = $iyzico->retrieveCheckoutForm($token);
+        $outcome = $checkouts->complete((string) $token, 'callback');
+        $purpose = $outcome->checkout?->purpose;
 
-        // $result->getConversationId() BURADA KULLANILMAZ: iyzico'nun
-        // retrieve yanıtı bu alana bizim retrieve isteğimize koyduğumuz
-        // (rastgele) conversationId'yi yansıtıyor, initialize sırasında
-        // gömdüğümüz orijinali değil (bkz. IyzicoClient). Orijinali
-        // initialize anında kendimiz sakladığımız cache'ten okuyoruz.
-        $conversationId = $iyzico->originalConversationIdFor($token);
-        $parsed = $this->parseConversationId($conversationId);
-
-        Log::warning('iyzico checkout sonucu çözüldü', [
-            'status' => $result->getStatus(),
-            'conversation_id' => $conversationId,
-            'parsed' => $parsed !== null,
-        ]);
-
-        if (! $parsed) {
-            return $this->breakout('panel.subscription.show', ['error' => 'Abonelik bulunamadı.']);
-        }
-
-        [$subscriptionId, $planId, $billingPeriod] = $parsed;
-        $subscription = Subscription::find($subscriptionId);
-        $plan = Plan::find($planId);
-
-        if (! $subscription || ! $plan) {
-            return $this->breakout('panel.subscription.show', ['error' => 'Abonelik bulunamadı.']);
-        }
-
-        // Replay koruması: bu tam checkout denemesi (conversationId) için
-        // daha önce bir ödeme kaydı işlendiyse, aynı callback URL'i tekrar
-        // ziyaret etmek (ör. tarayıcı geçmişinden) dönemi bir daha ücretsiz
-        // uzatmasın veya tekrar aktive etmesin.
-        if (SubscriptionPayment::where('conversation_id', $conversationId)->exists()) {
-            return $this->alreadyProcessed();
-        }
-
-        $amount = $plan->priceFor($billingPeriod);
-
-        if ($result->getStatus() !== 'success') {
-            try {
-                SubscriptionPayment::create([
-                    'subscription_id' => $subscription->id,
-                    'client_id' => $subscription->client_id,
-                    'amount' => $amount,
-                    'status' => 'failed',
-                    'conversation_id' => $conversationId,
-                    'failure_reason' => $result->getErrorMessage(),
-                ]);
-            } catch (UniqueConstraintViolationException) {
-                return $this->alreadyProcessed();
-            }
-
-            return $this->breakout('panel.subscription.checkout', [
-                'error' => 'Ödeme başarısız oldu: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'),
-            ]);
-        }
-
-        // Ödeme kaydı aboneliği güncellemeden ÖNCE ve aynı transaction'da
-        // yazılır: conversation_id unique olduğu için (B8) aynı callback
-        // eşzamanlı iki kez gelirse ikincisi INSERT'te takılır ve aboneliğe
-        // hiç dokunmadan geri alınır. Yukarıdaki exists() kontrolü bu yarışı
-        // tek başına engelleyemiyordu.
-        try {
-            DB::transaction(function () use ($subscription, $plan, $billingPeriod, $result, $amount, $conversationId, $lifecycle) {
-                SubscriptionPayment::create([
-                    'subscription_id' => $subscription->id,
-                    'client_id' => $subscription->client_id,
-                    'amount' => $amount,
-                    'status' => 'succeeded',
-                    'iyzico_payment_id' => $result->getPaymentId(),
-                    'conversation_id' => $conversationId,
-                    'paid_at' => now(),
-                ]);
-
-                $lifecycle->activate($subscription, $plan, $billingPeriod, $amount, [
-                    'card_token' => $result->getCardToken(),
-                    'card_user_key' => $result->getCardUserKey(),
-                    'card_brand' => $result->getCardAssociation(),
-                    'card_last4' => $result->getLastFourDigits(),
-                ]);
-            });
-        } catch (UniqueConstraintViolationException) {
-            return $this->alreadyProcessed();
-        }
-
-        return $this->breakout('panel.subscription.show', ['status' => 'Ödemeniz alındı, aboneliğiniz aktif.']);
-    }
-
-    protected function alreadyProcessed(): View
-    {
-        return $this->breakout('panel.subscription.show', ['status' => 'Bu ödeme zaten işlendi.']);
+        return match ($outcome->result) {
+            CheckoutOutcome::SUCCEEDED => $this->breakout('panel.subscription.show', ['status' => match ($purpose) {
+                PaymentCheckout::CARD_UPDATE => 'Kartınız güncellendi. Doğrulama için çekilen 1 TL iade edildi.',
+                PaymentCheckout::RECOVERY => 'Ödemeniz alındı, kartınız güncellendi ve aboneliğiniz yeniden aktif.',
+                default => 'Ödemeniz alındı, aboneliğiniz aktif.',
+            }]),
+            CheckoutOutcome::FAILED => $this->breakout(
+                $purpose === PaymentCheckout::SUBSCRIBE ? 'panel.subscription.checkout' : 'panel.subscription.card',
+                ['error' => 'Ödeme başarısız oldu: '.($outcome->message ?? 'Bilinmeyen hata')],
+            ),
+            CheckoutOutcome::ALREADY_PROCESSED => $this->breakout('panel.subscription.show', ['status' => 'Bu ödeme zaten işlendi.']),
+            CheckoutOutcome::ERROR => $this->breakout('panel.subscription.show', [
+                'error' => 'Ödemeniz alındı ancak işlenirken bir sorun oluştu. Ekibimiz bilgilendirildi; tekrar ödeme yapmayın.',
+            ]),
+            default => $this->breakout('panel.subscription.show', ['error' => 'Abonelik bulunamadı.']),
+        };
     }
 
     /**
@@ -158,22 +79,5 @@ class PaymentCallbackController extends Controller
         }
 
         return view('payment.breakout', ['url' => route($routeName)]);
-    }
-
-    /**
-     * `sub-{subscriptionId}-{planId}-{billingPeriod}-{random}` formatını
-     * çözer. `subscriptionId`/`planId` sayısal olmalı, `billingPeriod`
-     * yalnızca bilinen iki değerden biri olabilir — format uymazsa null
-     * döner (abonelik bulunamadı olarak ele alınır).
-     *
-     * @return array{0: int, 1: int, 2: string}|null
-     */
-    protected function parseConversationId(?string $conversationId): ?array
-    {
-        if (! $conversationId || ! preg_match('/^sub-(\d+)-(\d+)-(monthly|yearly)-/', $conversationId, $m)) {
-            return null;
-        }
-
-        return [(int) $m[1], (int) $m[2], $m[3]];
     }
 }

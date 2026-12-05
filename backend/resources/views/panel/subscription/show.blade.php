@@ -78,6 +78,45 @@
                     </div>
                 </div>
 
+                @if ($subscription->status === \App\Models\Subscription::PAST_DUE)
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+                        <span>
+                            Yenileme ödemeniz alınamadı, botlarınız duraklatıldı.
+                            @if ($subscription->next_retry_at) Kartınız {{ $subscription->next_retry_at->format('d.m.Y') }} tarihinde tekrar denenecek. @endif
+                        </span>
+                        <a href="{{ route('panel.subscription.card') }}" class="rounded-lg bg-rose-500/20 px-3 py-1.5 font-semibold text-rose-300 transition hover:bg-rose-500/30">Kartı güncelle ve öde</a>
+                    </div>
+                @endif
+
+                @if ($subscription->pendingPlan)
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[var(--card2)] px-3 py-2 text-xs text-[var(--muted)]">
+                        <span>
+                            {{ $subscription->current_period_ends_at?->format('d.m.Y') }} tarihinde
+                            {{ $subscription->pendingPlan->name }} ({{ \App\Models\Subscription::BILLING_PERIOD_LABELS[$subscription->pending_billing_period] ?? '' }})
+                            planına geçilecek.
+                        </span>
+                        <form method="POST" action="{{ route('panel.subscription.change.cancel') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg px-3 py-1.5 font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">Vazgeç</button>
+                        </form>
+                    </div>
+                @endif
+
+                @if ($subscription->next_price !== null && $subscription->next_price_applies_from)
+                    <p class="mt-4 rounded-lg bg-[var(--card2)] px-3 py-2 text-xs text-[var(--muted)]">
+                        Planınızın fiyatı değişti. Yeni fiyat ({{ number_format((float) $subscription->next_price, 2, ',', '.') }}₺)
+                        {{ \App\Services\Billing\PriceChangeNotifier::firstRenewalOnOrAfter($subscription, $subscription->next_price_applies_from)->format('d.m.Y') }}
+                        tarihindeki yenilemeden itibaren uygulanacak.
+                    </p>
+                @endif
+
+                @if ((float) $subscription->credit_balance > 0)
+                    <p class="mt-4 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-400">
+                        Kredi bakiyeniz: {{ number_format((float) $subscription->credit_balance, 2, ',', '.') }}₺ (sonraki yenilemelerden düşülür).
+                    </p>
+                @endif
+
                 @if ($subscription->isCancelScheduled())
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
                         <span>Bu abonelik dönem sonunda ({{ $subscription->current_period_ends_at?->format('d.m.Y') }}) iptal edilecek.</span>
@@ -116,10 +155,10 @@
                     <p class="mt-4 text-sm text-[var(--muted)]">Henüz kayıtlı bir ödeme yöntemi yok.</p>
                 @endif
 
-                <a href="{{ route('panel.subscription.checkout') }}"
+                <a href="{{ $subscription->hasStoredCard() ? route('panel.subscription.card') : route('panel.subscription.checkout') }}"
                     class="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">
                     <i data-lucide="plus" class="h-4 w-4"></i>
-                    {{ $subscription->hasPaymentMethod() ? 'Kartı Güncelle' : 'Kart Ekle' }}
+                    {{ $subscription->hasStoredCard() ? 'Kartı Güncelle' : 'Kart Ekle' }}
                 </a>
                 <p class="mt-2 text-xs text-[var(--muted)]">
                     Ödemeleriniz iyzico üzerinden güvenle işlenir. Kart bilgileriniz hiçbir zaman doğrudan bizim sunucularımızda saklanmaz.
@@ -150,8 +189,8 @@
                                         @endif
                                     </p>
                                 </div>
-                                <span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $payment->status === 'succeeded' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-rose-500/10 text-rose-500' }}">
-                                    {{ $payment->status === 'succeeded' ? 'Başarılı' : 'Başarısız' }}
+                                <span class="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold {{ $payment->status === 'failed' ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500' }}">
+                                    {{ ['succeeded' => 'Başarılı', 'refunded' => 'İade edildi', 'failed' => 'Başarısız'][$payment->status] ?? $payment->status }}
                                 </span>
                             </div>
                         @endforeach
@@ -167,7 +206,7 @@
                     </span>
                     <div class="flex-1">
                         <p class="text-sm font-semibold text-[var(--text)]">Planınızı değiştirmek mi istiyorsunuz?</p>
-                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme veya düşürme bir sonraki yenilemede geçerli olur.</p>
+                        <p class="mt-1 text-sm text-[var(--muted)]">Yükseltme hemen geçerli olur, kalan süreniz yeni plandan düşülür. Düşürme dönem sonunda uygulanır.</p>
                         <div class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('panel.subscription.checkout') }}"
                                 class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--card2)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] transition hover:bg-[var(--overlay-strong)]">

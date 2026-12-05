@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Subscription;
 use App\Services\Billing\SubscriptionLifecycle;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,7 +24,12 @@ class EnsureOnboardingComplete
 {
     private const STEP_ONE_ROUTES = ['panel.profile.edit', 'panel.profile.update'];
 
-    private const STEP_TWO_ROUTES = ['panel.subscription.checkout', 'panel.subscription.checkout.start'];
+    // Hizmeti durmuş (deneme bitmiş, past_due, iptal) client'ın erişebildiği
+    // sayfalar: plan seçimi ve past_due'da gecikmiş ödemeyi yeni kartla ödeme.
+    private const STEP_TWO_ROUTES = [
+        'panel.subscription.checkout', 'panel.subscription.checkout.start',
+        'panel.subscription.card', 'panel.subscription.card.start',
+    ];
 
     public function __construct(private readonly SubscriptionLifecycle $lifecycle) {}
 
@@ -65,7 +71,10 @@ class EnsureOnboardingComplete
                 return $next($request);
             }
 
-            return redirect()->route('panel.subscription.checkout');
+            // past_due (dunning): gecikmiş ödemeyi kart güncelleme ekranından öde.
+            return redirect()->route($client->subscription?->status === Subscription::PAST_DUE
+                ? 'panel.subscription.card'
+                : 'panel.subscription.checkout');
         }
 
         return $next($request);

@@ -3,14 +3,15 @@
 namespace App\Services\Iyzico;
 
 use App\Models\Client;
+use App\Models\PaymentCheckout;
 use App\Models\Plan;
 use App\Models\Subscription;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Iyzipay\Model\Address;
 use Iyzipay\Model\BasketItem;
 use Iyzipay\Model\BasketItemType;
 use Iyzipay\Model\Buyer;
+use Iyzipay\Model\Cancel;
 use Iyzipay\Model\CheckoutForm;
 use Iyzipay\Model\CheckoutFormInitialize;
 use Iyzipay\Model\Currency;
@@ -20,6 +21,7 @@ use Iyzipay\Model\PaymentCard;
 use Iyzipay\Model\PaymentChannel;
 use Iyzipay\Model\PaymentGroup;
 use Iyzipay\Options;
+use Iyzipay\Request\CreateCancelRequest;
 use Iyzipay\Request\CreateCheckoutFormInitializeRequest;
 use Iyzipay\Request\CreatePaymentRequest;
 use Iyzipay\Request\RetrieveCheckoutFormRequest;
@@ -44,60 +46,47 @@ class IyzicoClient implements IyzicoGateway
     }
 
     /**
-     * İlk ödeme + kart kaydı: iyzico'nun hosted Checkout Form'unu başlatır.
-     * Dönen `paymentPageUrl`'e kullanıcı yönlendirilir, 3D Secure dahil tüm
-     * akışı iyzico'nun sayfası yönetir.
+     * Hosted Checkout Form (3D Secure dahil tüm akışı iyzico'nun sayfası
+     * yönetir). Plan, dönem, tutar ve conversationId PaymentCheckout
+     * kaydından gelir: aboneliğin o anki (değişebilir) satırından değil.
      *
-     * Plan/dönem/tutar bilerek `$subscription`'ın MEVCUT (değişebilir)
-     * durumundan değil, doğrudan parametre olarak gelen `$plan`/
-     * `$billingPeriod`'dan hesaplanıyor ve conversationId'ye gömülüyor —
-     * kullanıcı checkout tamamlanmadan ikinci bir plan seçip aynı satırı
-     * güncellerse (ör. ucuz planı ödeyip callback'ten önce pahalı plana
-     * geçerse), callback yine de BU işlemin ödediği plan/tutarı uygular,
-     * satırın o anki durumunu değil (bkz. PaymentCallbackController).
+     * iyzico'nun retrieve yanıtındaki conversationId alanı bizim retrieve
+     * isteğimizin değerini yansıtıyor, initialize'dakini değil (canlıda
+     * görüldü). Bu yüzden token ↔ conversationId eşlemesi PaymentCheckout
+     * tablosunda tutulur; webhook saatler sonra gelse de bulunur.
      */
-    public function initializeCheckoutForm(Subscription $subscription, Plan $plan, string $billingPeriod, string $callbackUrl): CheckoutFormInitialize
+    public function initializeCheckoutForm(Subscription $subscription, PaymentCheckout $checkout, string $callbackUrl): CheckoutFormInitialize
     {
-        $amount = $plan->priceFor($billingPeriod);
-        $conversationId = $this->conversationIdFor($subscription, $plan, $billingPeriod);
+        $amount = (float) $checkout->amount;
+        $plan = $checkout->plan ?? $subscription->pricingPlan;
+        $billingPeriod = $checkout->billing_period ?? (string) $subscription->billing_period;
 
         $request = new CreateCheckoutFormInitializeRequest;
         $request->setLocale(Locale::TR);
-        $request->setConversationId($conversationId);
+        $request->setConversationId($checkout->conversation_id);
         $request->setPrice($this->formatPrice($amount));
         $request->setPaidPrice($this->formatPrice($amount));
         $request->setCurrency(Currency::TL);
-        $request->setBasketId('sub-'.$subscription->id);
+        $request->setBasketId('chk-'.$checkout->id);
         $request->setPaymentGroup(PaymentGroup::SUBSCRIPTION);
         $request->setCallbackUrl($callbackUrl);
         $request->setEnabledInstallments([1]);
+        // Kart değiştirmede yeni kart aynı iyzico kart kullanıcısına eklenir.
+        if (filled($subscription->card_user_key)) {
+            $request->setCardUserKey($subscription->card_user_key);
+        }
         $request->setBuyer($this->buyerFor($subscription));
         $request->setShippingAddress($this->addressFor($subscription->client));
         $request->setBillingAddress($this->addressFor($subscription->client));
-        $request->setBasketItems([$this->basketItemFor($plan, $billingPeriod, $amount)]);
+        $request->setBasketItems([$this->basketItemFor($plan, $billingPeriod, $amount, $checkout->purpose)]);
 
-        $result = CheckoutFormInitialize::create($request, $this->options());
-
-        // iyzico'nun retrieve (checkoutform/auth/ecom/detail) uç noktası,
-        // yanıttaki conversationId alanına BİZİM retrieve isteğine
-        // koyduğumuz değeri yansıtır — initialize sırasında gömdüğümüz
-        // orijinal conversationId'yi DEĞİL (canlıda görüldü: retrieve
-        // sonucu rastgele bir UUID döndü, "sub-..." formatı hiç
-        // çıkmadı). Bu yüzden token→conversationId eşlemesini burada,
-        // ikisini de bildiğimiz anda, kendimiz saklıyoruz.
-        if ($result->getToken()) {
-            Cache::put(self::checkoutCacheKey($result->getToken()), $conversationId, now()->addHours(2));
-        }
-
-        return $result;
+        return CheckoutFormInitialize::create($request, $this->options());
     }
 
     /**
-     * Callback'te iyzico'nun döndürdüğü `token` ile sonucu çeker —
-     * başarılıysa `getCardUserKey()`/`getCardToken()` burada gelir.
-     * Retrieve isteğinin KENDİ conversationId'si yalnızca bu API
-     * çağrısını iyzico tarafında iz sürmek için var; orijinal checkout'un
-     * conversationId'siyle bir ilgisi yok (bkz. initializeCheckoutForm).
+     * Callback/webhook'taki token ile sonucu çeker; başarılıysa
+     * cardUserKey/cardToken burada gelir. Retrieve isteğinin kendi
+     * conversationId'si yalnızca bu çağrının izi içindir.
      */
     public function retrieveCheckoutForm(string $token): CheckoutForm
     {
@@ -109,31 +98,24 @@ class IyzicoClient implements IyzicoGateway
         return CheckoutForm::retrieve($request, $this->options());
     }
 
-    /**
-     * `initializeCheckoutForm`'da saklanan orijinal conversationId'yi
-     * `token` ile geri getirir. Bilerek `pull` değil `get` kullanılır —
-     * iyzico veya tarayıcı aynı callback'i tekrar tetiklerse (ör. çift
-     * POST), ikinci istek de conversationId'yi bulabilmeli ki
-     * PaymentCallbackController'daki `subscription_payments` replay
-     * koruması normal şekilde çalışsın; `pull` ile ilk istek cache'i
-     * silseydi ikinci istek "abonelik bulunamadı" hatasına düşerdi.
-     * TTL (2 saat) doğal olarak temizler.
-     */
-    public function originalConversationIdFor(string $token): ?string
+    public function cancelPayment(string $paymentId, string $conversationId): Cancel
     {
-        return Cache::get(self::checkoutCacheKey($token));
-    }
+        $request = new CreateCancelRequest;
+        $request->setLocale(Locale::TR);
+        $request->setConversationId($conversationId);
+        $request->setPaymentId($paymentId);
+        $request->setIp(request()->ip() ?? '127.0.0.1');
+        $request->setReason('other');
+        $request->setDescription('Kart doğrulama tahsilatı');
 
-    protected static function checkoutCacheKey(string $token): string
-    {
-        return 'iyzico:checkout-conversation:'.$token;
+        return Cancel::create($request, $this->options());
     }
 
     /**
      * Yenileme tahsilatı: saklı `cardUserKey`/`cardToken` ile CVV/3DS
      * olmadan tekrar tahsilat — iyzico'nun resmi tekrar-tahsilat yöntemi.
      */
-    public function chargeStoredCard(Subscription $subscription, float $amount, string $conversationId): Payment
+    public function chargeStoredCard(Subscription $subscription, float $amount, string $conversationId, ?Plan $plan = null, ?string $billingPeriod = null): Payment
     {
         $paymentCard = new PaymentCard;
         $paymentCard->setCardUserKey($subscription->card_user_key);
@@ -146,28 +128,20 @@ class IyzicoClient implements IyzicoGateway
         $request->setPaidPrice($this->formatPrice($amount));
         $request->setCurrency(Currency::TL);
         $request->setInstallment(1);
-        $request->setBasketId('renew-'.$subscription->id.'-'.now()->format('Ymd'));
+        $request->setBasketId(mb_substr($conversationId, 0, 60));
         $request->setPaymentChannel(PaymentChannel::WEB);
         $request->setPaymentGroup(PaymentGroup::SUBSCRIPTION);
         $request->setPaymentCard($paymentCard);
         $request->setBuyer($this->buyerFor($subscription));
         $request->setShippingAddress($this->addressFor($subscription->client));
         $request->setBillingAddress($this->addressFor($subscription->client));
-        $request->setBasketItems([$this->basketItemFor($subscription->pricingPlan, $subscription->billing_period, $amount)]);
+        $request->setBasketItems([$this->basketItemFor(
+            $plan ?? $subscription->pricingPlan,
+            $billingPeriod ?? (string) $subscription->billing_period,
+            $amount,
+        )]);
 
         return Payment::create($request, $this->options());
-    }
-
-    /**
-     * Checkout başlatma sırasında conversationId'ye abonelik id'si +
-     * seçilen plan/dönem gömülür — callback'te ekstra bir DB kolonu
-     * olmadan hem doğru aboneliği bulmak hem de o anki satır durumuna
-     * değil, BU işlemde ödenmesi gereken plan/tutara güvenmek için
-     * (bkz. PaymentCallbackController::resolveCheckout).
-     */
-    public function conversationIdFor(Subscription $subscription, Plan $plan, string $billingPeriod): string
-    {
-        return 'sub-'.$subscription->id.'-'.$plan->id.'-'.$billingPeriod.'-'.Str::random(12);
     }
 
     protected function formatPrice(float $amount): string
@@ -252,13 +226,15 @@ class IyzicoClient implements IyzicoGateway
         ])));
     }
 
-    protected function basketItemFor(Plan $plan, string $billingPeriod, float $amount): BasketItem
+    protected function basketItemFor(?Plan $plan, string $billingPeriod, float $amount, ?string $purpose = null): BasketItem
     {
         $periodLabel = Subscription::BILLING_PERIOD_LABELS[$billingPeriod] ?? $billingPeriod;
 
         $item = new BasketItem;
-        $item->setId('plan-'.$plan->id);
-        $item->setName(config('product.name')." Abonelik — {$plan->name} ({$periodLabel})");
+        $item->setId($plan ? 'plan-'.$plan->id : 'subscription');
+        $item->setName($purpose === PaymentCheckout::CARD_UPDATE
+            ? config('product.name').' kart doğrulama (iade edilir)'
+            : config('product.name')." Abonelik — {$plan?->name} ({$periodLabel})");
         $item->setCategory1('SaaS');
         $item->setItemType(BasketItemType::VIRTUAL);
         $item->setPrice($this->formatPrice($amount));

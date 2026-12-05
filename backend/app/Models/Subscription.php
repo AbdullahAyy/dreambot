@@ -23,6 +23,11 @@ use LogicException;
  * @property Carbon|null $cancel_requested_at
  * @property string|null $cancellation_reason
  * @property Carbon|null $canceled_at
+ * @property Carbon|null $next_price_applies_from
+ * @property Carbon|null $payment_failed_at
+ * @property Carbon|null $next_retry_at
+ * @property int $dunning_attempts
+ * @property string|null $pending_billing_period
  */
 #[Fillable([
     'client_id', 'plan', 'plan_id', 'billing_period', 'price',
@@ -93,6 +98,12 @@ class Subscription extends Model
     {
         return [
             'price' => 'decimal:2',
+            'next_price' => 'decimal:2',
+            'next_price_applies_from' => 'datetime',
+            'credit_balance' => 'decimal:2',
+            'payment_failed_at' => 'datetime',
+            'next_retry_at' => 'datetime',
+            'dunning_attempts' => 'integer',
             'current_period_starts_at' => 'datetime',
             'current_period_ends_at' => 'datetime',
             'trial_ends_at' => 'datetime',
@@ -178,6 +189,21 @@ class Subscription extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(SubscriptionPayment::class);
+    }
+
+    /**
+     * Dönem sonunda geçilecek (downgrade) plan, B5.
+     *
+     * @return BelongsTo<Plan, $this>
+     */
+    public function pendingPlan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class, 'pending_plan_id');
+    }
+
+    public function hasStoredCard(): bool
+    {
+        return filled($this->card_token) && filled($this->card_user_key);
     }
 
     /**

@@ -2,10 +2,12 @@
 
 namespace Tests\Fakes;
 
+use App\Models\PaymentCheckout;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Contracts\Foundation\Application;
+use Iyzipay\Model\Cancel;
 use Iyzipay\Model\CheckoutForm;
 use Iyzipay\Model\CheckoutFormInitialize;
 use Iyzipay\Model\Payment;
@@ -16,7 +18,7 @@ use PHPUnit\Framework\Assert;
  * ayarlanır ve yapılan çağrılar kaydedilir.
  *
  *   $iyzico = FakeIyzicoGateway::install($this->app);
- *   $iyzico->checkoutSucceeds('tok', $conversationId);
+ *   $iyzico->checkoutSucceeds('tok');
  *   $iyzico->chargeFails('Yetersiz bakiye');
  */
 class FakeIyzicoGateway implements IyzicoGateway
@@ -24,17 +26,22 @@ class FakeIyzicoGateway implements IyzicoGateway
     /** @var array<string, CheckoutForm> */
     private array $checkoutResults = [];
 
-    /** @var array<string, string> token => conversationId */
-    private array $conversationIds = [];
-
     /** @var list<Payment> sıradaki tahsilat sonuçları; boşsa başarılı */
     private array $chargeResults = [];
 
-    /** @var list<array{subscription_id: int, amount: float, conversation_id: string}> */
+    public bool $cancelSucceeds = true;
+
+    /** @var list<array{subscription_id: int, amount: float, conversation_id: string, plan_id: int|null, billing_period: string|null}> */
     public array $charges = [];
 
-    /** @var list<array{subscription_id: int, plan_id: int, billing_period: string, conversation_id: string}> */
+    /** @var list<array{subscription_id: int, checkout_id: int, purpose: string, amount: float, token: string}> */
     public array $checkouts = [];
+
+    /** @var list<array{payment_id: string, conversation_id: string}> */
+    public array $cancels = [];
+
+    /** @var list<string> */
+    public array $retrieved = [];
 
     public static function install(Application $app): self
     {
@@ -44,31 +51,31 @@ class FakeIyzicoGateway implements IyzicoGateway
         return $fake;
     }
 
-    public function checkoutSucceeds(string $token, string $conversationId, string $paymentId = 'pay-1'): self
+    public function checkoutSucceeds(string $token, string $paymentId = 'pay-1', string $last4 = '4242'): self
     {
         $result = new CheckoutForm;
         $result->setStatus('success');
         $result->setPaymentStatus('SUCCESS');
         $result->setPaymentId($paymentId);
-        $result->setCardToken('card-token');
+        $result->setCardToken('card-token-'.$last4);
         $result->setCardUserKey('card-user-key');
         $result->setCardAssociation('MASTER_CARD');
-        $result->setLastFourDigits('4242');
+        $result->setLastFourDigits($last4);
 
         $this->checkoutResults[$token] = $result;
-        $this->conversationIds[$token] = $conversationId;
 
         return $this;
     }
 
-    public function checkoutFails(string $token, string $conversationId, string $message = 'Kart reddedildi'): self
+    /** API çağrısı başarılı ama ödeme tamamlanmadı (ör. 3DS reddi). */
+    public function checkoutFails(string $token, string $message = 'Kart reddedildi'): self
     {
         $result = new CheckoutForm;
-        $result->setStatus('failure');
+        $result->setStatus('success');
+        $result->setPaymentStatus('FAILURE');
         $result->setErrorMessage($message);
 
         $this->checkoutResults[$token] = $result;
-        $this->conversationIds[$token] = $conversationId;
 
         return $this;
     }
@@ -93,18 +100,16 @@ class FakeIyzicoGateway implements IyzicoGateway
         return $this;
     }
 
-    public function initializeCheckoutForm(Subscription $subscription, Plan $plan, string $billingPeriod, string $callbackUrl): CheckoutFormInitialize
+    public function initializeCheckoutForm(Subscription $subscription, PaymentCheckout $checkout, string $callbackUrl): CheckoutFormInitialize
     {
-        $conversationId = "sub-{$subscription->id}-{$plan->id}-{$billingPeriod}-fake".count($this->checkouts);
+        $token = 'fake-token-'.(count($this->checkouts) + 1);
         $this->checkouts[] = [
             'subscription_id' => $subscription->id,
-            'plan_id' => $plan->id,
-            'billing_period' => $billingPeriod,
-            'conversation_id' => $conversationId,
+            'checkout_id' => $checkout->id,
+            'purpose' => $checkout->purpose,
+            'amount' => (float) $checkout->amount,
+            'token' => $token,
         ];
-
-        $token = 'fake-token-'.count($this->checkouts);
-        $this->conversationIds[$token] = $conversationId;
 
         $result = new CheckoutFormInitialize;
         $result->setStatus('success');
@@ -117,23 +122,38 @@ class FakeIyzicoGateway implements IyzicoGateway
     public function retrieveCheckoutForm(string $token): CheckoutForm
     {
         Assert::assertArrayHasKey($token, $this->checkoutResults, "Fake iyzico: '{$token}' için checkout sonucu ayarlanmadı.");
+        $this->retrieved[] = $token;
 
         return $this->checkoutResults[$token];
     }
 
-    public function originalConversationIdFor(string $token): ?string
-    {
-        return $this->conversationIds[$token] ?? null;
-    }
-
-    public function chargeStoredCard(Subscription $subscription, float $amount, string $conversationId): Payment
+    public function chargeStoredCard(Subscription $subscription, float $amount, string $conversationId, ?Plan $plan = null, ?string $billingPeriod = null): Payment
     {
         $this->charges[] = [
             'subscription_id' => $subscription->id,
             'amount' => $amount,
             'conversation_id' => $conversationId,
+            'plan_id' => $plan?->id,
+            'billing_period' => $billingPeriod,
         ];
 
-        return array_shift($this->chargeResults) ?? (new self)->chargeSucceeds()->chargeResults[0];
+        if ($this->chargeResults === []) {
+            $this->chargeSucceeds('pay-'.count($this->charges));
+        }
+
+        return array_shift($this->chargeResults);
+    }
+
+    public function cancelPayment(string $paymentId, string $conversationId): Cancel
+    {
+        $this->cancels[] = ['payment_id' => $paymentId, 'conversation_id' => $conversationId];
+
+        $cancel = new Cancel;
+        $cancel->setStatus($this->cancelSucceeds ? 'success' : 'failure');
+        if (! $this->cancelSucceeds) {
+            $cancel->setErrorMessage('İptal edilemedi');
+        }
+
+        return $cancel;
     }
 }
