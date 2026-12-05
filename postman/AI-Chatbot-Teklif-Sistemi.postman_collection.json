@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "AI Chatbot Teklif Sistemi",
+    "name": "Dreambot Widget API",
     "description": "Faz 4'te (Backend API) implemente edilecek public widget endpoint'leri için iskelet. Endpoint'ler henüz mevcut değil; bu koleksiyon geliştirme ilerledikçe güncellenmelidir.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

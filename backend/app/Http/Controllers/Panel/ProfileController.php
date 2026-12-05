@@ -31,6 +31,10 @@ class ProfileController extends Controller
     {
         $client = $request->user()->client;
 
+        if ($request->filled('billing_phone')) {
+            $request->merge(['billing_phone' => self::normalizePhone($request->input('billing_phone'))]);
+        }
+
         $validated = $request->validate([
             'company_name' => ['required', 'string', 'max:255'],
             'website_url' => ['nullable', 'url', 'max:255'],
@@ -49,6 +53,10 @@ class ProfileController extends Controller
             'billing_city' => ['required', 'string', 'max:255'],
             'billing_district' => ['required', 'string', 'max:255'],
             'billing_postal_code' => ['required', 'digits:5'],
+            // normalizePhone() sonrası: +90 ve 10 haneli ulusal numara.
+            'billing_phone' => ['required', 'regex:/^\+90[2-5]\d{9}$/'],
+        ], [
+            'billing_phone.regex' => 'Geçerli bir Türkiye telefon numarası girin (ör. 0532 123 45 67).',
         ]);
 
         $client->update($validated);
@@ -62,5 +70,24 @@ class ProfileController extends Controller
         }
 
         return redirect()->route('panel.profile.edit')->with('status', 'İşletme profili güncellendi.');
+    }
+
+    /**
+     * "0532 123 45 67", "+90 (532) 123-45-67", "5321234567" gibi girişleri
+     * +905321234567 biçimine çevirir. Tanınmayan biçimler olduğu gibi
+     * bırakılır ve validasyonda reddedilir.
+     */
+    public static function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        $national = match (true) {
+            strlen($digits) === 12 && str_starts_with($digits, '90') => substr($digits, 2),
+            strlen($digits) === 11 && str_starts_with($digits, '0') => substr($digits, 1),
+            strlen($digits) === 10 => $digits,
+            default => null,
+        };
+
+        return $national !== null ? '+90'.$national : $phone;
     }
 }

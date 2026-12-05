@@ -9,7 +9,7 @@ use App\Http\Middleware\ResolveBotFromSession;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Public widget API (Faz 4) — bkz. roadmap.md Faz 3/4 API sözleşmesi notu.
+ * Public widget API (Faz 4) — bkz. docs/archive/roadmap.md Faz 3/4 API sözleşmesi notu.
  * `throttle:60,1` ile spam/aşırı istek sınırlanıyor (Görev 4.2); CORS için
  * ayrıca bir yapılandırma gerekmiyor, Laravel'in `api/*` için varsayılan
  * `allowed_origins => ['*']` config'i (config/cors.php yayımlanmadığı için

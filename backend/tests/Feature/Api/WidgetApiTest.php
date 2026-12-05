@@ -68,6 +68,16 @@ class WidgetApiTest extends TestCase
         ]);
     }
 
+    public function test_bot_info_endpoint_returns_configured_product_name(): void
+    {
+        config(['product.name' => 'Deneme Ürün']);
+        $bot = $this->makeBotWithFlow();
+
+        $this->getJson("/api/v1/bots/{$bot->public_key}")
+            ->assertOk()
+            ->assertJson(['product_name' => 'Deneme Ürün']);
+    }
+
     public function test_bot_info_endpoint_404s_for_unknown_public_key(): void
     {
         $this->getJson('/api/v1/bots/does-not-exist')->assertNotFound();
@@ -274,7 +284,7 @@ class WidgetApiTest extends TestCase
     public function test_answer_with_another_sessions_token_is_rejected(): void
     {
         $bot = $this->makeBotWithFlow();
-        [$sessionId, ] = $this->openWidgetSession($bot);
+        [$sessionId] = $this->openWidgetSession($bot);
         [, $otherToken] = $this->openWidgetSession($bot);
         $firstQuestionId = $bot->active_flow->questions->firstWhere('order', 1)->id;
 

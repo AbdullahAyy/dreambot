@@ -24,10 +24,10 @@ class QuestionAccessIsolationTest extends TestCase
 
     public function test_user_cannot_store_a_question_into_another_users_flow(): void
     {
-        $ownClient = Client::factory()->create();
+        $ownClient = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($ownClient)->create();
 
-        $otherClient = Client::factory()->create();
+        $otherClient = Client::factory()->onboarded()->create();
         $otherBot = Bot::factory()->for($otherClient)->create();
         $otherFlow = $otherBot->questionFlows()->create(['version' => 1, 'is_active' => true]);
 
@@ -42,10 +42,10 @@ class QuestionAccessIsolationTest extends TestCase
 
     public function test_user_cannot_update_a_question_belonging_to_another_users_flow(): void
     {
-        $ownClient = Client::factory()->create();
+        $ownClient = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($ownClient)->create();
 
-        $otherClient = Client::factory()->create();
+        $otherClient = Client::factory()->onboarded()->create();
         $otherBot = Bot::factory()->for($otherClient)->create();
         $otherFlow = $otherBot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $otherQuestion = $otherFlow->questions()->create(['order' => 1, 'question_text' => 'Orijinal soru', 'type' => 'text']);
@@ -61,10 +61,10 @@ class QuestionAccessIsolationTest extends TestCase
 
     public function test_user_cannot_delete_a_question_belonging_to_another_users_flow(): void
     {
-        $ownClient = Client::factory()->create();
+        $ownClient = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($ownClient)->create();
 
-        $otherClient = Client::factory()->create();
+        $otherClient = Client::factory()->onboarded()->create();
         $otherBot = Bot::factory()->for($otherClient)->create();
         $otherFlow = $otherBot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $otherQuestion = $otherFlow->questions()->create(['order' => 1, 'question_text' => 'Soru', 'type' => 'text']);
@@ -77,10 +77,10 @@ class QuestionAccessIsolationTest extends TestCase
 
     public function test_user_cannot_reorder_questions_in_another_users_flow(): void
     {
-        $ownClient = Client::factory()->create();
+        $ownClient = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($ownClient)->create();
 
-        $otherClient = Client::factory()->create();
+        $otherClient = Client::factory()->onboarded()->create();
         $otherBot = Bot::factory()->for($otherClient)->create();
         $otherFlow = $otherBot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $q1 = $otherFlow->questions()->create(['order' => 1, 'question_text' => 'Soru 1', 'type' => 'text']);
@@ -97,10 +97,10 @@ class QuestionAccessIsolationTest extends TestCase
 
     public function test_user_cannot_view_or_publish_another_users_flow(): void
     {
-        $ownClient = Client::factory()->create();
+        $ownClient = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($ownClient)->create();
 
-        $otherClient = Client::factory()->create();
+        $otherClient = Client::factory()->onboarded()->create();
         $otherBot = Bot::factory()->for($otherClient)->create();
 
         // Bot'un BelongsToClient global scope'u yüzünden route model binding
@@ -114,7 +114,7 @@ class QuestionAccessIsolationTest extends TestCase
     {
         $superadmin = User::factory()->superadmin()->create();
 
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $flow = $bot->questionFlows()->create(['version' => 1, 'is_active' => true]);
         $question = $flow->questions()->create(['order' => 1, 'question_text' => 'Soru', 'type' => 'text']);

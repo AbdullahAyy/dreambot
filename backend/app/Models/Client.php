@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 #[Fillable([
     'company_name', 'website_url', 'sector', 'description', 'ai_tone', 'ai_extra_info', 'social_links',
     'billing_type', 'legal_name', 'tax_number', 'tax_office',
-    'billing_address', 'billing_city', 'billing_district', 'billing_postal_code',
+    'billing_address', 'billing_city', 'billing_district', 'billing_postal_code', 'billing_phone',
 ])]
 class Client extends Model
 {
@@ -55,6 +55,10 @@ class Client extends Model
      * Panel\ProfileController) tamamen doldurulmuş mu — burada
      * kullanılan alan listesi ProfileController::update()'daki
      * validasyon kurallarıyla birebir aynı tutulmalı.
+     *
+     * İstisna: billing_phone formda zorunlu ama burada kontrol edilmiyor —
+     * alan sonradan eklendi ve mevcut aktif müşterilerin panelden
+     * kilitlenmemesi için onlardan bir sonraki profil kaydında isteniyor.
      */
     public function hasCompletedBillingProfile(): bool
     {
@@ -77,7 +81,8 @@ class Client extends Model
      */
     public function hasActiveSubscription(): bool
     {
-        return $this->subscription?->status === 'active';
+        return $this->subscription?->status === 'active'
+            && ! $this->subscription->hasLapsedAfterCancel();
     }
 
     public function isFullyOnboarded(): bool

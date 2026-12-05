@@ -75,7 +75,20 @@ class Subscription extends Model
      */
     public function isActive(): bool
     {
-        return in_array($this->status, ['active', 'trialing'], true);
+        return in_array($this->status, ['active', 'trialing'], true) && ! $this->hasLapsedAfterCancel();
+    }
+
+    /**
+     * İptal edilmiş ve ödenmiş dönemi bitmiş, ama ExpireCanceledSubscriptions
+     * henüz `canceled`'a çekmemiş abonelik — komut saatlik çalıştığı için
+     * aradaki sürede de ücretsiz kullanım olmasın diye okuma anında da
+     * pasif sayılır (yol-haritasi.md B1).
+     */
+    public function hasLapsedAfterCancel(): bool
+    {
+        return $this->cancel_at_period_end
+            && $this->current_period_ends_at !== null
+            && $this->current_period_ends_at->isPast();
     }
 
     /**

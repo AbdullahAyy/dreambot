@@ -14,7 +14,7 @@ class PackageManagementTest extends TestCase
 
     public function test_user_can_create_a_package(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($client)->create();
 
         $response = $this->actingAs($user)->post(route('panel.packages.store'), [
@@ -37,7 +37,7 @@ class PackageManagementTest extends TestCase
 
     public function test_user_can_update_their_own_package(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($client)->create();
         $package = Package::factory()->for($client)->create(['name' => 'Eski Ad']);
 
@@ -53,8 +53,8 @@ class PackageManagementTest extends TestCase
 
     public function test_user_cannot_update_another_users_package(): void
     {
-        $clientA = Client::factory()->create();
-        $clientB = Client::factory()->create();
+        $clientA = Client::factory()->onboarded()->create();
+        $clientB = Client::factory()->onboarded()->create();
         $userA = User::factory()->forClient($clientA)->create();
         $packageB = Package::factory()->for($clientB)->create();
 
@@ -73,7 +73,7 @@ class PackageManagementTest extends TestCase
 
     public function test_user_can_delete_their_own_package(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($client)->create();
         $package = Package::factory()->for($client)->create();
 

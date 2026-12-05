@@ -18,7 +18,16 @@ import { loadGoogleFont, resolveFontFamily } from '../utils/fonts'
  * CSS custom property'ler üzerinden bu kök elemanda uygulanır — alt
  * component'lerin hiçbiri kendi rengini bilmez, `var(--w-*)` üzerinden miras alır.
  */
-export default function WidgetPanel({ status, bot, question, progress, onAnswer, onClose, strings, locale }) {
+export default function WidgetPanel({
+  status,
+  bot,
+  question,
+  progress,
+  onAnswer,
+  onClose,
+  strings,
+  locale,
+}) {
   const color = bot?.theme_color || DEFAULT_THEME_COLOR
   const disabled = status === 'submitting'
   const widgetVars = resolveWidgetVars(bot)
@@ -83,7 +92,13 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
           className="widget-scroll flex flex-1 flex-col gap-4 overflow-y-auto bg-gradient-to-b from-[var(--w-bg)] to-[var(--w-bg2)] p-4"
           style={{ '--accent': color }}
         >
-          <ProgressBar current={progress.current} total={progress.total} themeColor={color} strings={strings} locale={locale} />
+          <ProgressBar
+            current={progress.current}
+            total={progress.total}
+            themeColor={color}
+            strings={strings}
+            locale={locale}
+          />
 
           <div className="rounded-2xl rounded-tl-sm border border-[var(--w-border)] bg-[var(--w-surface)] p-3.5">
             <p className="text-sm font-medium leading-relaxed text-[var(--w-text)]">
@@ -111,13 +126,28 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
               />
             )}
             {question?.type === 'text' && (
-              <TextInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
+              <TextInput
+                themeColor={color}
+                disabled={disabled}
+                onAnswer={onAnswer}
+                strings={strings}
+              />
             )}
             {question?.type === 'email' && (
-              <EmailInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
+              <EmailInput
+                themeColor={color}
+                disabled={disabled}
+                onAnswer={onAnswer}
+                strings={strings}
+              />
             )}
             {question?.type === 'file' && (
-              <FileInput themeColor={color} disabled={disabled} onAnswer={onAnswer} strings={strings} />
+              <FileInput
+                themeColor={color}
+                disabled={disabled}
+                onAnswer={onAnswer}
+                strings={strings}
+              />
             )}
           </div>
         </div>
@@ -127,9 +157,12 @@ export default function WidgetPanel({ status, bot, question, progress, onAnswer,
         <StatusScreen variant={status} themeColor={color} strings={strings} />
       )}
 
-      <div className="shrink-0 border-t border-[var(--w-border)] bg-[var(--w-bg)] py-2 text-center text-[10px] tracking-wide text-[var(--w-text-faint)]">
-        Powered by <span className="font-semibold text-[var(--w-text-muted)]">NV Agent</span>
-      </div>
+      {bot?.product_name && (
+        <div className="shrink-0 border-t border-[var(--w-border)] bg-[var(--w-bg)] py-2 text-center text-[10px] tracking-wide text-[var(--w-text-faint)]">
+          Powered by{' '}
+          <span className="font-semibold text-[var(--w-text-muted)]">{bot.product_name}</span>
+        </div>
+      )}
     </div>
   )
 }

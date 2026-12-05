@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureOnboardingComplete;
+use App\Http\Middleware\EnsureSuperadminHasTwoFactor;
 use App\Http\Middleware\EnsureUserHasRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'onboarding.complete' => EnsureOnboardingComplete::class,
+            'superadmin.2fa' => EnsureSuperadminHasTwoFactor::class,
         ]);
 
         // iyzico'nun Checkout Form'dan (3D Secure dahil) döndüğü callback

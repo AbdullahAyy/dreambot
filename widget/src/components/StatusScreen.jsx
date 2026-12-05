@@ -50,9 +50,7 @@ export default function StatusScreen({ variant, themeColor, strings }) {
           />
         </svg>
       </div>
-      <p className="text-sm text-[var(--w-text-muted)]">
-        {strings.error_generic}
-      </p>
+      <p className="text-sm text-[var(--w-text-muted)]">{strings.error_generic}</p>
     </div>
   )
 }

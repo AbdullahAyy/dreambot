@@ -18,7 +18,7 @@ class PanelSessionTest extends TestCase
 
     public function test_user_can_view_their_own_sessions_list(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
         $session = ChatSession::factory()->for($bot)->completed()->create();
@@ -31,7 +31,7 @@ class PanelSessionTest extends TestCase
 
     public function test_user_can_view_their_own_session_detail_with_answers_and_offer(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $user = User::factory()->forClient($client)->create();
         $flow = QuestionFlow::factory()->for($bot)->create();
@@ -65,8 +65,8 @@ class PanelSessionTest extends TestCase
 
     public function test_user_cannot_view_another_clients_session(): void
     {
-        $clientA = Client::factory()->create();
-        $clientB = Client::factory()->create();
+        $clientA = Client::factory()->onboarded()->create();
+        $clientB = Client::factory()->onboarded()->create();
         $botB = Bot::factory()->for($clientB)->create();
         $userA = User::factory()->forClient($clientA)->create();
         $session = ChatSession::factory()->for($botB)->create();
@@ -80,7 +80,7 @@ class PanelSessionTest extends TestCase
     {
         // panel.* rotaları reports/dashboard ile aynı şekilde sadece role:user
         // içindir — superadmin kendi ayrı superadmin.* panelini kullanır.
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $bot = Bot::factory()->for($client)->create();
         $superadmin = User::factory()->superadmin()->create();
         $session = ChatSession::factory()->for($bot)->create();

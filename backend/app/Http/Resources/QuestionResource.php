@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Widget'ın beklediği soru şekli (bkz. roadmap.md — Faz 3/4 API sözleşmesi).
+ * Widget'ın beklediği soru şekli (bkz. docs/archive/roadmap.md — Faz 3/4 API sözleşmesi).
  *
  * @mixin Question
  */

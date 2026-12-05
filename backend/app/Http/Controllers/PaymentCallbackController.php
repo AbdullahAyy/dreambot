@@ -7,7 +7,9 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Services\Iyzico\IyzicoClient;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -85,20 +87,24 @@ class PaymentCallbackController extends Controller
         // ziyaret etmek (ör. tarayıcı geçmişinden) dönemi bir daha ücretsiz
         // uzatmasın veya tekrar aktive etmesin.
         if (SubscriptionPayment::where('conversation_id', $conversationId)->exists()) {
-            return $this->breakout('panel.subscription.show', ['status' => 'Bu ödeme zaten işlendi.']);
+            return $this->alreadyProcessed();
         }
 
         $amount = $plan->priceFor($billingPeriod);
 
         if ($result->getStatus() !== 'success') {
-            SubscriptionPayment::create([
-                'subscription_id' => $subscription->id,
-                'client_id' => $subscription->client_id,
-                'amount' => $amount,
-                'status' => 'failed',
-                'conversation_id' => $conversationId,
-                'failure_reason' => $result->getErrorMessage(),
-            ]);
+            try {
+                SubscriptionPayment::create([
+                    'subscription_id' => $subscription->id,
+                    'client_id' => $subscription->client_id,
+                    'amount' => $amount,
+                    'status' => 'failed',
+                    'conversation_id' => $conversationId,
+                    'failure_reason' => $result->getErrorMessage(),
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                return $this->alreadyProcessed();
+            }
 
             return $this->breakout('panel.subscription.checkout', [
                 'error' => 'Ödeme başarısız oldu: '.($result->getErrorMessage() ?? 'Bilinmeyen hata'),
@@ -107,32 +113,48 @@ class PaymentCallbackController extends Controller
 
         $months = $billingPeriod === 'yearly' ? 12 : 1;
 
-        $subscription->update([
-            'plan_id' => $plan->id,
-            'billing_period' => $billingPeriod,
-            'status' => 'active',
-            'payment_provider' => 'iyzico',
-            'card_token' => $result->getCardToken(),
-            'card_user_key' => $result->getCardUserKey(),
-            'card_brand' => $result->getCardAssociation(),
-            'card_last4' => $result->getLastFourDigits(),
-            'price' => $amount,
-            'current_period_starts_at' => now(),
-            'current_period_ends_at' => now()->addMonthsNoOverflow($months),
-            'cancel_at_period_end' => false,
-        ]);
+        // Ödeme kaydı aboneliği güncellemeden ÖNCE ve aynı transaction'da
+        // yazılır: conversation_id unique olduğu için (B8) aynı callback
+        // eşzamanlı iki kez gelirse ikincisi INSERT'te takılır ve aboneliğe
+        // hiç dokunmadan geri alınır. Yukarıdaki exists() kontrolü bu yarışı
+        // tek başına engelleyemiyordu.
+        try {
+            DB::transaction(function () use ($subscription, $plan, $billingPeriod, $result, $amount, $months, $conversationId) {
+                SubscriptionPayment::create([
+                    'subscription_id' => $subscription->id,
+                    'client_id' => $subscription->client_id,
+                    'amount' => $amount,
+                    'status' => 'succeeded',
+                    'iyzico_payment_id' => $result->getPaymentId(),
+                    'conversation_id' => $conversationId,
+                    'paid_at' => now(),
+                ]);
 
-        SubscriptionPayment::create([
-            'subscription_id' => $subscription->id,
-            'client_id' => $subscription->client_id,
-            'amount' => $amount,
-            'status' => 'succeeded',
-            'iyzico_payment_id' => $result->getPaymentId(),
-            'conversation_id' => $conversationId,
-            'paid_at' => now(),
-        ]);
+                $subscription->update([
+                    'plan_id' => $plan->id,
+                    'billing_period' => $billingPeriod,
+                    'status' => 'active',
+                    'payment_provider' => 'iyzico',
+                    'card_token' => $result->getCardToken(),
+                    'card_user_key' => $result->getCardUserKey(),
+                    'card_brand' => $result->getCardAssociation(),
+                    'card_last4' => $result->getLastFourDigits(),
+                    'price' => $amount,
+                    'current_period_starts_at' => now(),
+                    'current_period_ends_at' => now()->addMonthsNoOverflow($months),
+                    'cancel_at_period_end' => false,
+                ]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $this->alreadyProcessed();
+        }
 
         return $this->breakout('panel.subscription.show', ['status' => 'Ödemeniz alındı, aboneliğiniz aktif.']);
+    }
+
+    protected function alreadyProcessed(): View
+    {
+        return $this->breakout('panel.subscription.show', ['status' => 'Bu ödeme zaten işlendi.']);
     }
 
     /**

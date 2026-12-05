@@ -16,7 +16,7 @@ class PanelReportsTest extends TestCase
 
     public function test_user_without_a_bot_sees_empty_state(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($client)->create();
 
         $response = $this->actingAs($user)->get(route('panel.reports.index'));
@@ -27,7 +27,7 @@ class PanelReportsTest extends TestCase
 
     public function test_user_with_bot_sees_funnel_and_question_breakdown(): void
     {
-        $client = Client::factory()->create();
+        $client = Client::factory()->onboarded()->create();
         $user = User::factory()->forClient($client)->create();
         $bot = Bot::factory()->for($client)->create();
         $flow = QuestionFlow::factory()->for($bot)->create();

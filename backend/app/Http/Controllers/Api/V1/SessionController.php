@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * Widget oturumunun yaşam döngüsü: başlat / terk edildi / tamamlandı
- * (bkz. roadmap.md — Faz 3/4 API sözleşmesi). Cevap kaydı ayrı bir
+ * (bkz. docs/archive/roadmap.md — Faz 3/4 API sözleşmesi). Cevap kaydı ayrı bir
  * controller'da (AnswerController) — bkz. Görev 4.1.
  */
 class SessionController extends Controller
@@ -28,6 +28,7 @@ class SessionController extends Controller
      * "maliyet tabanlı DoS" bulgusu).
      */
     private const MAX_DAILY_OFFERS_PER_BOT = 50;
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([

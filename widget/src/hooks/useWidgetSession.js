@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { abandonSession, completeSession, getBotInfo, startSession, submitAnswer, submitFileAnswer } from '../api'
+import {
+  abandonSession,
+  completeSession,
+  getBotInfo,
+  startSession,
+  submitAnswer,
+  submitFileAnswer,
+} from '../api'
 import { notifyParent, WIDGET_MESSAGE } from '../parentBridge'
 import { getVisitorHash } from '../visitorHash'
 
@@ -133,7 +140,12 @@ export function useWidgetSession(botPublicKey) {
       try {
         const data =
           value instanceof File
-            ? await submitFileAnswer(sessionIdRef.current, sessionTokenRef.current, question.id, value)
+            ? await submitFileAnswer(
+                sessionIdRef.current,
+                sessionTokenRef.current,
+                question.id,
+                value
+              )
             : await submitAnswer(sessionIdRef.current, sessionTokenRef.current, question.id, value)
 
         if (data.next_question) {

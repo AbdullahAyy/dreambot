@@ -10,7 +10,6 @@ use App\Http\Controllers\Panel\SessionController as PanelSessionController;
 use App\Http\Controllers\Panel\SubscriptionController as PanelSubscriptionController;
 use App\Http\Controllers\PaymentCallbackController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionFlowController;
 use App\Http\Controllers\Superadmin\AccountController;
@@ -21,13 +20,15 @@ use App\Http\Controllers\Superadmin\PlanController as SuperadminPlanController;
 use App\Http\Controllers\Superadmin\SiteSettingController;
 use App\Http\Controllers\Superadmin\TranslationController;
 use App\Http\Controllers\Superadmin\UserController as SuperadminUserController;
+use App\Http\Controllers\TwoFactorAuthenticationController;
 use App\Http\Controllers\WidgetTextController;
+use App\Models\Plan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome', [
-        'plans' => \App\Models\Plan::where('is_active', true)->orderBy('sort_order')->get(),
+        'plans' => Plan::where('is_active', true)->orderBy('sort_order')->get(),
     ]);
 });
 
@@ -84,7 +85,7 @@ Route::middleware(['auth', 'verified', 'role:user', 'onboarding.complete'])
         Route::resource('packages', PackageController::class)->except(['show']);
     });
 
-Route::middleware(['auth', 'verified', 'role:superadmin'])
+Route::middleware(['auth', 'verified', 'role:superadmin', 'superadmin.2fa'])
     ->prefix('superadmin')
     ->name('superadmin.')
     ->group(function () {
@@ -116,7 +117,7 @@ Route::middleware(['auth', 'verified', 'role:superadmin'])
 // erişebilir, gerçek yetkilendirme route middleware'i yerine BotPolicy
 // üzerinden yapılır (bir kullanıcı sadece kendi bot'una, superadmin her
 // bot'a erişebilir — bkz. Faz 1.3 / R1 revizyonu).
-Route::middleware(['auth', 'verified', 'onboarding.complete'])->group(function () {
+Route::middleware(['auth', 'verified', 'onboarding.complete', 'superadmin.2fa'])->group(function () {
     Route::get('bots/{bot}/edit', [BotController::class, 'edit'])->name('bots.edit');
     Route::patch('bots/{bot}', [BotController::class, 'update'])->name('bots.update');
     Route::patch('bots/{bot}/toggle-active', [BotController::class, 'toggleActive'])->name('bots.toggle-active');

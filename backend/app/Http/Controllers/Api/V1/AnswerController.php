@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * POST /api/v1/sessions/{session}/answers — bkz. roadmap.md Faz 3/4 API
+ * POST /api/v1/sessions/{session}/answers — bkz. docs/archive/roadmap.md Faz 3/4 API
  * sözleşmesi: cevabı kaydeder, next_logic'e göre sıradaki soruyu döner.
  * `type=file` sorularında `answer_value` yerine multipart bir `file` alanı
  * gelir (bkz. widget/src/api.js submitFileAnswer) — Laravel bu isteği de

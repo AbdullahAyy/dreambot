@@ -3,7 +3,7 @@
  *
  * Bu dosya, Faz 4'te backend'de implemente edilecek /api/v1/* sözleşmesini
  * tanımlar. Faz 3 bu sözleşmeye göre yazıldı; Faz 4 buradaki request/response
- * şekillerini birebir karşılamalı (bkz. roadmap.md — Faz 3/4 API sözleşmesi notu).
+ * şekillerini birebir karşılamalı (bkz. docs/archive/roadmap.md — Faz 3/4 API sözleşmesi notu).
  */
 
 import { detectLocale } from './utils/locale'
@@ -35,7 +35,7 @@ function postJson(path, body) {
  * `locale` ziyaretçinin tarayıcı diline göre gönderilir; backend `strings`
  * alanında o dile göre çözülmüş arayüz metinlerini döner.
  * GET /api/v1/bots/{public_key}?locale=tr|en →
- * { name, theme_color, welcome_message, mascot_image_url, locale, strings }
+ * { name, theme_color, welcome_message, mascot_image_url, locale, strings, product_name }
  */
 export function getBotInfo(botPublicKey) {
   return request(`/api/v1/bots/${encodeURIComponent(botPublicKey)}?locale=${detectLocale()}`)

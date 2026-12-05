@@ -45,5 +45,5 @@ kodunu kullanan müşteri siteleri etkilenmez.
 - `src/embed/embed.js` — müşteri sitesine eklenen loader script (IIFE, `document.currentScript`
   kullanır — bu yüzden ES module olarak build edilemez)
 - `src/App.jsx` + `src/hooks/useWidgetSession.js` — widget'ın kendisi (iframe içinde çalışır)
-- `src/api.js` — backend API sözleşmesi (bkz. kök `roadmap.md` — Faz 3 notu)
+- `src/api.js` — backend API sözleşmesi (bkz. `docs/archive/roadmap.md` — Faz 3 notu)
 - `src/parentBridge.js` — iframe → parent `postMessage` protokolü
