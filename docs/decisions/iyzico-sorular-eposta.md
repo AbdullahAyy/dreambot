@@ -46,6 +46,9 @@ Abonelik eklentisini de değerlendirdik ve şimdilik bu yapıyla devam etmeye ka
 11. **Sandbox'ta Abonelik eklentisi:** Sandbox hesabımızda Abonelik eklentisini değerlendirme amacıyla açabilir misiniz? Sandbox hesabımızın kayıtlı e-posta adresi: [SANDBOX E-POSTA].
     *Neden:* Kararımızı gerçek bir test entegrasyonuyla doğrulamak istiyoruz.
 
+12. **Kart değiştirmede doğrulama tahsilatı:** Müşteri kayıtlı kartını değiştirirken yeni kartı Checkout Form ile 1 TL'lik bir tahsilatla kaydedip bu ödemeyi aynı gün iptal (cancel) ediyoruz. Bu yöntem uygun mu? Tutarsız (0 TL) kart kaydı ya da ön provizyon gibi önerdiğiniz bir yöntem var mı?
+    *Neden:* Kart değiştiren müşteriden gereksiz ücret alınmasın ve iptal edilen işlemler hesabımızda sorun yaratmasın istiyoruz.
+
 Yanıtlarınız için şimdiden teşekkür ederiz. Gerekirse bir telefon görüşmesi de planlayabiliriz.
 
 Saygılarımızla,

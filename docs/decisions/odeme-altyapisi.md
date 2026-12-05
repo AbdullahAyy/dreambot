@@ -153,3 +153,4 @@ Gerekçe:
 9. Abonelik webhook imzasında birleştirme sırası tam olarak nedir? Belgedeki düz metin "SECRET KEY, merchantId, …" diyor, kod örnekleri merchantId'yi başa koyuyor.
 10. iyzico, tahsilatlar için müşteriye e-Arşiv/e-Fatura kesiyor mu, ya da entegre çalıştığınız/önerdiğiniz bir e-fatura entegratörü var mı?
 11. Sandbox'ta Abonelik eklentisini değerlendirme için açabilir misiniz (karşılaştırma testi yapmak istiyoruz)?
+12. Kart değiştirmede 1 TL doğrulama tahsilatı alıp aynı gün iptal etmek uygun mu, önerdiğiniz başka bir yöntem var mı? (Faz 3b'de eklendi.)

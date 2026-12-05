@@ -217,7 +217,7 @@ Cloudflare (DNS, SSL, WAF, CDN)
   > Not (2026-12-05, Faz 3b): Hesap `docs/architecture.md` → "Fiyat kilidi ve plan değişikliği". Aylık → yıllık upgrade, yıllık → aylık downgrade sayılıyor; artan kredi `credit_balance`'ta.
 - [x] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
 - [x] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
-  > Not (2026-12-05, Faz 3b): Aktif abonede 1 TL doğrulama tahsilatı, hemen iptal (iade) ediliyor; past_due'da gecikmiş yenileme yeni kartla ödeniyor. 1 TL yaklaşımı iyzico'ya soruldu (`docs/decisions/iyzico-sorular-eposta.md` 7. soru).
+  > Not (2026-12-05, Faz 3b): Aktif abonede 1 TL doğrulama tahsilatı, hemen iptal (iade) ediliyor; past_due'da gecikmiş yenileme yeni kartla ödeniyor. 1 TL yaklaşımı iyzico'ya soruldu (`docs/decisions/iyzico-sorular-eposta.md` 12. soru).
 - [x] Yenileme tahsilatlarında `iyzico_payment_id` için de unique index (B8'in devamı).
 - [x] `PaymentCallbackController`: iyzico ödemeyi başarıyla aldıktan sonra kayıt transaction'ı beklenmedik bir hatayla (unique ihlali dışında) geri alınırsa `iyzico_payment_id` ve `conversation_id` ile `Log::critical` yazılsın. Şu an bu durumda para çekilmiş ama ödeme kaydı ve abonelik yok; elle eşleştirme için iz kalmalı.
   > Not (2026-12-05): Faz 1.4 sonrası tespit edildi; webhook (B4) gelene kadar tek iz bu log olacak.
