@@ -148,7 +148,7 @@ Cloudflare (DNS, SSL, WAF, CDN)
 
 ### 2.6 CI/CD
 - [x] Mevcut CI (Pint + test + widget build) korunacak; eklenecekler: PHPStan/Larastan (level 5+), `composer audit`, `npm audit`.
-  > Not: Larastan seviye 5, 43 kayıtlık baseline ile (ilişki generic'leri eklenerek 128'den indirildi). Eklerken `composer audit` 74 uyarı (laravel/framework için 1 kritik dahil) ve `npm audit` yüksek/kritik açıklar gösterdi; bağımlılıklar güncellendi, şu an ikisi de 0. Deploy workflow'u 2.2 kararlarını bekliyor.
+  > Not: Larastan seviye 5, 43 kayıtlık baseline ile (ilişki generic'leri eklenerek 128'den indirildi). Eklerken `composer audit` 74 uyarı (laravel/framework için 1 kritik dahil) ve `npm audit` yüksek/kritik açıklar gösterdi; bağımlılıklar güncellendi, şu an ikisi de 0. Deploy workflow'u 2.2 kararlarını bekliyor. CI backend testleri MySQL 8.4 + Redis servisiyle, phpredis istemcisiyle ve `--fail-on-skipped` ile koşuyor; phpredis, Redis bağlantısı ve `mysqldump` ayrı bir adımda önceden kontrol ediliyor.
 - [ ] `main` → staging'e otomatik deploy; tag/release → production'a deploy (zero-downtime, Forge/Envoyer veya GitHub Actions).
 - [ ] Deploy sırasında `migrate --force`, `config:cache`, `route:cache`, `view:cache`, `horizon:terminate`, widget build ve CDN cache purge.
 
@@ -211,11 +211,14 @@ Cloudflare (DNS, SSL, WAF, CDN)
 - [ ] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
 - [ ] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
 - [ ] Yenileme tahsilatlarında `iyzico_payment_id` için de unique index (B8'in devamı).
+- [ ] `PaymentCallbackController`: iyzico ödemeyi başarıyla aldıktan sonra kayıt transaction'ı beklenmedik bir hatayla (unique ihlali dışında) geri alınırsa `iyzico_payment_id` ve `conversation_id` ile `Log::critical` yazılsın. Şu an bu durumda para çekilmiş ama ödeme kaydı ve abonelik yok; elle eşleştirme için iz kalmalı.
+  > Not (2026-12-05): Faz 1.4 sonrası tespit edildi; webhook (B4) gelene kadar tek iz bu log olacak.
 
 ### 3.4 Faturalama
 - [ ] Bir e-Arşiv/e-Fatura entegratörü seçilecek (Paraşüt, Logo, Uyumsoft vb. — API'si olan); her başarılı ödemede otomatik fatura kesilip müşteriye e-postayla gönderilecek, panelde "Faturalarım" listesi (B9).
 
 ### 3.5 Test
+- [ ] Kurumsal müşteride iyzico `buyer.identityNumber` alanına VKN gönderilmesi (Faz 1.4 / B2 kararı) iyzico ile doğrulanacak: sandbox'ta ve canlı hesapla kabul edildiği teyit edilecek, edilmiyorsa iyzico'nun önerdiği değerle değiştirilecek.
 - [ ] `IyzicoClient` interface'e alınacak, testlerde fake implementasyon kullanılacak.
 - [ ] Senaryo testleri (her biri ayrı feature test):
   - İlk abonelik başarılı / 3DS reddi / kullanıcı pencereyi kapattı (webhook ile tamamlanma)

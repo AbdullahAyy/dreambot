@@ -46,6 +46,8 @@ jobs:
       DB_PASSWORD: password
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      # Gerçek Redis'e phpredis eklentisiyle bağlan (prod ile aynı istemci).
+      REDIS_CLIENT: phpredis
       # Redis/S3 gerektiren testler servis yoksa atlanmasın, kırılsın.
       REQUIRE_SERVICES: '1'
 
@@ -73,6 +75,14 @@ jobs:
             sleep 2
           done
 
+      # RedisCacheTest ve BackupTest'in ihtiyaçları: phpredis eklentisi,
+      # erişilebilir Redis ve PATH'te mysqldump. Biri eksikse burada kırmızı.
+      - name: Servis ve araç kontrolü
+        run: |
+          php -r 'extension_loaded("redis") || exit(1);' && php --ri redis | head -3
+          php -r '$r = new Redis(); $r->connect("127.0.0.1", 6379); echo "Redis: ", var_export($r->ping(), true), PHP_EOL;'
+          mysqldump --version
+
       - name: Pint (kod stili)
         run: ./vendor/bin/pint --test
 
@@ -89,8 +99,10 @@ jobs:
       - name: Migrate
         run: php artisan migrate --force
 
+      # CI'da hiçbir test sessizce atlanmamalı (yerelde Redis/mysqldump yoksa
+      # atlananlar dahil).
       - name: Test suite
-        run: composer test
+        run: composer test -- --fail-on-skipped
 
   widget:
     runs-on: ubuntu-latest
