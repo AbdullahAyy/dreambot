@@ -2,6 +2,7 @@
 
 use App\Console\Commands\ChargeDueSubscriptions;
 use App\Console\Commands\ExpireCanceledSubscriptions;
+use App\Console\Commands\ProcessTrials;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -24,6 +25,11 @@ Schedule::command(ChargeDueSubscriptions::class)->dailyAt('03:00')->withoutOverl
 // pasife çeker (yol-haritasi.md B1). Model tarafı da dönemi bitmiş iptali
 // okuma anında pasif sayıyor; bu komut durumu ve botları kalıcı hale getirir.
 Schedule::command(ExpireCanceledSubscriptions::class)->hourly()->withoutOverlapping();
+
+// Faz 3a (K6): deneme süresi hatırlatmaları (3 gün / 1 gün kala) ve süresi
+// dolan denemelerin sonlandırılması. Panel deneme biter bitmez kapanır
+// (Subscription::isActive), bu komut durumu ve botları kalıcı hale getirir.
+Schedule::command(ProcessTrials::class)->hourly()->withoutOverlapping();
 
 // Faz 2.5: yedekleme (spatie/laravel-backup, hedef disk BACKUP_DISKS).
 // Sıra: önce eski yedekleri temizle, sonra yedek al, sabah sağlık kontrolü

@@ -4,7 +4,8 @@ namespace App\Console\Commands;
 
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
-use App\Services\Iyzico\IyzicoClient;
+use App\Services\Billing\SubscriptionLifecycle;
+use App\Services\Iyzico\IyzicoGateway;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -22,7 +23,7 @@ class ChargeDueSubscriptions extends Command
 
     protected $description = 'Süresi dolan abonelikleri kayıtlı kart ile yeniden tahsil eder.';
 
-    public function handle(IyzicoClient $iyzico): int
+    public function handle(IyzicoGateway $iyzico, SubscriptionLifecycle $lifecycle): int
     {
         // 'past_due' de dahil: recordFailure() bir aboneliği past_due'a
         // düşürüyor ve kendi log mesajında "bir sonraki günlük çalıştırmada
@@ -30,8 +31,8 @@ class ChargeDueSubscriptions extends Command
         // için bu hiç gerçekleşmiyordu — kartı bir kere reddedilen/geçici
         // hata alan abonelik sonsuza kadar tahsil edilmeden kalıyordu.
         $dueSubscriptions = Subscription::query()
-            ->whereIn('status', ['active', 'past_due'])
-            ->where('cancel_at_period_end', false)
+            // cancel_scheduled yenilenmez: dönem sonunda ExpireCanceledSubscriptions kapatır.
+            ->whereIn('status', [Subscription::ACTIVE, Subscription::PAST_DUE])
             ->whereNotNull('card_token')
             ->whereNotNull('current_period_ends_at')
             ->where('current_period_ends_at', '<=', now())
@@ -53,13 +54,12 @@ class ChargeDueSubscriptions extends Command
             try {
                 $payment = $iyzico->chargeStoredCard($subscription, $amount, $conversationId);
             } catch (Throwable $e) {
-                $this->recordFailure($subscription, $amount, $conversationId, $e->getMessage());
+                $this->recordFailure($lifecycle, $subscription, $amount, $conversationId, $e->getMessage());
 
                 continue;
             }
 
             if ($payment->getStatus() === 'success') {
-                $months = $subscription->renewalIntervalMonths();
 
                 // Ödeme kaydı, dönem güncellemesinden AYRI ve ÖNCE yazılır
                 // (artık ortak bir DB::transaction içinde değiller — bu
@@ -96,12 +96,7 @@ class ChargeDueSubscriptions extends Command
                 }
 
                 try {
-                    $subscription->update([
-                        'current_period_starts_at' => $subscription->current_period_ends_at,
-                        'current_period_ends_at' => $subscription->current_period_ends_at->copy()->addMonthsNoOverflow($months),
-                        'price' => $amount,
-                        'status' => 'active',
-                    ]);
+                    $lifecycle->renew($subscription, $amount);
 
                     $this->info("Abonelik #{$subscription->id} yenilendi ({$amount} TRY).");
                 } catch (Throwable $e) {
@@ -120,16 +115,16 @@ class ChargeDueSubscriptions extends Command
                     $this->error("Abonelik #{$subscription->id}: tahsilat ve ödeme kaydı başarılı ama dönem güncellenemedi — manuel kontrol gerekiyor.");
                 }
             } else {
-                $this->recordFailure($subscription, $amount, $conversationId, $payment->getErrorMessage());
+                $this->recordFailure($lifecycle, $subscription, $amount, $conversationId, $payment->getErrorMessage());
             }
         }
 
         return self::SUCCESS;
     }
 
-    protected function recordFailure(Subscription $subscription, float $amount, string $conversationId, ?string $reason): void
+    protected function recordFailure(SubscriptionLifecycle $lifecycle, Subscription $subscription, float $amount, string $conversationId, ?string $reason): void
     {
-        $subscription->update(['status' => 'past_due']);
+        $lifecycle->markPastDue($subscription);
 
         SubscriptionPayment::create([
             'subscription_id' => $subscription->id,

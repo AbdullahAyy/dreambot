@@ -2,14 +2,17 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Billing\SubscriptionLifecycle;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Yeni kayıt olan (ve fatura bilgisi/aktif aboneliği eksik olan mevcut)
- * client hesaplarını, panele erişmeden önce sırayla iki zorunlu adımdan
- * geçirir: (1) İşletme/fatura profili, (2) ödemesi tamamlanmış abonelik.
+ * Client hesaplarını panele erişmeden önce sırayla iki adımdan geçirir:
+ * (1) İşletme/fatura profili, (2) hizmeti süren bir abonelik: kartsız
+ * 14 günlük deneme (K6, kayıtta başlar), ödemeli abonelik ya da dönemi
+ * bitmemiş planlanmış iptal. Deneme veya abonelik bitince plan seçimine
+ * yönlendirilir.
  * Superadmin'ler ve client'ı olmayan hesaplar (olmamalı ama savunma amaçlı)
  * etkilenmez. Adımlardan biri eksikse, o adımın SAYFASI dışında her panel
  * route'u o adıma geri yönlendirilir — kullanıcı ikinci adıma daha
@@ -21,6 +24,8 @@ class EnsureOnboardingComplete
     private const STEP_ONE_ROUTES = ['panel.profile.edit', 'panel.profile.update'];
 
     private const STEP_TWO_ROUTES = ['panel.subscription.checkout', 'panel.subscription.checkout.start'];
+
+    public function __construct(private readonly SubscriptionLifecycle $lifecycle) {}
 
     /**
      * @param  Closure(Request): (Response)  $next
@@ -47,6 +52,12 @@ class EnsureOnboardingComplete
             }
 
             return redirect()->route('panel.profile.edit');
+        }
+
+        // Deneme süresi özelliğinden önce kayıt olmuş ve hiç abonelik
+        // başlatmamış hesaplar da bir kez deneme hakkı alır.
+        if (! $client->subscription) {
+            $this->lifecycle->startTrial($client);
         }
 
         if (! $client->hasActiveSubscription()) {

@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Cannot call method copy\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Console/Commands/ChargeDueSubscriptions.php
-
-		-
 			message: '#^Cannot call method format\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -79,18 +73,6 @@ parameters:
 			path: app/Http/Controllers/Panel/SessionController.php
 
 		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/Panel/SubscriptionController.php
-
-		-
-			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Subscription\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Panel/SubscriptionController.php
-
-		-
 			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Bot\|null given\.$#'
 			identifier: argument.type
 			count: 5
@@ -125,12 +107,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Models/Plan.php
-
-		-
-			message: '#^Cannot call method isPast\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/Subscription.php
 
 		-
 			message: '#^Empty array passed to foreach\.$#'

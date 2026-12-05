@@ -91,7 +91,7 @@ Aşağıdaki kararlar sonraki fazların kapsamını belirler. Varsayılan tercih
 ### 1.4 Hızlı ödeme düzeltmeleri (Faz 3'ü beklemeden)
 Küçük ama doğrudan para kaybettiren hatalar; altyapı fazı beklenmeden burada kapatılacak. Faz 3'teki büyük yeniden yapılanma bu düzeltmeleri bozmadan üzerine kurulacak.
 - [x] **B1:** İptal edilen abonelik dönem sonunda `canceled` durumuna geçsin, botlar otomatik pasife çekilsin (zamanlanmış komut, günlük). Feature test: iptal → dönem sonu → `canceled` + botlar pasif + panel plan seçimine yönlendirir.
-  > Not: `subscriptions:expire-canceled` günlük yerine **saatlik** çalışıyor. Ayrıca `Subscription::hasLapsedAfterCancel()` sayesinde komut çalışana kadar geçen sürede de abonelik pasif sayılıyor. Testler: `tests/Feature/Billing/SubscriptionCancellationTest.php`.
+  > Not: `subscriptions:expire-canceled` günlük yerine **saatlik** çalışıyor. Ayrıca `Subscription::hasLapsedAfterCancel()` (Faz 3a'da `Subscription::isActive()` içine alındı) sayesinde komut çalışana kadar geçen sürede de abonelik pasif sayılıyor. Testler: `tests/Feature/Billing/SubscriptionCancellationTest.php`.
 - [x] **B2:** iyzico'ya giden alıcı ve adres bilgileri client'ın gerçek fatura profilinden (ad, vergi/TC no, adres, şehir, ilçe, posta kodu, telefon) gelsin. Profilde telefon yoksa onboarding'e zorunlu alan olarak eklensin. Sabit `billing@nvagent.app` config'e taşınsın.
   > Not: Veritabanında telefon alanı hiç yoktu, `clients.billing_phone` eklendi. Profil/onboarding formunda zorunlu ve `+90…` biçimine normalize ediliyor. **Karar:** Telefon `hasCompletedBillingProfile()` kontrolüne eklenmedi. Böylece mevcut aktif müşteriler panelden kilitlenmiyor, telefon bir sonraki profil kaydında isteniyor. Telefonu olmayan eski kayıtlarda iyzico'ya `gsmNumber` hiç gönderilmiyor (opsiyonel alan). Ad/soyad bireyselde resmi addan, kurumsalda hesap sahibinin adından alınıyor. Kimlik no alanına bireyselde TCKN, kurumsalda VKN gidiyor (iyzico canlı hesabıyla doğrulanmalı, bkz. Faz 3.5). Testler: `IyzicoBuyerDetailsTest`, `ClientProfileTest`.
 - [x] **B8:** `subscription_payments.conversation_id` için unique index (mevcut veride çakışma olmadığı önce kontrol edilecek).
@@ -198,15 +198,19 @@ Cloudflare (DNS, SSL, WAF, CDN)
 
 ### 3.2 Yeni abonelik modeli
 - [ ] K3 kararı doğrultusunda **iyzico Abonelik API**'sine geçiş değerlendirilecek: ürün/fiyat planı iyzico'da tanımlanır, yenileme, retry ve kart güncelleme iyzico tarafından yönetilir. Uygun değilse mevcut yapı aşağıdaki maddelerle düzeltilecek.
-- [ ] Abonelik durum makinesi netleştirilecek ve dokümante edilecek:
+  > Not (2026-12-05): Karşılaştırma `docs/decisions/odeme-altyapisi.md`'de. Öneri: mevcut yapının düzeltilmesi (Abonelik API'sinde 3DS yok, Kart Saklama ile birlikte kullanılamıyor, kayıtlı kartlar taşınamıyor; kartsız deneme, oransal ücret ve dunning yine bizde kalıyor). **Karar: Seçenek B onaylandı (2026-12-05).** iyzico'ya sorular: `docs/decisions/iyzico-sorular-eposta.md`.
+- [x] Abonelik durum makinesi netleştirilecek ve dokümante edilecek:
   `trialing → active → past_due → (grace) → canceled/expired`, ayrıca `active → cancel_scheduled → canceled`.
-- [ ] Tüm durum geçişleri tek bir servis sınıfında toplanacak (controller'lar ve komutlar doğrudan `status` yazmayacak).
+  > Not (2026-12-05, Faz 3a): Diyagram ve durum tablosu `docs/architecture.md` → "Abonelik durum makinesi". `expired` = deneme ödeme olmadan bitti. `cancel_at_period_end` kolonu kaldırıldı, yerini `cancel_scheduled` durumu aldı.
+- [x] Tüm durum geçişleri tek bir servis sınıfında toplanacak (controller'lar ve komutlar doğrudan `status` yazmayacak).
+  > Not (2026-12-05, Faz 3a): `App\Services\Billing\SubscriptionLifecycle`. Model, servis dışından gelen durum yazımını `LogicException` ile reddediyor.
 - [ ] Abone olunduğu andaki fiyat abonelikte saklanacak; fiyat değişiklikleri sadece yeni abonelere veya bildirimden X gün sonra uygulanacak (B6).
 
 ### 3.3 Akış düzeltmeleri
-- [ ] **Deneme süresi (K6):** Kayıt → profil → panel; kart istemeden 14 gün deneme. Deneme bitmeden 3 gün ve 1 gün önce e-posta. Bittiğinde botlar duraklatılır, panel "plan seç" ekranına yönlendirir (B3).
+- [x] **Deneme süresi (K6):** Kayıt → profil → panel; kart istemeden 14 gün deneme. Deneme bitmeden 3 gün ve 1 gün önce e-posta. Bittiğinde botlar duraklatılır, panel "plan seç" ekranına yönlendirir (B3).
 - [ ] **Webhook:** iyzico bildirim (webhook) endpoint'i eklenecek, imza doğrulaması yapılacak; callback ve webhook aynı idempotent işleyiciye düşecek (B4).
-- [ ] **İptal:** (Temel düzeltme Faz 1.4'te.) Kullanıcı dönem bitmeden iptali geri alabilsin; iptal nedeni sorulsun (B1).
+- [x] **İptal:** (Temel düzeltme Faz 1.4'te.) Kullanıcı dönem bitmeden iptali geri alabilsin; iptal nedeni sorulsun (B1).
+  > Not (2026-12-05, Faz 3a): Neden isteğe bağlı (liste + serbest not), `cancellation_reason` kolonunda. Başarılı ödemede abonelik yüzünden duraklatılan botlar tekrar açılıyor (superadmin'in banladıkları hariç); dunning e-postaları Faz 3b'de.
 - [ ] **Plan değişikliği:** Upgrade hemen uygulanır, kalan süre oransal olarak mahsup edilir (veya fark tahsil edilir); downgrade dönem sonunda uygulanır (B5).
 - [ ] **Dunning:** Başarısız tahsilatta müşteriye e-posta (kart güncelleme linkiyle), 3 deneme (gün 1, 3, 7), sonra `canceled`. Başarılı ödemede botlar otomatik tekrar aktif (B7).
 - [ ] **Kart güncelleme** ekranı (yeni kartla checkout, eski kart token'ı değiştirilir).
@@ -219,7 +223,8 @@ Cloudflare (DNS, SSL, WAF, CDN)
 
 ### 3.5 Test
 - [ ] Kurumsal müşteride iyzico `buyer.identityNumber` alanına VKN gönderilmesi (Faz 1.4 / B2 kararı) iyzico ile doğrulanacak: sandbox'ta ve canlı hesapla kabul edildiği teyit edilecek, edilmiyorsa iyzico'nun önerdiği değerle değiştirilecek.
-- [ ] `IyzicoClient` interface'e alınacak, testlerde fake implementasyon kullanılacak.
+- [x] `IyzicoClient` interface'e alınacak, testlerde fake implementasyon kullanılacak.
+  > Not (2026-12-05, Faz 3a): `IyzicoGateway` arayüzü, `tests/Fakes/FakeIyzicoGateway.php`.
 - [ ] Senaryo testleri (her biri ayrı feature test):
   - İlk abonelik başarılı / 3DS reddi / kullanıcı pencereyi kapattı (webhook ile tamamlanma)
   - Aynı callback'in iki kez gelmesi (idempotency)

@@ -216,6 +216,18 @@
                     </div>
                 @endisset
 
+                {{-- Faz 3a (K6): deneme süresi şeridi --}}
+                @php($trialSubscription = auth()->user()?->client?->subscription)
+                @if ($trialSubscription?->onTrial() && ! request()->routeIs('panel.subscription.*'))
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs text-amber-400 sm:px-6">
+                        <span>
+                            Ücretsiz deneme: {{ \App\Services\Billing\SubscriptionLifecycle::daysLeft($trialSubscription->trial_ends_at) }} gün kaldı
+                            ({{ $trialSubscription->trial_ends_at->format('d.m.Y') }}).
+                        </span>
+                        <a href="{{ route('panel.subscription.checkout') }}" class="font-semibold underline underline-offset-2">Plan seç</a>
+                    </div>
+                @endif
+
                 <!-- Page Content -->
                 <main class="flex-1 overflow-y-auto p-4 sm:p-6">
                     {{ $slot }}

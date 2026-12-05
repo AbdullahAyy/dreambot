@@ -66,24 +66,75 @@ Widget API'si `throttle:60,1` ile sınırlıdır ve honeypot alanı içerir.
 
 ### Kayıt → onboarding → panel
 
-`EnsureOnboardingComplete` middleware'i panel erişimini iki adıma bağlar:
-1. İşletme/fatura profili (`Client::hasCompletedBillingProfile()`)
-2. Ödemesi tamamlanmış abonelik (`Client::hasActiveSubscription()`, yalnızca `active`)
+Kayıt (e-posta veya Google) client'ı açarken kartsız 14 günlük denemeyi de başlatır
+(`SubscriptionLifecycle::startTrial`, K6). `EnsureOnboardingComplete` panel erişimini iki
+koşula bağlar:
+1. İşletme/fatura profili (`Client::hasCompletedBillingProfile()`). Profil kaydedilince
+   kullanıcı doğrudan panele gider.
+2. Hizmeti süren bir abonelik (`Client::hasActiveSubscription()` → `Subscription::isActive()`):
+   süresi dolmamış deneme, `active`, ya da dönemi bitmemiş `cancel_scheduled`. Değilse
+   plan seçimine (`panel.subscription.checkout`) yönlendirilir.
+
+Deneme özelliğinden önce açılmış ve hiç aboneliği olmayan hesaplar ilk panel ziyaretinde
+bir kez deneme alır.
+
+### Abonelik durum makinesi
+
+Tüm durum geçişleri `App\Services\Billing\SubscriptionLifecycle` içindedir. Controller,
+komut ve callback'ler `status` yazmaz; model, servis dışından gelen durum değişikliğini
+`LogicException` ile reddeder (`status` mass-assignable da değildir). İzin verilmeyen geçiş
+`InvalidSubscriptionTransition` fırlatır.
+
+```mermaid
+stateDiagram-v2
+    [*] --> trialing: kayıt (startTrial)
+    trialing --> active: ilk ödeme (activate)
+    trialing --> expired: deneme bitti (expireTrial)
+    expired --> active: ödeme (activate)
+    active --> active: yenileme (renew)
+    active --> past_due: yenileme reddedildi (markPastDue)
+    past_due --> active: yenileme / ödeme (renew, activate)
+    past_due --> canceled: dunning bitti (Faz 3b)
+    active --> cancel_scheduled: kullanıcı iptal etti (scheduleCancellation)
+    cancel_scheduled --> active: iptal geri alındı (resume)
+    cancel_scheduled --> canceled: dönem bitti (endCanceled)
+    canceled --> active: yeniden abonelik (activate)
+```
+
+| Durum | Panel ve botlar | Not |
+|---|---|---|
+| `trialing` | Açık, `trial_ends_at` geçene kadar | Kart yok. Bitmeden ödeyenin kalan günleri yanmaz, dönem deneme bitişinden sayılır |
+| `active` | Açık | |
+| `cancel_scheduled` | Açık, `current_period_ends_at` geçene kadar | Yenilenmez. Dönem bitmeden geri alınabilir, isteğe bağlı neden saklanır |
+| `past_due` | Kapalı | Faz 3b'de dunning (gün 1, 3, 7) bu duruma bağlanacak |
+| `canceled` | Kapalı | |
+| `expired` | Kapalı | Deneme ödeme olmadan bitti; deneme tekrar başlamaz |
+
+Süre koşulları okuma anında da uygulanır: deneme ya da planlanmış iptal biter bitmez,
+zamanlanmış komut durumu henüz değiştirmemiş olsa bile panel kapanır.
+
+Botlar: kapalı bir duruma geçişte aktif botlar `is_active=false` ve `paused_at` ile
+duraklatılır. Açık bir duruma dönüşte yalnızca `paused_at` dolu ve `banned_at` boş botlar
+açılır. Superadmin'in banladığı botlar kapalı kalır. Kullanıcı bir botu elle açar ya da
+kapatırsa `paused_at` temizlenir; kapattığı bot ödeme gelince kendiliğinden açılmaz.
+
+Zamanlanmış komutlar:
+- `subscriptions:charge-due` (günlük 03:00): `active`/`past_due` ve dönemi bitmiş abonelikleri
+  kayıtlı kartla yeniler.
+- `subscriptions:expire-canceled` (saatlik): dönemi biten `cancel_scheduled` → `canceled`.
+- `subscriptions:process-trials` (saatlik): bitişe 3 gün ve 1 gün kala `TrialEndingMail`
+  (her biri bir kez, `trial_reminder_*_sent_at`), süresi dolan deneme → `expired`.
 
 ### Abonelik ve ödeme
 
+- iyzico erişimi `App\Services\Iyzico\IyzicoGateway` arayüzü üzerinden; gerçek uygulaması
+  `IyzicoClient`, testlerde `Tests\Fakes\FakeIyzicoGateway`.
 - Checkout: `Panel\SubscriptionController` → iyzico 3DS → `PaymentCallbackController`
-  aboneliği `active` yapar ve kart token'ını saklar.
-- Yenileme: `ChargeDueSubscriptions` (günlük 03:00) dönemi biten aboneliklerden kayıtlı kartla
-  tahsilat yapar. Başarısızsa abonelik `past_due` olur.
-- İptal: kullanıcı iptal edince `cancel_at_period_end` işaretlenir. `ExpireCanceledSubscriptions`
-  (saatlik) dönemi bitenleri `canceled` yapar. Komut çalışana kadar geçen sürede de
-  `Subscription::hasLapsedAfterCancel()` aboneliği pasif sayar.
+  ödeme kaydını yazar ve `SubscriptionLifecycle::activate` ile aboneliği `active` yapar, kart
+  token'ını saklar.
 - Ödeme kayıtlarında `conversation_id` unique'tir. Callback, ödeme kaydını ve abonelik
   güncellemesini tek transaction'da yazar; tekrar gelen callback "zaten işlendi" olarak döner.
 - iyzico'ya giden alıcı/adres bilgisi client'ın fatura profilinden (`billing_*` alanları) gelir.
-- `Subscription` modeli, durum pasif bir değere (`past_due`, `canceled`) geçtiğinde client'ın
-  tüm botlarını otomatik pasife çeker (`booted()` içindeki `updated` event'i).
 - Bilinen hatalar ve yeniden yapılanma planı: `yol-haritasi.md` Faz 1.4 ve Faz 3.
 
 ### Plan özellikleri
